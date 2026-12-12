@@ -20,7 +20,7 @@
 #define FELUCCA_CDC 1            /* USB CDC-ACM serial console */
 #endif
 #ifndef FELUCCA_UAC
-#define FELUCCA_UAC 1            /* USB audio input: the master output, 16-bit stereo 44.1 kHz (usb.c) */
+#define FELUCCA_UAC 0            /* USB audio input: the master output, 16-bit stereo 44.1 kHz (usb.c) */
 #endif
 #ifndef FELUCCA_UAC_TONE
 #define FELUCCA_UAC_TONE 0       /* bench: the USB input sends test triangles instead of the music */
@@ -75,6 +75,8 @@
 #endif
 #include "song_chain.c"
 #include "seq.c"
+#include "tracker.c"
+#include "tracker_ui.c"
 #include "audio.c"
 
 /* -------------------------------------------------------------- UI --- */
@@ -105,4 +107,5 @@
 #include "console.c"
 #endif
 #include "master.c"              /* the MASTER pot (#137: read before the audio starts) */
+#include "tracker_hw.c"
 #include "main.c"

@@ -1,0 +1,292 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "tracker_ui.h"
+#if defined(__PI32V2__)
+#include <stdarg.h>
+static void trk_fmt(char *buf, size_t max, const char *fmt, ...) {
+    va_list ap; va_start(ap, fmt);
+    size_t pos = 0;
+    while (*fmt && pos + 1 < max) {
+        if (*fmt != '%') { buf[pos++] = *fmt++; continue; }
+        fmt++;
+        int pad = 0, zero = 0, plus = 0;
+        if (*fmt == '+') { plus = 1; fmt++; }
+        if (*fmt == '-') { fmt++; }
+        if (*fmt == '0') { zero = 1; fmt++; }
+        while (*fmt >= '0' && *fmt <= '9') { pad = pad * 10 + (*fmt++ - '0'); }
+        if (*fmt == 'c') { buf[pos++] = (char)va_arg(ap, int); fmt++; }
+        else if (*fmt == 's') {
+            const char *s = va_arg(ap, const char *); if (!s) s = "";
+            int len = (int)trk_strlen(s);
+            while (*s && pos + 1 < max) buf[pos++] = *s++;
+            while (len++ < pad && pos + 1 < max) buf[pos++] = ' ';
+            fmt++;
+        } else if (*fmt == 'u' || *fmt == 'd') {
+            int val = va_arg(ap, int); char tmp[16]; int ti = 0;
+            if (*fmt == 'd' && val < 0) { if (pos + 1 < max) buf[pos++] = '-'; val = -val; }
+            else if (plus && pos + 1 < max) { buf[pos++] = '+'; }
+            unsigned u = (unsigned)val;
+            do { tmp[ti++] = (char)('0' + (u % 10u)); u /= 10u; } while (u && ti < 15);
+            while (ti < pad && pos + 1 < max) { buf[pos++] = zero ? '0' : ' '; pad--; }
+            while (ti > 0 && pos + 1 < max) buf[pos++] = tmp[--ti];
+            fmt++;
+        } else if (*fmt == '%') { buf[pos++] = '%'; fmt++; }
+        else { fmt++; }
+    }
+    buf[pos] = 0; va_end(ap);
+}
+#else
+#define trk_fmt snprintf
+#include <stdio.h>
+#include <string.h>
+#endif
+
+trk_ui_state_t g_trk_ui;
+
+static const uint8_t FONT5X7[64][5] = {
+    {0x00,0x00,0x00,0x00,0x00},{0x00,0x00,0x5F,0x00,0x00},{0x00,0x07,0x00,0x07,0x00},{0x14,0x7F,0x14,0x7F,0x14},
+    {0x24,0x2A,0x7F,0x2A,0x12},{0x23,0x13,0x08,0x64,0x62},{0x36,0x49,0x55,0x22,0x50},{0x00,0x05,0x03,0x00,0x00},
+    {0x00,0x1C,0x22,0x41,0x00},{0x00,0x41,0x22,0x1C,0x00},{0x14,0x08,0x3E,0x08,0x14},{0x08,0x08,0x3E,0x08,0x08},
+    {0x00,0x50,0x30,0x00,0x00},{0x08,0x08,0x08,0x08,0x08},{0x00,0x60,0x60,0x00,0x00},{0x20,0x10,0x08,0x04,0x02},
+    {0x3E,0x51,0x49,0x45,0x3E},{0x00,0x42,0x7F,0x40,0x00},{0x42,0x61,0x51,0x49,0x46},{0x21,0x41,0x45,0x4B,0x31},
+    {0x18,0x14,0x12,0x7F,0x10},{0x27,0x45,0x45,0x45,0x39},{0x3C,0x4A,0x49,0x49,0x30},{0x01,0x71,0x09,0x05,0x03},
+    {0x36,0x49,0x49,0x49,0x36},{0x06,0x49,0x49,0x29,0x1E},{0x00,0x36,0x36,0x00,0x00},{0x00,0x56,0x36,0x00,0x00},
+    {0x08,0x14,0x22,0x41,0x00},{0x14,0x14,0x14,0x14,0x14},{0x00,0x41,0x22,0x14,0x08},{0x02,0x01,0x51,0x09,0x06},
+    {0x32,0x49,0x79,0x41,0x3E},{0x7E,0x11,0x11,0x11,0x7E},{0x7F,0x49,0x49,0x49,0x36},{0x3E,0x41,0x41,0x41,0x22},
+    {0x7F,0x41,0x41,0x22,0x1C},{0x7F,0x49,0x49,0x49,0x41},{0x7F,0x09,0x09,0x09,0x01},{0x3E,0x41,0x49,0x49,0x7A},
+    {0x7F,0x08,0x08,0x08,0x7F},{0x00,0x41,0x7F,0x41,0x00},{0x20,0x40,0x41,0x3F,0x01},{0x7F,0x08,0x14,0x22,0x41},
+    {0x7F,0x40,0x40,0x40,0x40},{0x7F,0x02,0x0C,0x02,0x7F},{0x7F,0x04,0x08,0x10,0x7F},{0x3E,0x41,0x41,0x41,0x3E},
+    {0x7F,0x09,0x09,0x09,0x06},{0x3E,0x41,0x51,0x21,0x5E},{0x7F,0x09,0x19,0x29,0x46},{0x46,0x49,0x49,0x49,0x31},
+    {0x01,0x01,0x7F,0x01,0x01},{0x3F,0x40,0x40,0x40,0x3F},{0x1F,0x20,0x40,0x20,0x1F},{0x3F,0x40,0x38,0x40,0x3F},
+    {0x63,0x14,0x08,0x14,0x63},{0x07,0x08,0x70,0x08,0x07},{0x61,0x51,0x49,0x45,0x43},{0x00,0x7F,0x41,0x41,0x00},
+    {0x02,0x04,0x08,0x10,0x20},{0x00,0x41,0x41,0x7F,0x00},{0x04,0x02,0x01,0x02,0x04},{0x40,0x40,0x40,0x40,0x40}
+};
+
+static void fill_rect(uint16_t fb[TRK_LCD_H][TRK_LCD_W], int x, int y, int w, int h, uint16_t col)
+{
+    for (int iy = y; iy < y + h; iy++) {
+        if (iy < 0 || iy >= TRK_LCD_H) continue;
+        for (int ix = x; ix < x + w; ix++)
+            if (ix >= 0 && ix < TRK_LCD_W) fb[iy][ix] = col;
+    }
+}
+
+static void draw_str(uint16_t fb[TRK_LCD_H][TRK_LCD_W], int x, int y, const char *s, uint16_t fg, uint16_t bg)
+{
+    int cx = x;
+    while (*s) {
+        char c = *s++;
+        if (c >= 'a' && c <= 'z') c = (char)(c - 32);
+        if (c < 32 || c > 95) c = '?';
+        const uint8_t *glyph = FONT5X7[c - 32];
+        for (int col = 0; col < 5; col++) {
+            uint8_t bits = glyph[col];
+            for (int row = 0; row < 7; row++)
+                if (cx + col < TRK_LCD_W && y + row < TRK_LCD_H)
+                    fb[y + row][cx + col] = (bits & (1u << row)) ? fg : bg;
+        }
+        if (cx + 5 < TRK_LCD_W)
+            for (int row = 0; row < 7; row++)
+                if (y + row < TRK_LCD_H) fb[y + row][cx + 5] = bg;
+        cx += 6;
+    }
+}
+void trk_ui_init(void)
+{
+    memset(&g_trk_ui, 0, sizeof(g_trk_ui));
+    g_trk_ui.tool_val[2] = 4;   /* Euclidean: 4 pulses */
+    g_trk_ui.tool_val[3] = 2;   /* Fill: every 2 */
+    g_trk_ui.tool_val[4] = 75;  /* Prob: 75% */
+    g_trk_ui.tool_val[6] = 2;   /* Ratchet: x2 */
+    g_trk_ui.tool_val[7] = 55;  /* Swing: 55% */
+    g_trk_ui.tool_val[10] = 1;  /* Glide: ON */
+    trk_strcpy(g_trk_ui.status_msg, "READY - PASS 2");
+}
+
+static void note_to_str(uint8_t note, char out[4])
+{
+    static const char *NAMES[12] = {"C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"};
+    if (note > 127u) { trk_strcpy(out, "---"); return; }
+    int oct = (int)(note / 12u) - 1;
+    out[0] = NAMES[note % 12u][0];
+    out[1] = NAMES[note % 12u][1];
+    out[2] = oct < 0 ? '-' : (char)('0' + (oct % 10));
+    out[3] = '\0';
+}
+
+static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
+{
+    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
+    char buf[42];
+
+    fill_rect(fb, 0, 0, TRK_LCD_W, 14, C_SURF);
+    trk_fmt(buf, sizeof(buf), "[%c] %-6s %3uBPM %s",
+             g_trk.active_slot ? 'B' : 'A', s->name, s->bpm,
+             g_trk.playing ? "PLAY" : "STOP");
+    draw_str(fb, 4, 3, buf, C_WHITE, C_SURF);
+
+    trk_track_t *sel_tr = &pat->tracks[g_trk.sel_track];
+    const char *t_str = sel_tr->type == TRK_TYPE_TRIG ? "TRIG" :
+                        sel_tr->type == TRK_TYPE_CLK  ? "CLK " : "NOTE";
+    fill_rect(fb, 0, 15, TRK_LCD_W, 13, C_BG);
+    trk_fmt(buf, sizeof(buf), "T%02u/%02u %s CH%02u L:%03u /%u SW:%u%%",
+             g_trk.sel_track + 1u, s->active_tracks, t_str,
+             sel_tr->midi_ch + 1u, sel_tr->length, sel_tr->clk_div, s->swing);
+    draw_str(fb, 4, 18, buf, C_ACCENT, C_BG);
+
+    if (g_trk.sel_track < g_trk_ui.col_offset) g_trk_ui.col_offset = g_trk.sel_track;
+    if (g_trk.sel_track >= g_trk_ui.col_offset + 4u) g_trk_ui.col_offset = (uint8_t)(g_trk.sel_track - 3u);
+
+    fill_rect(fb, 0, 29, TRK_LCD_W, 12, C_SURF);
+    draw_str(fb, 4, 31, "ROW", C_SILVER, C_SURF);
+    for (uint8_t c = 0; c < 4u; c++) {
+        uint8_t ti = (uint8_t)(g_trk_ui.col_offset + c);
+        int x = 28 + c * 52;
+        if (ti < s->active_tracks) {
+            const char *tp = pat->tracks[ti].type == TRK_TYPE_TRIG ? "TRG" :
+                             pat->tracks[ti].type == TRK_TYPE_CLK  ? "CLK" : "NOT";
+            trk_fmt(buf, sizeof(buf), "T%02u:%s", ti + 1u, tp);
+            uint16_t fg = (ti == g_trk.sel_track) ? C_DARK_INK : C_WHITE;
+            uint16_t bg = (ti == g_trk.sel_track) ? C_WHITE : C_SURF;
+            fill_rect(fb, x - 2, 29, 50, 12, bg);
+            draw_str(fb, x, 31, buf, fg, bg);
+        }
+    }
+
+    int start_row = (int)g_trk.sel_step - 7;
+    if (start_row < 0) start_row = 0;
+    if (start_row > (int)TRK_MAX_STEPS - 16) start_row = (int)TRK_MAX_STEPS - 16;
+
+    for (int r = 0; r < 16; r++) {
+        uint8_t row_idx = (uint8_t)(start_row + r);
+        int y = 42 + r * 11;
+        int is_cur_row = (row_idx == g_trk.sel_step);
+        uint16_t row_bg = is_cur_row ? C_SURF : ((row_idx % 4u == 0u) ? C_GRID_ALT : C_BG);
+        fill_rect(fb, 0, y, TRK_LCD_W, 11, row_bg);
+
+        trk_fmt(buf, sizeof(buf), "%03u", row_idx + 1u);
+        draw_str(fb, 4, y + 2, buf, is_cur_row ? C_WHITE : C_SILVER, row_bg);
+
+        for (uint8_t c = 0; c < 4u; c++) {
+            uint8_t ti = (uint8_t)(g_trk_ui.col_offset + c);
+            if (ti >= s->active_tracks) break;
+            int x = 28 + c * 52;
+            trk_track_t *tr = &pat->tracks[ti];
+            int is_cursor = is_cur_row && (ti == g_trk.sel_track);
+            int is_playhead = g_trk.playing && (g_trk.cur_step[ti] == row_idx);
+
+            uint16_t cell_bg = is_cursor ? C_WHITE : (is_playhead ? C_ACCENT : row_bg);
+            uint16_t cell_fg = (is_cursor || is_playhead) ? C_DARK_INK : C_WHITE;
+
+            if (row_idx >= tr->length) {
+                draw_str(fb, x, y + 2, "  .  ", C_SILVER, cell_bg);
+                continue;
+            }
+
+            trk_step_t *st = &tr->steps[row_idx];
+            char nstr[4];
+            if (tr->type == TRK_TYPE_CLK) {
+                trk_fmt(buf, sizeof(buf), "CLK/%u", tr->clk_div);
+            } else if (st->active) {
+                note_to_str(st->note, nstr);
+                int fx_cnt = (st->probability < 100u) + (st->ratchet > 1u) + (st->glide != 0u);
+                char mod = ' ';
+                if (fx_cnt > 1) mod = '*';
+                else if (st->ratchet > 1u) mod = (char)('0' + st->ratchet);
+                else if (st->probability < 100u) mod = '?';
+                else if (st->glide) mod = '~';
+                trk_fmt(buf, sizeof(buf), "%s%c ", nstr, mod);
+            } else if (st->tie) {
+                trk_strcpy(buf, "===  ");
+            } else {
+                trk_strcpy(buf, "---  ");
+                if (!is_cursor && !is_playhead) cell_fg = C_SILVER;
+            }
+            fill_rect(fb, x - 2, y, 50, 11, cell_bg);
+            draw_str(fb, x, y + 2, buf, cell_fg, cell_bg);
+        }
+    }
+}
+static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
+{
+    static const char *SCALES[7] = {"CHROM", "MAJOR", "MINOR", "PENTA", "DORIAN", "MIXOL", "PHRYG"};
+    char line[36];
+    fill_rect(fb, 0, 0, TRK_LCD_W, 15, C_WHITE);
+    draw_str(fb, 4, 4, "TOOLS [K1/K2] VAL [OCT+] GO", C_DARK_INK, C_WHITE);
+
+    for (uint8_t i = 0; i < 11u; i++) {
+        int y = 18 + i * 18;
+        int sel = (i == g_trk_ui.tool_sel);
+        uint16_t bg = sel ? C_WHITE : C_SURF;
+        uint16_t fg = sel ? C_DARK_INK : C_WHITE;
+        int v = g_trk_ui.tool_val[i];
+        switch (i) {
+            case 0: trk_fmt(line, 35, "1. TRANSPOSE  <%+d ST>", v); break;
+            case 1: trk_fmt(line, 35, "2. ROTATE     <%s>", v >= 0 ? "RIGHT >>" : "<< LEFT"); break;
+            case 2: trk_fmt(line, 35, "3. EUCLIDEAN  <%d PULSES>", v); break;
+            case 3: trk_fmt(line, 35, "4. FILL       <EVERY %d>", v); break;
+            case 4: trk_fmt(line, 35, "5. PROBABIL.  <%d%%>", v); break;
+            case 5: trk_fmt(line, 35, "6. SCALE      <%s>", SCALES[(v + 70) % 7]); break;
+            case 6: trk_fmt(line, 35, "7. RATCHET    <X%d>", v); break;
+            case 7: trk_fmt(line, 35, "8. SWING      <%d%%>", v); break;
+            case 8: trk_fmt(line, 35, "9. ORDER      <%s>", v ? "INVERT" : "REVERSE"); break;
+            case 9: trk_fmt(line, 35, "10. UNDO      [OCT+]"); break;
+            default: trk_fmt(line, 35, "11. GLIDE     <%s>", v ? "ON (~)" : "OFF"); break;
+        }
+        fill_rect(fb, 4, y, TRK_LCD_W - 8, 16, bg);
+        draw_str(fb, 8, y + 4, line, fg, bg);
+    }
+}
+
+static void render_files_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
+{
+    char line[38];
+    uint8_t sl = g_trk_ui.flash_slot_sel % TRK_FLASH_SLOTS;
+    const char *fname = g_trk_ui.flash_valid[sl] ? g_trk_ui.flash_names[sl] : "<EMPTY>";
+    fill_rect(fb, 0, 0, TRK_LCD_W, 15, C_WHITE);
+    draw_str(fb, 4, 4, "FILES [K1] SLOT [OCT+] EXEC", C_DARK_INK, C_WHITE);
+
+    trk_fmt(line, 37, "FLASH #%02u: %-8s", sl + 1u, fname);
+    fill_rect(fb, 4, 22, TRK_LCD_W - 8, 18, C_GRID_ALT);
+    draw_str(fb, 8, 27, line, C_ACCENT, C_GRID_ALT);
+
+    const char *items[6] = {
+        "1. LOAD SONG FROM FLASH",
+        "2. SAVE TO SELECTED SLOT",
+        "3. SAVE AS NEW (NO OVERWR)",
+        "4. SWITCH RAM SLOT A / B",
+        "5. COPY ACTIVE TRACK",
+        "6. PASTE TRACK TO ACTIVE"
+    };
+    for (uint8_t i = 0; i < 6u; i++) {
+        int y = 48 + i * 26;
+        int sel = (i == g_trk_ui.file_sel);
+        uint16_t bg = sel ? C_WHITE : C_SURF;
+        uint16_t fg = sel ? C_DARK_INK : C_WHITE;
+        fill_rect(fb, 4, y, TRK_LCD_W - 8, 22, bg);
+        draw_str(fb, 8, y + 7, items[i], fg, bg);
+    }
+}
+
+void trk_ui_render(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
+{
+    fill_rect(fb, 0, 0, TRK_LCD_W, TRK_LCD_H, C_BG);
+    if (g_trk_ui.view == VIEW_TOOLS)
+        render_tools_menu(fb);
+    else if (g_trk_ui.view == VIEW_FILES)
+        render_files_menu(fb);
+    else
+        render_tracker_grid(fb);
+
+    /* Visa exakta FX-värden för markerat steg om det har Prob/Ratchet/Glide */
+    char foot[36];
+    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    trk_step_t *st = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track].steps[g_trk.sel_step];
+    if (g_trk_ui.view == VIEW_TRACKER && st->active && (st->probability < 100u || st->ratchet > 1u || st->glide)) {
+        trk_fmt(foot, 35, "FX: P:%u%% R:X%u %s", st->probability, st->ratchet, st->glide ? "GLIDE~" : "");
+    } else {
+        trk_strcpy(foot, g_trk_ui.status_msg);
+    }
+    fill_rect(fb, 0, 224, TRK_LCD_W, 16, C_SURF);
+    draw_str(fb, 4, 228, foot, C_WHITE, C_SURF);
+}
