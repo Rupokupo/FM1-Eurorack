@@ -4,6 +4,8 @@
 
 > **Viktigt om USB-MIDI (Host vs. Device):** M-VAVE FM-1 agerar **USB-MIDI Device**. För att koppla den direkt till din Eurorack-rigg måste din MIDI-to-CV-modul ha **USB Host-stöd** (vilket t.ex. **Befaco MIDI Thing V2**, Expert Sleepers FH-2 och Hexinverter Mutant Brain har) – annars behövs en USB MIDI Host-box eller dator emellan.
 
+> **Hårdvara & Nya Chip:** Bygger på OPQuencers säkra OTA-loader (`fm1_install.py`) som bevarar enhetens original-nyckel och fungerar säkert även på nyare FM-1-batcher (ta alltid backup på original-dumpen innan flash).
+
 ```text
 ================================================================================
   ███████╗███╗   ███╗ ██╗      ███████╗██╗   ██╗██████╗  ██████╗ 
