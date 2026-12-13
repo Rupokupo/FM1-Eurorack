@@ -93,6 +93,8 @@ static void draw_str(uint16_t fb[TRK_LCD_H][TRK_LCD_W], int x, int y, const char
 void trk_ui_init(void)
 {
     memset(&g_trk_ui, 0, sizeof(g_trk_ui));
+    g_trk_ui.loaded_slot[0] = -1;
+    g_trk_ui.loaded_slot[1] = -1;
     g_trk_ui.tool_val[2] = 4;   /* Euclidean: 4 pulses */
     g_trk_ui.tool_val[3] = 2;   /* Fill: every 2 */
     g_trk_ui.tool_val[4] = 75;  /* Prob: 75% */
@@ -250,20 +252,21 @@ static void render_files_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     fill_rect(fb, 4, 22, TRK_LCD_W - 8, 18, C_GRID_ALT);
     draw_str(fb, 8, 27, line, C_ACCENT, C_GRID_ALT);
 
-    const char *items[6] = {
-        "1. LOAD SONG FROM FLASH",
-        "2. SAVE TO SELECTED SLOT",
-        "3. SAVE AS NEW (NO OVERWR)",
-        "4. SWITCH RAM SLOT A / B",
-        "5. COPY ACTIVE TRACK",
-        "6. PASTE TRACK TO ACTIVE"
+    const char *items[7] = {
+        "1. LOAD FROM SELECTED SLOT",
+        "2. SAVE (OVERWRITE CURRENT)",
+        "3. SAVE VARIANT (AAA002)",
+        "4. SAVE AS NEW  (AAB001)",
+        "5. SWITCH RAM SLOT A / B",
+        "6. COPY ACTIVE TRACK",
+        "7. PASTE TRACK TO ACTIVE"
     };
-    for (uint8_t i = 0; i < 6u; i++) {
-        int y = 48 + i * 26;
+    for (uint8_t i = 0; i < 7u; i++) {
+        int y = 42 + i * 25;
         int sel = (i == g_trk_ui.file_sel);
         uint16_t bg = sel ? C_WHITE : C_SURF;
         uint16_t fg = sel ? C_DARK_INK : C_WHITE;
-        fill_rect(fb, 4, y, TRK_LCD_W - 8, 22, bg);
+        fill_rect(fb, 4, y, TRK_LCD_W - 8, 21, bg);
         draw_str(fb, 8, y + 7, items[i], fg, bg);
     }
 }

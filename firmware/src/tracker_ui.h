@@ -30,6 +30,10 @@ typedef struct {
     int8_t tool_val[11];
     uint8_t file_sel;
     uint8_t flash_slot_sel;
+    int8_t loaded_slot[2];
+    uint8_t confirm_save_mode;
+    uint8_t confirm_target_slot;
+    char confirm_name[9];
     uint8_t col_offset;
     char flash_names[TRK_FLASH_SLOTS][9];
     uint8_t flash_valid[TRK_FLASH_SLOTS];

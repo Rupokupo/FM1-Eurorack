@@ -76,35 +76,58 @@ static int trk_flash_load_slot(uint8_t slot_idx)
     if (st_read(off, (uint8_t *)dst, total) != 0) return -2;
     if (!trk_validate_header(dst, total)) return -3;
     memcpy(dst->name, g_trk_ui.flash_names[idx], 9);
+    g_trk_ui.loaded_slot[g_trk.active_slot ? 1 : 0] = (int8_t)idx;
     return 0;
 }
 
 static int trk_name_exists_in_flash(const char *name)
 {
     for (uint8_t i = 0; i < TRK_FLASH_SLOTS; i++)
-        if (g_trk_ui.flash_valid[i] && memcmp(g_trk_ui.flash_names[i], name, 8) == 0) return 1;
+        if (g_trk_ui.flash_valid[i] && memcmp(g_trk_ui.flash_names[i], name, 6) == 0) return 1;
     return 0;
 }
 
-static void trk_flash_save_as_unique(trk_song_file_t *s)
+static uint8_t trk_find_free_slot(uint8_t fb)
+{
+    for (uint8_t i = 0; i < TRK_FLASH_SLOTS; i++)
+        if (!g_trk_ui.flash_valid[i]) return i;
+    return fb % TRK_FLASH_SLOTS;
+}
+
+static void trk_prep_save(uint8_t mode, trk_song_file_t *s)
 {
     trk_flash_scan_slots();
-    char cand[9];
-    memcpy(cand, s->name, 9);
-    int guard = 999;
-    while (trk_name_exists_in_flash(cand) && guard-- > 0) {
-        if (!trk_next_version_name(cand, cand)) break;
+    uint8_t ri = g_trk.active_slot ? 1u : 0u;
+    char c[9]; memcpy(c, s->name, 9);
+    uint8_t t = g_trk_ui.flash_slot_sel % TRK_FLASH_SLOTS;
+    if (mode == 1 && g_trk_ui.loaded_slot[ri] >= 0) t = (uint8_t)g_trk_ui.loaded_slot[ri];
+    else if (mode == 2) {
+        int g = 999;
+        do { if (!trk_next_version_name(c, c)) break; } while (trk_name_exists_in_flash(c) && g-- > 0);
+        t = trk_find_free_slot(t);
+    } else if (mode == 3) {
+        int g = 999;
+        do { trk_next_song_name(c, c); } while (trk_name_exists_in_flash(c) && g-- > 0);
+        t = trk_find_free_slot(t);
     }
-    memcpy(s->name, cand, 9);
-    uint8_t target = g_trk_ui.flash_slot_sel % TRK_FLASH_SLOTS;
-    for (uint8_t i = 0; i < TRK_FLASH_SLOTS; i++) {
-        if (!g_trk_ui.flash_valid[i]) { target = i; break; }
-    }
-    g_trk_ui.flash_slot_sel = target;
-    if (trk_flash_save_slot(target) == 0)
-        trk_fmt(g_trk_ui.status_msg, 31, "SAVED #%02u %s", target + 1u, s->name);
-    else
-        trk_fmt(g_trk_ui.status_msg, 31, "FLASH WRITE ERR");
+    g_trk_ui.confirm_save_mode = mode;
+    g_trk_ui.confirm_target_slot = t;
+    memcpy(g_trk_ui.confirm_name, c, 9);
+    trk_fmt(g_trk_ui.status_msg, 31, "SAVE %.6s #%02u? [OCT+]", c, t + 1u);
+}
+
+static void trk_exec_save(trk_song_file_t *s)
+{
+    uint8_t t = g_trk_ui.confirm_target_slot % TRK_FLASH_SLOTS;
+    uint8_t ri = g_trk.active_slot ? 1u : 0u;
+    memcpy(s->name, g_trk_ui.confirm_name, 9); s->magic[0]='T'; s->magic[1]='R'; s->magic[2]='K'; s->magic[3]='1';
+    g_trk_ui.flash_slot_sel = t;
+    g_trk_ui.confirm_save_mode = 0;
+    if (trk_flash_save_slot(t) == 0) {
+        g_trk_ui.loaded_slot[ri] = (int8_t)t;
+        trk_fmt(g_trk_ui.status_msg, 31, "SAVED #%02u %.6s", t + 1u, s->name);
+    } else trk_strcpy(g_trk_ui.status_msg, "FLASH WRITE ERR");
+    g_trk_ui.view = VIEW_TRACKER;
 }
 /* 3. LCD Framebuffer i Pool/BSS RAM */
 static uint16_t trk_lcd_fb[TRK_LCD_H][TRK_LCD_W] __attribute__((section(".pool"), aligned(4)));
@@ -153,6 +176,15 @@ static void trk_hw_poll_inputs(void)
     trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
     trk_track_t *tr = &s->patterns[g_trk.sel_pattern].tracks[g_trk.sel_track];
     int shift_held = ((btns >> panel.btn[B_FX]) & 1u) != 0;
+    if (g_trk_ui.confirm_save_mode != 0) {
+        if ((b_edge >> panel.btn[B_OCTUP]) & 1u) { trk_exec_save(s); return; }
+        if (b_edge != 0 || panel_enc(EN_K1) != 0 || panel_enc(EN_K2) != 0 ||
+            panel_enc(EN_K3) != 0 || panel_enc(EN_K4) != 0) {
+            g_trk_ui.confirm_save_mode = 0;
+            trk_strcpy(g_trk_ui.status_msg, "SAVE CANCELLED");
+            return;
+        }
+    }
 
     int32_t k1 = panel_enc(EN_K1);
     if (k1 != 0) {
@@ -174,7 +206,7 @@ static void trk_hw_poll_inputs(void)
         if (g_trk_ui.view == VIEW_TOOLS)
             g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + (k2 > 0 ? 1 : 10)) % 11u);
         else if (g_trk_ui.view == VIEW_FILES)
-            g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + (k2 > 0 ? 1 : 5)) % 6u);
+            g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + (k2 > 0 ? 1 : 6)) % 7u);
         else {
             int32_t step_jump = shift_held ? 16 : 1;
             int32_t next_row = (int32_t)g_trk.sel_step + (k2 > 0 ? step_jump : -step_jump);
@@ -222,7 +254,7 @@ static void trk_hw_poll_inputs(void)
         }
     }
     if ((b_edge >> panel.btn[B_SAVE]) & 1u) {
-        if (shift_held) trk_flash_save_as_unique(s);
+        if (shift_held) trk_prep_save(2, s);
         else {
             trk_switch_slot(!g_trk.active_slot);
             trk_fmt(g_trk_ui.status_msg, 31, "SLOT %c ACTIVE", g_trk.active_slot ? 'B' : 'A');
@@ -230,7 +262,7 @@ static void trk_hw_poll_inputs(void)
     }
     if ((b_edge >> panel.btn[B_OCTDN]) & 1u) {
         if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 10u) % 11u);
-        else if (g_trk_ui.view == VIEW_FILES) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 5u) % 6u);
+        else if (g_trk_ui.view == VIEW_FILES) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 6u) % 7u);
         else if (shift_held) { tr->length = tr->length > 1u ? tr->length - 1u : 128u; trk_fmt(g_trk_ui.status_msg, 31, "LEN: %u STEPS", tr->length); }
         else if (g_trk.octave > -2) { g_trk.octave--; trk_fmt(g_trk_ui.status_msg, 31, "OCTAVE %d", g_trk.octave); }
     }
@@ -258,18 +290,15 @@ static void trk_hw_poll_inputs(void)
                     if (trk_flash_load_slot(g_trk_ui.flash_slot_sel) == 0)
                         trk_fmt(g_trk_ui.status_msg, 31, "LOADED %s", cur_song()->name);
                     else trk_fmt(g_trk_ui.status_msg, 31, "LOAD FAILED");
+                    g_trk_ui.view = VIEW_TRACKER;
                     break;
-                case 1:
-                    if (trk_flash_save_slot(g_trk_ui.flash_slot_sel) == 0)
-                        trk_fmt(g_trk_ui.status_msg, 31, "SAVED #%02u", g_trk_ui.flash_slot_sel + 1u);
-                    else trk_fmt(g_trk_ui.status_msg, 31, "SAVE FAILED");
-                    break;
-                case 2: trk_flash_save_as_unique(s); break;
-                case 3: trk_switch_slot(!g_trk.active_slot); break;
-                case 4: trk_copy_track(); trk_fmt(g_trk_ui.status_msg, 31, "TRACK COPIED"); break;
-                case 5: trk_paste_track(); trk_fmt(g_trk_ui.status_msg, 31, "TRACK PASTED"); break;
+                case 1: trk_prep_save(1, s); break;
+                case 2: trk_prep_save(2, s); break;
+                case 3: trk_prep_save(3, s); break;
+                case 4: trk_switch_slot(!g_trk.active_slot); g_trk_ui.view = VIEW_TRACKER; break;
+                case 5: trk_copy_track(); trk_fmt(g_trk_ui.status_msg, 31, "TRACK COPIED"); g_trk_ui.view = VIEW_TRACKER; break;
+                case 6: trk_paste_track(); trk_fmt(g_trk_ui.status_msg, 31, "TRACK PASTED"); g_trk_ui.view = VIEW_TRACKER; break;
             }
-            g_trk_ui.view = VIEW_TRACKER;
         } else if (shift_held) { tr->length = tr->length < 128u ? tr->length + 1u : 1u; trk_fmt(g_trk_ui.status_msg, 31, "LEN: %u STEPS", tr->length); }
         else if (g_trk.octave < 4) {
             g_trk.octave++; trk_fmt(g_trk_ui.status_msg, 31, "OCTAVE +%d", g_trk.octave);

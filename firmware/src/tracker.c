@@ -524,6 +524,26 @@ int trk_next_version_name(const char *cur_name, char out_name[9])
     return 1;
 }
 
+int trk_next_song_name(const char *cur_name, char out_name[9])
+{
+    char b[3] = {'A', 'A', 'A'};
+    if (cur_name && trk_strlen(cur_name) >= 3) {
+        for (int i = 0; i < 3; i++) {
+            char c = cur_name[i];
+            if (c >= 'a' && c <= 'z') c = (char)(c - 32);
+            b[i] = (c >= 'A' && c <= 'Z') ? c : 'A';
+        }
+    }
+    for (int i = 2; i >= 0; i--) {
+        if (b[i] < 'Z') { b[i]++; break; }
+        b[i] = 'A';
+    }
+    out_name[0]=b[0]; out_name[1]=b[1]; out_name[2]=b[2];
+    out_name[3]='0'; out_name[4]='0'; out_name[5]='1';
+    out_name[6]=0; out_name[7]=0; out_name[8]=0;
+    return 1;
+}
+
 size_t trk_serialize_song(uint8_t *dst, size_t max_len)
 {
     trk_song_file_t *s = cur_song();

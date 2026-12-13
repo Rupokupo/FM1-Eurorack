@@ -37,26 +37,32 @@ static void emu_scan_flash(void)
     }
 }
 
-static void emu_save_as_unique(trk_song_file_t *s)
-{
-    emu_scan_flash();
-    char cand[9];
-    memcpy(cand, s->name, 9);
-    for (int g = 0; g < 999; g++) {
-        int exists = 0;
-        for (uint8_t i = 0; i < TRK_FLASH_SLOTS; i++)
-            if (g_trk_ui.flash_valid[i] && memcmp(g_trk_ui.flash_names[i], cand, 8) == 0) exists = 1;
-        if (!exists) break;
-        if (!trk_next_version_name(cand, cand)) break;
-    }
-    memcpy(s->name, cand, 9);
-    uint8_t dst = g_trk_ui.flash_slot_sel % TRK_FLASH_SLOTS;
+static int emu_name_exists(const char *nm) {
     for (uint8_t i = 0; i < TRK_FLASH_SLOTS; i++)
-        if (!g_trk_ui.flash_valid[i]) { dst = i; break; }
-    emu_flash[dst] = *s;
-    g_trk_ui.flash_slot_sel = dst;
+        if (g_trk_ui.flash_valid[i] && memcmp(g_trk_ui.flash_names[i], nm, 6) == 0) return 1;
+    return 0;
+}
+static uint8_t emu_free_slot(uint8_t fb) {
+    for (uint8_t i = 0; i < TRK_FLASH_SLOTS; i++) if (!g_trk_ui.flash_valid[i]) return i;
+    return fb % TRK_FLASH_SLOTS;
+}
+static void emu_prep_save(uint8_t mode, trk_song_file_t *s) {
     emu_scan_flash();
-    snprintf(g_trk_ui.status_msg, 31, "SAVED #%02u %s", dst + 1u, s->name);
+    uint8_t ri = g_trk.active_slot ? 1u : 0u;
+    char c[9]; memcpy(c, s->name, 9);
+    uint8_t t = g_trk_ui.flash_slot_sel % TRK_FLASH_SLOTS;
+    if (mode == 1 && g_trk_ui.loaded_slot[ri] >= 0) t = (uint8_t)g_trk_ui.loaded_slot[ri];
+    else if (mode == 2) { int g=999; do { if(!trk_next_version_name(c,c)) break; } while(emu_name_exists(c) && g-->0); t = emu_free_slot(t); }
+    else if (mode == 3) { int g=999; do { trk_next_song_name(c,c); } while(emu_name_exists(c) && g-->0); t = emu_free_slot(t); }
+    g_trk_ui.confirm_save_mode = mode; g_trk_ui.confirm_target_slot = t; memcpy(g_trk_ui.confirm_name, c, 9);
+    snprintf(g_trk_ui.status_msg, 31, "SAVE %.6s #%02u? [ENTER]", c, t + 1u);
+}
+static void emu_exec_save(trk_song_file_t *s) {
+    uint8_t t = g_trk_ui.confirm_target_slot % TRK_FLASH_SLOTS, ri = g_trk.active_slot ? 1u : 0u;
+    memcpy(s->name, g_trk_ui.confirm_name, 9); s->magic[0]='T'; s->magic[1]='R'; s->magic[2]='K'; s->magic[3]='1'; emu_flash[t] = *s;
+    g_trk_ui.flash_slot_sel = t; g_trk_ui.confirm_save_mode = 0; g_trk_ui.loaded_slot[ri] = (int8_t)t;
+    emu_scan_flash(); snprintf(g_trk_ui.status_msg, 31, "SAVED #%02u %.6s", t + 1u, s->name);
+    g_trk_ui.view = VIEW_TRACKER;
 }
 int main(void)
 {
@@ -88,6 +94,10 @@ int main(void)
             if (e.type == SDL_KEYDOWN) {
                 SDL_Scancode sc = e.key.keysym.scancode;
                 int shift = (e.key.keysym.mod & KMOD_SHIFT) != 0;
+                if (g_trk_ui.confirm_save_mode != 0) {
+                    if (sc == SDL_SCANCODE_RETURN) { emu_exec_save(s); continue; }
+                    g_trk_ui.confirm_save_mode = 0; snprintf(g_trk_ui.status_msg, 31, "SAVE CANCELLED"); continue;
+                }
                 if (sc == SDL_SCANCODE_ESCAPE) running = 0;
                 else if (sc == SDL_SCANCODE_1)
                     g_trk_ui.view = (g_trk_ui.view == VIEW_TOOLS) ? VIEW_TRACKER : VIEW_TOOLS;
@@ -129,23 +139,22 @@ int main(void)
                         snprintf(g_trk_ui.status_msg, 31, "TOOL %d APPLIED", idx + 1);
                     }
                 } else if (g_trk_ui.view == VIEW_FILES) {
-                    if (sc == SDL_SCANCODE_UP) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 5u) % 6u);
-                    else if (sc == SDL_SCANCODE_DOWN) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 1u) % 6u);
+                    if (sc == SDL_SCANCODE_UP) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 6u) % 7u);
+                    else if (sc == SDL_SCANCODE_DOWN) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 1u) % 7u);
                     else if (sc == SDL_SCANCODE_LEFT) g_trk_ui.flash_slot_sel = (uint8_t)((g_trk_ui.flash_slot_sel + 31u) % TRK_FLASH_SLOTS);
                     else if (sc == SDL_SCANCODE_RIGHT) g_trk_ui.flash_slot_sel = (uint8_t)((g_trk_ui.flash_slot_sel + 1u) % TRK_FLASH_SLOTS);
                     else if (sc == SDL_SCANCODE_RETURN) {
                         uint8_t sl = g_trk_ui.flash_slot_sel % TRK_FLASH_SLOTS;
-                        if (g_trk_ui.file_sel == 0 && g_trk_ui.flash_valid[sl]) {
-                            *s = emu_flash[sl];
-                            snprintf(g_trk_ui.status_msg, 31, "LOADED %s", s->name);
-                        } else if (g_trk_ui.file_sel == 1) {
-                            emu_flash[sl] = *s; emu_scan_flash();
-                            snprintf(g_trk_ui.status_msg, 31, "SAVED #%02u %s", sl + 1u, s->name);
-                        } else if (g_trk_ui.file_sel == 2) emu_save_as_unique(s);
-                        else if (g_trk_ui.file_sel == 3) trk_switch_slot(!g_trk.active_slot);
-                        else if (g_trk_ui.file_sel == 4) { trk_copy_track(); snprintf(g_trk_ui.status_msg, 31, "TRACK COPIED"); }
-                        else if (g_trk_ui.file_sel == 5) { trk_paste_track(); snprintf(g_trk_ui.status_msg, 31, "TRACK PASTED"); }
-                        g_trk_ui.view = VIEW_TRACKER;
+                        if (g_trk_ui.file_sel == 0) {
+                            if (g_trk_ui.flash_valid[sl]) { *s = emu_flash[sl]; g_trk_ui.loaded_slot[g_trk.active_slot?1:0] = (int8_t)sl; snprintf(g_trk_ui.status_msg, 31, "LOADED %s", s->name); }
+                            else snprintf(g_trk_ui.status_msg, 31, "LOAD FAILED");
+                            g_trk_ui.view = VIEW_TRACKER;
+                        } else if (g_trk_ui.file_sel == 1) emu_prep_save(1, s);
+                        else if (g_trk_ui.file_sel == 2) emu_prep_save(2, s);
+                        else if (g_trk_ui.file_sel == 3) emu_prep_save(3, s);
+                        else if (g_trk_ui.file_sel == 4) { trk_switch_slot(!g_trk.active_slot); g_trk_ui.view = VIEW_TRACKER; }
+                        else if (g_trk_ui.file_sel == 5) { trk_copy_track(); snprintf(g_trk_ui.status_msg, 31, "TRACK COPIED"); g_trk_ui.view = VIEW_TRACKER; }
+                        else if (g_trk_ui.file_sel == 6) { trk_paste_track(); snprintf(g_trk_ui.status_msg, 31, "TRACK PASTED"); g_trk_ui.view = VIEW_TRACKER; }
                     }
                 } else {
                     static const SDL_Scancode KEYS[7] = {SDL_SCANCODE_Z,SDL_SCANCODE_X,SDL_SCANCODE_C,SDL_SCANCODE_V,SDL_SCANCODE_B,SDL_SCANCODE_N,SDL_SCANCODE_M};

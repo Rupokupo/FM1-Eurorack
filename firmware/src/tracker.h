@@ -140,6 +140,7 @@ void trk_tool_glide(uint8_t step_idx, uint8_t enable);
 
 int trk_validate_header(const void *buf, size_t len);
 int trk_next_version_name(const char *cur_name, char out_name[9]);
+int trk_next_song_name(const char *cur_name, char out_name[9]);
 size_t trk_serialize_song(uint8_t *dst, size_t max_len);
 int trk_deserialize_song(const uint8_t *src, size_t len);
 

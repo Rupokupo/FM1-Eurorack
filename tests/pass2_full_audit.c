@@ -65,6 +65,7 @@ int main(int argc, char **argv) {
     char n1[9], n2[9];
     assert(trk_next_version_name("AAA001", n1) && strcmp(n1, "AAA002") == 0);
     assert(trk_next_version_name("AAA999", n2) && strcmp(n2, "AAB001") == 0);
+    char n3[9]; assert(trk_next_song_name("AAA001", n3) && strcmp(n3, "AAB001") == 0);
     fprintf(log, "[OK] 2. Sparad (%zu B) + Kollisionsskydd verifierat (AAA001->%s, AAA999->%s)\n", sz, n1, n2);
 
     /* 3. Ladda tillbaka till SLOT B (som omdöpt fil KITARO01), ändra Transpose & lägg till Glide */
