@@ -112,6 +112,15 @@ Håll inne REC vid uppstart för USB Mass Storage (döp om till t.ex. KITARO01.T
       firmware/src/tracker_ui.c $(sdl2-config --cflags --libs) \
       -o build/fm1_tracker_emu && ./build/fm1_tracker_emu
 
+[ 06C // CHECKLISTA FÖR HÅRDVARUTEST (PUBLIC BETA) ]
+--------------------------------------------------------------------------------
+Ta alltid backup av original-firmwaren först och rapportera gärna under GitHub Issues:
+  1. BOOT & SKÄRM    : 240x240-rutnätet visas skarpt; alla 4 rattar & knappar svarar.
+  2. USB-MIDI UT     : Toner, gate, udda klockdelare, ratchets & CC 65 glide fungerar.
+  3. SPI FLASH SPARA : Testa SAVE, SAVE VARIANT (AAA002) & SAVE AS NEW (AAB001) + 2x OCT+, starta om & ladda.
+  4. MASS STORAGE    : Håll inne REC vid uppstart -> 512 KB USB-enhet dyker upp med .TRK-filer.
+  5. MIDI PANIC      : Dubbeltryck REC (< 450 ms) stänger av alla toner.
+
 [ 07 // CREDITS & LICENS (GNU GPL v3.0) ]
 --------------------------------------------------------------------------------
   * andrixb (OPQuencer) : Open-source HAL, display & USB-stack för M-VAVE FM-1.

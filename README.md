@@ -47,6 +47,14 @@ Hold REC on boot for USB Mass Storage (rename to e.g. KITARO01.TRK).
   * Battery: Keep stock LiPo for couch use, or remove for pure 5V rack power.
   * Emulator: gcc -O2 -Ifirmware/src tests/tracker_gui_emu.c firmware/src/tracker.c firmware/src/tracker_ui.c \$(sdl2-config --cflags --libs) -o build/fm1_tracker_emu
 
+[ 06B // HARDWARE TEST CHECKLIST (PUBLIC BETA) ]
+Please back up your stock FM-1 dump before flashing, then report results in GitHub Issues:
+  1. BOOT & UI       : 240x240 grid renders cleanly; all 4 knobs & buttons respond.
+  2. USB-MIDI OUT    : Notes, gates, odd clock dividers, ratchets & CC 65 glide work.
+  3. SPI FLASH SAVE  : Test SAVE, SAVE VARIANT (AAA002) & SAVE AS NEW (AAB001) + 2x OCT+, reboot & reload.
+  4. MASS STORAGE    : Hold REC on boot -> 512 KB USB drive appears with .TRK files.
+  5. MIDI PANIC      : Double-tap REC (< 450 ms) sends all notes off.
+
 [ 07 // CREDITS & LICENSE (GNU GPL v3.0) ]
   * andrixb (OPQuencer) | JieLi/PI32V2 Community | Urban | Google AI | GNU GPL v3.0
 ```
