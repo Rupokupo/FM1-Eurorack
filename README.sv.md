@@ -1,6 +1,6 @@
 # FM1-Eurorack (MIDI-Tracker v2.0)
 > **Språk:** [English](README.md) | [Svenska](README.sv.md)  
-> **Status:** Early Beta / Hardware Test Pending (kompilerad & verifierad i PC-emulator).  
+**Status:** Public Beta – Testare sökes! (Verifierad i PC-emulator; redo för hårdvarutest – **ta alltid en backup av original-firmwaren innan du flashar!**)
 > **Licens:** GNU GPL v3.0 (baserad på [andrixb/OPQuencer](https://github.com)).
 
 > **Viktigt om USB-MIDI (Host vs. Device):** M-VAVE FM-1 agerar **USB-MIDI Device**. För att koppla den direkt till din Eurorack-rigg måste din MIDI-to-CV-modul ha **USB Host-stöd** (vilket t.ex. **Befaco MIDI Thing V2**, Expert Sleepers FH-2 och Hexinverter Mutant Brain har) – annars behövs en USB MIDI Host-box eller dator emellan.
