@@ -122,18 +122,27 @@ static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     char buf[42];
 
     fill_rect(fb, 0, 0, TRK_LCD_W, 14, C_SURF);
-    trk_fmt(buf, sizeof(buf), "[%c] %-6s %3uBPM %s",
+    trk_fmt(buf, sizeof(buf), "[%c] %-6s %3u%s %s",
              g_trk.active_slot ? 'B' : 'A', s->name, s->bpm,
-             g_trk.playing ? "PLAY" : "STOP");
+             g_trk.ext_clk_active ? "EXT" : "BPM", g_trk.momentary_fill ? "FILL" : (g_trk.playing ? "PLAY" : "STOP"));
     draw_str(fb, 4, 3, buf, C_WHITE, C_SURF);
 
     trk_track_t *sel_tr = &pat->tracks[g_trk.sel_track];
+    char div_str[8], trig_n[4];
+    if (sel_tr->type == TRK_TYPE_TRIG) {
+        note_to_str(sel_tr->clk_note, trig_n);
+        trk_fmt(div_str, sizeof(div_str), "%s", trig_n);
+    } else if (sel_tr->clk_div > 128u) {
+        trk_fmt(div_str, sizeof(div_str), "x%u", sel_tr->clk_div - 128u);
+    } else {
+        trk_fmt(div_str, sizeof(div_str), "/%u", sel_tr->clk_div);
+    }
     const char *t_str = sel_tr->type == TRK_TYPE_TRIG ? "TRIG" :
                         sel_tr->type == TRK_TYPE_CLK  ? "CLK " : "NOTE";
     fill_rect(fb, 0, 15, TRK_LCD_W, 13, C_BG);
-    trk_fmt(buf, sizeof(buf), "T%02u/%02u %s CH%02u L:%03u /%u SW:%u%%",
+    trk_fmt(buf, sizeof(buf), "T%02u/%02u %s CH%02u L:%03u %s SW:%u%%",
              g_trk.sel_track + 1u, s->active_tracks, t_str,
-             sel_tr->midi_ch + 1u, sel_tr->length, sel_tr->clk_div, s->swing);
+             sel_tr->midi_ch + 1u, sel_tr->length, div_str, s->swing);
     draw_str(fb, 4, 18, buf, C_ACCENT, C_BG);
 
     if (g_trk.sel_track < g_trk_ui.col_offset) g_trk_ui.col_offset = g_trk.sel_track;
@@ -145,7 +154,7 @@ static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
         uint8_t ti = (uint8_t)(g_trk_ui.col_offset + c);
         int x = 28 + c * 52;
         if (ti < s->active_tracks) {
-            const char *tp = pat->tracks[ti].type == TRK_TYPE_TRIG ? "TRG" :
+            const char *tp = pat->tracks[ti].mute ? "MUT" : pat->tracks[ti].type == TRK_TYPE_TRIG ? "TRG" :
                              pat->tracks[ti].type == TRK_TYPE_CLK  ? "CLK" : "NOT";
             trk_fmt(buf, sizeof(buf), "T%02u:%s", ti + 1u, tp);
             uint16_t fg = (ti == g_trk.sel_track) ? C_DARK_INK : C_WHITE;
@@ -188,15 +197,17 @@ static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             trk_step_t *st = &tr->steps[row_idx];
             char nstr[4];
             if (tr->type == TRK_TYPE_CLK) {
-                trk_fmt(buf, sizeof(buf), "CLK/%u", tr->clk_div);
+                if (tr->clk_div > 128u) trk_fmt(buf, sizeof(buf), "CLKx%u", tr->clk_div - 128u);
+                else trk_fmt(buf, sizeof(buf), "CLK/%u", tr->clk_div);
             } else if (st->active) {
                 note_to_str(st->note, nstr);
-                int fx_cnt = (st->probability < 100u) + (st->ratchet > 1u) + (st->glide != 0u);
+                int fx_cnt = (st->probability < 100u) + (st->ratchet > 1u) + (st->glide != 0u) + (st->cc_mod != 0u);
                 char mod = ' ';
                 if (fx_cnt > 1) mod = '*';
                 else if (st->ratchet > 1u) mod = (char)('0' + st->ratchet);
                 else if (st->probability < 100u) mod = '?';
                 else if (st->glide) mod = '~';
+                else if (st->cc_mod) mod = '^';
                 trk_fmt(buf, sizeof(buf), "%s%c ", nstr, mod);
             } else if (st->tie) {
                 trk_strcpy(buf, "===  ");
@@ -216,8 +227,12 @@ static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     fill_rect(fb, 0, 0, TRK_LCD_W, 15, C_WHITE);
     draw_str(fb, 4, 4, "TOOLS [K1/K2] VAL [OCT+] GO", C_DARK_INK, C_WHITE);
 
-    for (uint8_t i = 0; i < 11u; i++) {
-        int y = 18 + i * 18;
+    static const char *CHORDS[5] = {"MAJOR", "MINOR", "SUS4", "DOM7", "OCTAVE"};
+    static const char *CHAINS[3] = {"OFF (LOOP)", "P1 -> P2", "2xP1 -> P2"};
+    uint8_t top = g_trk_ui.tool_sel >= 11u ? (uint8_t)(g_trk_ui.tool_sel - 10u) : 0u;
+    for (uint8_t row = 0; row < 11u; row++) {
+        uint8_t i = (uint8_t)(top + row);
+        int y = 18 + row * 18;
         int sel = (i == g_trk_ui.tool_sel);
         uint16_t bg = sel ? C_WHITE : C_SURF;
         uint16_t fg = sel ? C_DARK_INK : C_WHITE;
@@ -233,7 +248,12 @@ static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             case 7: trk_fmt(line, 35, "8. SWING      <%d%%>", v); break;
             case 8: trk_fmt(line, 35, "9. ORDER      <%s>", v ? "INVERT" : "REVERSE"); break;
             case 9: trk_fmt(line, 35, "10. UNDO      [OCT+]"); break;
-            default: trk_fmt(line, 35, "11. GLIDE     <%s>", v ? "ON (~)" : "OFF"); break;
+            case 10: trk_fmt(line, 35, "11. GLIDE     <%s>", v ? "ON (~)" : "OFF"); break;
+            case 11: trk_fmt(line, 35, "12. GATE LEN  <%d%%>", v < 10 ? 50 : v); break;
+            case 12: trk_fmt(line, 35, "13. HUMANIZE  <%d%%>", v); break;
+            case 13: trk_fmt(line, 35, "14. CC74 MOD  <LVL %d>", v & 3); break;
+            case 14: trk_fmt(line, 35, "15. ARP CHORD <%s>", CHORDS[(v + 50) % 5]); break;
+            default: trk_fmt(line, 35, "16. CHAIN     <%s>", CHAINS[(v + 30) % 3]); break;
         }
         fill_rect(fb, 4, y, TRK_LCD_W - 8, 16, bg);
         draw_str(fb, 8, y + 4, line, fg, bg);
@@ -252,29 +272,115 @@ static void render_files_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     fill_rect(fb, 4, 22, TRK_LCD_W - 8, 18, C_GRID_ALT);
     draw_str(fb, 8, 27, line, C_ACCENT, C_GRID_ALT);
 
-    const char *items[7] = {
+    static const char * const items[11] = {
         "1. LOAD FROM SELECTED SLOT",
         "2. SAVE (OVERWRITE CURRENT)",
         "3. SAVE VARIANT (AAA002)",
         "4. SAVE AS NEW  (AAB001)",
         "5. SWITCH RAM SLOT A / B",
         "6. COPY ACTIVE TRACK",
-        "7. PASTE TRACK TO ACTIVE"
+        "7. PASTE TRACK TO ACTIVE",
+        "8. COPY ACTIVE PATTERN",
+        "9. PASTE PATTERN TO ACTIVE",
+        "10. QUEUE NEXT PATTERN (P1/P2)",
+        "11. BUILT-IN MANUAL (1-6)"
     };
-    for (uint8_t i = 0; i < 7u; i++) {
-        int y = 42 + i * 25;
+    for (uint8_t i = 0; i < 11u; i++) {
+        int y = 40 + i * 16;
         int sel = (i == g_trk_ui.file_sel);
         uint16_t bg = sel ? C_WHITE : C_SURF;
         uint16_t fg = sel ? C_DARK_INK : C_WHITE;
-        fill_rect(fb, 4, y, TRK_LCD_W - 8, 21, bg);
-        draw_str(fb, 8, y + 7, items[i], fg, bg);
+        fill_rect(fb, 4, y, TRK_LCD_W - 8, 15, bg);
+        draw_str(fb, 8, y + 3, items[i], fg, bg);
+    }
+}
+
+static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
+{
+    static const char * const PAGES[6][8] = {
+        {
+            "1/6: KNOBS & NAVIGATION",
+            "K1: Track (FX: Active 1..16)",
+            "K2: Row   (FX: Jump 16 rows)",
+            "K3: Type  (FX: Div/Mult/Trig)",
+            "K4: BPM   (FX: Fast +/-5)",
+            "OCT-/+: Octave (-2..+4)",
+            "FX+OCT-/+: Len 1..128 steps",
+            "SEQ: Tools | FX+SEQ: Files"
+        },
+        {
+            "2/6: LIVE PERFORMANCE",
+            "Keys 1-16: Enter note + hear",
+            "FX + Key 1-16: Mute/Unmute",
+            "PLAY: Start / Stop tracker",
+            "FX + PLAY (hold): Live Fill",
+            "2x REC (<450ms): MIDI Panic",
+            "SAVE: Toggle RAM Slot A / B",
+            "FX+SAVE + 2xOCT+: Save Var."
+        },
+        {
+            "3/6: STEP FX MARKERS",
+            "C-4  : Clean note event",
+            "C-4? : Probability (<100%)",
+            "C-42..4: Ratchet x2..x4",
+            "C-4~ : Glide (MIDI CC 65)",
+            "C-4^ : Filter/Mod (CC 74)",
+            "C-4* : Multiple FX active",
+            "===  : Tie / sustain note"
+        },
+        {
+            "4/6: TRACKS & CLOCK SYNC",
+            "NOTE: Pitch + Gate + CC",
+            "TRIG: Fixed drum note",
+            "  (FX+K3 sets trigger note)",
+            "CLK : Div /32..1 or Mult x2..8",
+            "EXT : Auto-locks to USB MIDI",
+            "  Clock (0xF8/FA/FC) in",
+            "Queue P1/P2: FX+SEQ item 10"
+        },
+        {
+            "5/6: FLASH FILE SYSTEM",
+            "32 slots in 512KB SPI Flash",
+            "1. LOAD: Load selected slot",
+            "2. SAVE: Overwrite current",
+            "3. VARIANT: AAA001 -> AAA002",
+            "4. SAVE NEW: AAA001 -> AAB001",
+            "Confirm saves with 2x OCT+",
+            "Boot + REC: USB Flash Drive"
+        },
+        {
+            "6/6: ALL 16 SEQ TOOLS",
+            "1.Transp 2.Rotate 3.Euclid",
+            "4.Fill 5.Prob 6.Scale 7.Ratch",
+            "8.Swing 9.Order 10.Undo",
+            "11.Glide (CC65) 12.Gate Len",
+            "13.Humanize 14.CC74 Mod",
+            "15.Arp Chord 16.Song Chain",
+            "[K2/OCT] Page | [SEQ] Exit"
+        }
+    };
+    uint8_t p = g_trk_ui.help_page % 6u;
+    fill_rect(fb, 0, 0, TRK_LCD_W, 15, C_WHITE);
+    draw_str(fb, 4, 4, PAGES[p][0], C_DARK_INK, C_WHITE);
+    for (uint8_t r = 1; r < 8u; r++) {
+        int y = 20 + (r - 1) * 28;
+        uint16_t bg = (r & 1u) ? C_SURF : C_GRID_ALT;
+        fill_rect(fb, 4, y, TRK_LCD_W - 8, 24, bg);
+        draw_str(fb, 8, y + 8, PAGES[p][r], C_WHITE, bg);
     }
 }
 
 void trk_ui_render(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 {
     fill_rect(fb, 0, 0, TRK_LCD_W, TRK_LCD_H, C_BG);
-    if (g_trk_ui.view == VIEW_TOOLS)
+    if (g_trk_ui.screen_dimmed) {
+        draw_str(fb, 44, 108, "FM1-EURORACK // STANDBY", C_SILVER, C_BG);
+        draw_str(fb, 48, 126, "TOUCH ANY KEY TO WAKE", C_SILVER, C_BG);
+        return;
+    }
+    if (g_trk_ui.view == VIEW_HELP)
+        render_help_menu(fb);
+    else if (g_trk_ui.view == VIEW_TOOLS)
         render_tools_menu(fb);
     else if (g_trk_ui.view == VIEW_FILES)
         render_files_menu(fb);

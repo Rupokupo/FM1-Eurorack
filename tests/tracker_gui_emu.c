@@ -107,7 +107,7 @@ int main(void)
                 } else if (g_trk_ui.view == VIEW_TOOLS) {
                     int idx = g_trk_ui.tool_sel;
                     if (sc == SDL_SCANCODE_UP && idx > 0) g_trk_ui.tool_sel--;
-                    else if (sc == SDL_SCANCODE_DOWN && idx < 10) g_trk_ui.tool_sel++;
+                    else if (sc == SDL_SCANCODE_DOWN && idx < 15) g_trk_ui.tool_sel++;
                     else if (sc == SDL_SCANCODE_LEFT || sc == SDL_SCANCODE_RIGHT) {
                         int d = (sc == SDL_SCANCODE_RIGHT) ? 1 : -1;
                         int v = g_trk_ui.tool_val[idx] + d;
@@ -133,14 +133,14 @@ int main(void)
                             case 7: trk_tool_swing((uint8_t)v); break;
                             case 8: if (v) trk_tool_invert(); else trk_tool_reverse(); break;
                             case 9: trk_tool_undo(); break;
-                            case 10: trk_tool_glide(g_trk.sel_step, (uint8_t)v); break;
+                            case 10: trk_tool_glide(g_trk.sel_step, (uint8_t)v); break; case 11: trk_tool_gate(g_trk.sel_step, (uint8_t)(v < 10 ? 50 : v)); break; case 12: trk_tool_humanize((uint8_t)v); break; case 13: trk_tool_cc_mod(g_trk.sel_step, (uint8_t)v); break; case 14: trk_tool_arp((uint8_t)v); break; case 15: trk_tool_chain_preset((uint8_t)v); break;
                         }
                         g_trk_ui.view = VIEW_TRACKER;
                         snprintf(g_trk_ui.status_msg, 31, "TOOL %d APPLIED", idx + 1);
                     }
-                } else if (g_trk_ui.view == VIEW_FILES) {
-                    if (sc == SDL_SCANCODE_UP) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 6u) % 7u);
-                    else if (sc == SDL_SCANCODE_DOWN) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 1u) % 7u);
+                } else if (g_trk_ui.view == VIEW_HELP) { g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + 1u) % 6u); } else if (g_trk_ui.view == VIEW_FILES) {
+                    if (sc == SDL_SCANCODE_UP) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 10u) % 11u);
+                    else if (sc == SDL_SCANCODE_DOWN) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 1u) % 11u);
                     else if (sc == SDL_SCANCODE_LEFT) g_trk_ui.flash_slot_sel = (uint8_t)((g_trk_ui.flash_slot_sel + 31u) % TRK_FLASH_SLOTS);
                     else if (sc == SDL_SCANCODE_RIGHT) g_trk_ui.flash_slot_sel = (uint8_t)((g_trk_ui.flash_slot_sel + 1u) % TRK_FLASH_SLOTS);
                     else if (sc == SDL_SCANCODE_RETURN) {
@@ -155,6 +155,10 @@ int main(void)
                         else if (g_trk_ui.file_sel == 4) { trk_switch_slot(!g_trk.active_slot); g_trk_ui.view = VIEW_TRACKER; }
                         else if (g_trk_ui.file_sel == 5) { trk_copy_track(); snprintf(g_trk_ui.status_msg, 31, "TRACK COPIED"); g_trk_ui.view = VIEW_TRACKER; }
                         else if (g_trk_ui.file_sel == 6) { trk_paste_track(); snprintf(g_trk_ui.status_msg, 31, "TRACK PASTED"); g_trk_ui.view = VIEW_TRACKER; }
+                        else if (g_trk_ui.file_sel == 7) { trk_copy_pattern(); snprintf(g_trk_ui.status_msg, 31, "PATTERN COPIED"); g_trk_ui.view = VIEW_TRACKER; }
+                        else if (g_trk_ui.file_sel == 8) { trk_paste_pattern(); snprintf(g_trk_ui.status_msg, 31, "PATTERN PASTED"); g_trk_ui.view = VIEW_TRACKER; }
+                        else if (g_trk_ui.file_sel == 9) { uint8_t nx = (uint8_t)((g_trk.sel_pattern + 1u) % TRK_PATTERNS_MAX); trk_queue_pattern(nx); snprintf(g_trk_ui.status_msg, 31, "QUEUED PAT P%u", nx + 1u); g_trk_ui.view = VIEW_TRACKER; }
+                        else if (g_trk_ui.file_sel == 10) { g_trk_ui.help_page = 0u; g_trk_ui.view = VIEW_HELP; }
                     }
                 } else {
                     static const SDL_Scancode KEYS[7] = {SDL_SCANCODE_Z,SDL_SCANCODE_X,SDL_SCANCODE_C,SDL_SCANCODE_V,SDL_SCANCODE_B,SDL_SCANCODE_N,SDL_SCANCODE_M};

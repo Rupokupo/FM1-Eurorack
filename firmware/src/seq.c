@@ -1421,6 +1421,7 @@ static void events_block(uint32_t n)
         uint32_t source = midi_in_source[at] ? midi_in_source[at] : 1u, ms = midi_in_ms[at];
         mi_r++;
         if (status >= 0xF8u) {
+            { extern void trk_midi_rx_realtime(uint8_t, uint32_t); trk_midi_rx_realtime((uint8_t)status, ms); }
             if (clock_mode == source) {
                 if (status == 0xF8u)
                     midi_clock_pulse(ms);

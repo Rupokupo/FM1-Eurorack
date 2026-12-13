@@ -19,7 +19,7 @@
 enum {
     VIEW_TRACKER = 0,
     VIEW_TOOLS   = 1,
-    VIEW_FILES   = 2
+    VIEW_FILES = 2, VIEW_HELP = 3
 };
 
 #define TRK_FLASH_SLOTS 32u
@@ -27,8 +27,10 @@ enum {
 typedef struct {
     uint8_t view;
     uint8_t tool_sel;
-    int8_t tool_val[11];
+    int8_t tool_val[16];
     uint8_t file_sel;
+    uint8_t help_page;
+    uint8_t screen_dimmed;
     uint8_t flash_slot_sel;
     int8_t loaded_slot[2];
     uint8_t confirm_save_mode;

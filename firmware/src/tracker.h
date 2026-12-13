@@ -38,14 +38,15 @@ enum {
     TRK_SCALE_PHRYGIAN, TRK_SCALE_COUNT
 };
 
-typedef struct {
-    uint8_t note;
-    uint8_t probability;
-    uint8_t gate_pct;
+typedef struct __attribute__((packed)) {
+    uint8_t note : 7;
     uint8_t active : 1;
+    uint8_t probability : 7;
     uint8_t tie : 1;
     uint8_t glide : 1;
     uint8_t ratchet : 3;
+    uint8_t cc_mod : 2;
+    uint8_t gate_q : 2;
 } trk_step_t;
 
 typedef struct {
@@ -70,7 +71,8 @@ typedef struct {
     uint8_t swing;
     uint8_t send_midi_clock;
     uint8_t chain_len;
-    uint8_t rsv[3];
+    uint8_t humanize;
+    uint8_t rsv[2];
     trk_chain_step_t chain[TRK_CHAIN_MAX];
     trk_pattern_t patterns[TRK_PATTERNS_MAX];
 } trk_song_file_t;
@@ -101,11 +103,17 @@ typedef struct {
     uint8_t ratchet_rem[TRK_MAX_TRACKS];
     uint32_t ratchet_interval[TRK_MAX_TRACKS];
     uint32_t ratchet_acc[TRK_MAX_TRACKS];
+    uint8_t ext_clk_active;
+    uint32_t ext_clk_last_ms;
+    uint32_t ext_clk_pulses;
+    uint32_t ext_clk_prev_pulse_ms;
+    uint8_t momentary_fill;
+    uint8_t queued_pattern;
 } trk_engine_t;
 
 extern trk_engine_t g_trk;
 
-#define TRK_CLK_DIV_COUNT 13u
+#define TRK_CLK_DIV_COUNT 17u
 uint8_t trk_step_clk_div(uint8_t cur_div, int dir);
 
 void trk_hw_midi_send(uint8_t status, uint8_t d1, uint8_t d2);
@@ -115,12 +123,16 @@ void trk_play(void);
 void trk_stop(uint32_t now_ms);
 void trk_midi_panic(void);
 void trk_tick(uint32_t samples, uint32_t sample_rate);
+void trk_midi_rx_realtime(uint8_t status, uint32_t now_ms);
 
 void trk_set_active_tracks(uint8_t count);
 void trk_input_key(uint8_t key_idx, uint8_t is_down);
 void trk_switch_slot(uint8_t slot_idx);
 void trk_copy_track(void);
 void trk_paste_track(void);
+void trk_copy_pattern(void);
+void trk_paste_pattern(void);
+void trk_queue_pattern(uint8_t pat_idx);
 void trk_copy_block(uint8_t start_step, uint8_t count);
 void trk_paste_block(uint8_t target_step);
 
@@ -148,4 +160,10 @@ int trk_deserialize_song(const uint8_t *src, size_t len);
 int trk_run_emu_verification(const char *out_trk_path, const char *out_midi_log_path);
 #endif
 
+
+void trk_tool_gate(uint8_t step_idx, uint8_t pct);
+void trk_tool_humanize(uint8_t amt);
+void trk_tool_cc_mod(uint8_t step_idx, uint8_t level);
+void trk_tool_arp(uint8_t chord_type);
+void trk_tool_chain_preset(uint8_t mode);
 #endif /* FM1_TRACKER_H */
