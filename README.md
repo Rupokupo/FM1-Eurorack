@@ -56,5 +56,5 @@ Please back up your stock FM-1 dump before flashing, then report results in GitH
   5. MIDI PANIC      : Double-tap REC (< 450 ms) sends all notes off.
 
 [ 07 // CREDITS & LICENSE (GNU GPL v3.0) ]
-  * andrixb (OPQuencer) | JieLi/PI32V2 Community | Urban | Google AI | GNU GPL v3.0
+  * Leo Kuroshita (@kurogedelic / Felucca) | JieLi/PI32V2 Community | Urban | Google AI | GNU GPL v3.0
 ```

@@ -123,7 +123,7 @@ Ta alltid backup av original-firmwaren först och rapportera gärna under GitHub
 
 [ 07 // CREDITS & LICENS (GNU GPL v3.0) ]
 --------------------------------------------------------------------------------
-  * andrixb (OPQuencer) : Open-source HAL, display & USB-stack för M-VAVE FM-1.
+  * Leo Kuroshita (@kurogedelic / Felucca) : Open-source HAL, display & USB-stack för M-VAVE FM-1.
   * JieLi AC791N / PI32V2 Community : Verktygskedja & flash-dokumentation.
   * Urban : Projektledare, Eurorack-arbetsflöde, NerdSEQ-idéer & testning.
   * AI-kodassistent (Google) : Arkitektur, C-implementation & testsviter.
