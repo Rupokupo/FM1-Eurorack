@@ -213,6 +213,34 @@ int main(void)
     trk_tool_accent(0, 2); /* Accent = vel 127 */
     trk_play(); reset_log(); advance_ms(990); trk_stop(1000); /* 4 loopar */
     CHECK(count_msg(0x90u, 60u) == 2u, "Trig Cond 1/2 spelade 2 ganger pa 4 varv");
-    printf("\n[OK] ALLA v2.4 BETA-TESTER (INKL. TRIG COND & ACCENT) GODKANDA!\n");
+    /* TEST v2.41: ELEKTRON COND + PLAY DIR + TURING + MUTE SCN + CHORD + CLK RST + MOD + ENV + PRESET + CLK OFF */
+    trk_init(); trk_set_active_tracks(2); g_trk.sel_track = 0;
+    trk_track_t *tA = &g_trk.slot_a.patterns[0].tracks[0], *tB = &g_trk.slot_a.patterns[0].tracks[1];
+    tA->length = 4; tA->steps[0].active = 1; tA->steps[0].note = 60; tA->steps[0].prob_2pct = 0;
+    tA->steps[1].active = 1; tA->steps[1].note = 62; tA->steps[1].cond = TRK_COND_NOT_PRE;
+    tA->steps[2].active = 1; tA->steps[2].note = 64; tA->steps[2].cond = TRK_COND_PRE;
+    tA->steps[3].active = 1; tA->steps[3].note = 65; tA->steps[3].cond = TRK_COND_FILL;
+    trk_play(); reset_log(); advance_ms(490); trk_stop(500);
+    CHECK(count_msg(0x90u, 60u) == 0u && count_msg(0x90u, 62u) == 1u && count_msg(0x90u, 64u) == 1u && count_msg(0x90u, 65u) == 0u, "Elektron PRE/!PRE/FILL");
+
+    trk_init(); trk_set_active_tracks(1); g_trk.sel_track = 0;
+    tA = &g_trk.slot_a.patterns[0].tracks[0]; tA->length = 4; tA->steps[3].active = 1; tA->steps[3].note = 72;
+    trk_tool_play_dir(TRK_DIR_REV); trk_tool_chord_mode(1); trk_tool_env_ad(1); trk_tool_clk_offset(10);
+    trk_play(); reset_log(); advance_ms(140); trk_stop(150);
+    CHECK(count_msg(0x90u, 72u) == 1u && count_msg(0x90u, 76u) == 1u && count_msg(0x90u, 79u) == 1u && count_msg(0xB0u, 74u) > 0u, "PlayDir REV + Chord + CC Env");
+
+    trk_init(); trk_set_active_tracks(2); g_trk.sel_track = 1; trk_tool_mod_mode(1);
+    tA = &g_trk.slot_a.patterns[0].tracks[0]; tB = &g_trk.slot_a.patterns[0].tracks[1];
+    tA->length = 2; tA->steps[0].active = 1; tA->steps[0].note = 65; /* +5 ST */
+    tB->length = 2; tB->steps[0].active = 1; tB->steps[0].note = 60; tB->midi_ch = 1;
+    trk_play(); reset_log(); advance_ms(240); trk_stop(250);
+    CHECK(count_msg(0x91u, 65u) == 1u, "Track-to-Track T1->PITCH");
+
+    trk_init(); g_trk.sel_track = 0; trk_tool_preset(0); trk_tool_turing(0);
+    CHECK(g_trk.slot_a.patterns[0].tracks[0].steps[0].active == 1 && g_trk.slot_a.patterns[0].tracks[0].steps[1].active == 0, "Preset Techno");
+    g_trk.slot_a.patterns[0].tracks[0].mute = 1; trk_mute_scene_save(2);
+    g_trk.slot_a.patterns[0].tracks[0].mute = 0; trk_mute_scene_load(2);
+    CHECK(g_trk.slot_a.patterns[0].tracks[0].mute == 1, "Mute Scene S3 Save/Load");
+    printf("\n[OK] ALLA v2.41 BETA-TESTER (INKL. 32 SEQ-VERKTYG) GODKANDA!\n");
     return 0;
 }
