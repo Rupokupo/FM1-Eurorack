@@ -1,7 +1,7 @@
 ================================================================================
-  FM1-EURORACK v2.4 BETA // COMPLETE EURORACK USB-MIDI TRACKER MANUAL (ENGLISH)
+  FM1-EURORACK v2.41 BETA // COMPLETE EURORACK USB-MIDI TRACKER MANUAL (ENGLISH)
 ================================================================================
-  Firmware: felucca-2.4.fwsc  |  License: GNU GPL v3.0
+  Firmware: fm1_eurorack_tracker2.41-beta.fwsc  |  License: GNU GPL v3.0
   Built on Leo Kuroshita (@kurogedelic / Felucca) & JieLi/PI32V2 Community
 ================================================================================
 
@@ -34,7 +34,7 @@ Always back up your factory FM-1 dump before flashing (tools/fm1_install.py).
 - OCT- / OCT+      : Octave (-2..+4) | FX+OCT-/+: Pattern Length (1..128)
 - SAVE / FX+SAVE   : Toggle RAM Slot A/B | FX+SAVE (+2x OCT+): Save Variant
 
-[ 04 // ALL 23 SEQ TOOLS (PRESS SEQ) ]
+[ 04 // ALL 32 SEQ TOOLS (PRESS SEQ) ]
 1. TRANSPOSE (-24..+24 ST)   2. ROTATE (Left/Right)     3. EUCLIDEAN (1..16)
 4. FILL (Every 1..16)        5. PROBABILITY (0..100%, ?) 6. SCALE LOCK (7 scales)
 7. RATCHET (X1..X4, 2..4)    8. SWING (50..75%)          9. ORDER (Rev/Inv)
