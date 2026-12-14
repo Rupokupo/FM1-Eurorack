@@ -122,9 +122,15 @@ static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     char buf[42];
 
     fill_rect(fb, 0, 0, TRK_LCD_W, 14, C_SURF);
-    trk_fmt(buf, sizeof(buf), "[%c] %-6s %3u%s %s",
-             g_trk.active_slot ? 'B' : 'A', s->name, s->bpm,
-             g_trk.ext_clk_active ? "EXT" : "BPM", g_trk.momentary_fill ? "FILL" : (g_trk.playing ? "PLAY" : "STOP"));
+    char p_ind[10];
+    if (g_trk.queued_pattern != 0xFFu)
+        trk_fmt(p_ind, 10, "P%u->P%u", (g_trk.sel_pattern%2u)+1u, (g_trk.queued_pattern%2u)+1u);
+    else if (s->chain_len > 0u)
+        trk_fmt(p_ind, 10, "C%02u/%02u", (g_trk.chain_pos%s->chain_len)+1u, s->chain_len);
+    else
+        trk_fmt(p_ind, 10, "P%u", (g_trk.sel_pattern%2u)+1u);
+    trk_fmt(buf, sizeof(buf), "[%c]%.6s %3u%s %s %s", g_trk.active_slot?'B':'A', s->name, s->bpm,
+            g_trk.ext_clk_active?"EX":"BP", g_trk.momentary_fill?"FILL":(g_trk.playing?"PLAY":"STOP"), p_ind);
     draw_str(fb, 4, 3, buf, C_WHITE, C_SURF);
 
     trk_track_t *sel_tr = &pat->tracks[g_trk.sel_track];
@@ -201,13 +207,17 @@ static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
                 else trk_fmt(buf, sizeof(buf), "CLK/%u", tr->clk_div);
             } else if (st->active) {
                 note_to_str(st->note, nstr);
-                int fx_cnt = (st->probability < 100u) + (st->ratchet > 1u) + (st->glide != 0u) + (st->cc_mod != 0u);
+                int fx_cnt = (st->probability < 100u) + (st->ratchet > 1u) + (st->glide != 0u) + (st->cc_mod != 0u) + (st->delay != 0u) + (st->cond != 0u) + (st->accent != 0u);
                 char mod = ' ';
                 if (fx_cnt > 1) mod = '*';
                 else if (st->ratchet > 1u) mod = (char)('0' + st->ratchet);
                 else if (st->probability < 100u) mod = '?';
                 else if (st->glide) mod = '~';
                 else if (st->cc_mod) mod = '^';
+                else if (st->delay) mod = 'd';
+                else if (st->cond) mod = '%';
+                else if (st->accent == 2u) mod = '!';
+                else if (st->accent) mod = '.';
                 trk_fmt(buf, sizeof(buf), "%s%c ", nstr, mod);
             } else if (st->tie) {
                 trk_strcpy(buf, "===  ");
@@ -228,7 +238,7 @@ static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     draw_str(fb, 4, 4, "TOOLS [K1/K2] VAL [OCT+] GO", C_DARK_INK, C_WHITE);
 
     static const char *CHORDS[5] = {"MAJOR", "MINOR", "SUS4", "DOM7", "OCTAVE"};
-    static const char *CHAINS[3] = {"OFF (LOOP)", "P1 -> P2", "2xP1 -> P2"};
+    static const char *ADIRS[4] = {"UP","DN","U/D","RND"};
     uint8_t top = g_trk_ui.tool_sel >= 11u ? (uint8_t)(g_trk_ui.tool_sel - 10u) : 0u;
     for (uint8_t row = 0; row < 11u; row++) {
         uint8_t i = (uint8_t)(top + row);
@@ -252,8 +262,11 @@ static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             case 11: trk_fmt(line, 35, "12. GATE LEN  <%d%%>", v < 10 ? 50 : v); break;
             case 12: trk_fmt(line, 35, "13. HUMANIZE  <%d%%>", v); break;
             case 13: trk_fmt(line, 35, "14. CC74 MOD  <LVL %d>", v & 3); break;
-            case 14: trk_fmt(line, 35, "15. ARP CHORD <%s>", CHORDS[(v + 50) % 5]); break;
-            default: trk_fmt(line, 35, "16. CHAIN     <%s>", CHAINS[(v + 30) % 3]); break;
+            case 14: trk_fmt(line, 35, "15. ARP <%s %s>", CHORDS[(v+50)%5], ADIRS[g_trk_ui.arp_dir%4u]); break;
+            case 15: trk_fmt(line, 35, "16. ORDER LIST [OCT+] (%u)", cur_song()->chain_len); break;
+            case 16: trk_fmt(line, 35, "17. CLEAR     <%s>", (v&1)?"PATTERN":"TRACK"); break;
+            case 17: trk_fmt(line, 35, "18. DELAY     <%d/6>", v); break;
+            default: trk_fmt(line, 35, "19. OCTAVIZE  <%s>", (v&1)?"RND SCALE":"OCT +-12"); break;
         }
         fill_rect(fb, 4, y, TRK_LCD_W - 8, 16, bg);
         draw_str(fb, 8, y + 4, line, fg, bg);
@@ -370,6 +383,30 @@ static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     }
 }
 
+static void render_chain_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
+{
+    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    char line[38];
+    fill_rect(fb, 0, 0, TRK_LCD_W, 15, C_WHITE);
+    trk_fmt(line, 37, "ORDER LIST LEN:%02u [K4] [SEQ]OK", s->chain_len);
+    draw_str(fb, 4, 4, line, C_DARK_INK, C_WHITE);
+    uint8_t top = g_trk_ui.chain_sel >= 10u ? (uint8_t)(g_trk_ui.chain_sel - 9u) : 0u;
+    for (uint8_t r = 0; r < 10u; r++) {
+        uint8_t idx = (uint8_t)(top + r);
+        int y = 20 + r * 20;
+        int sel = (idx == g_trk_ui.chain_sel);
+        int active = (idx < s->chain_len);
+        uint16_t bg = sel ? C_WHITE : (active ? C_SURF : C_GRID_ALT);
+        uint16_t fg = sel ? C_DARK_INK : (active ? C_WHITE : C_SILVER);
+        uint8_t rp = s->chain[idx].repeats ? s->chain[idx].repeats : 1u;
+        trk_fmt(line, 37, "%02u: PAT P%u  x%02u  %s", idx + 1u,
+                (s->chain[idx].pattern_idx % TRK_PATTERNS_MAX) + 1u, rp,
+                active ? (g_trk.playing && g_trk.chain_pos == idx ? "<PLAY>" : "ACTIVE") : "(END)");
+        fill_rect(fb, 4, y, TRK_LCD_W - 8, 17, bg);
+        draw_str(fb, 8, y + 5, line, fg, bg);
+    }
+}
+
 void trk_ui_render(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 {
     fill_rect(fb, 0, 0, TRK_LCD_W, TRK_LCD_H, C_BG);
@@ -384,6 +421,8 @@ void trk_ui_render(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
         render_tools_menu(fb);
     else if (g_trk_ui.view == VIEW_FILES)
         render_files_menu(fb);
+    else if (g_trk_ui.view == VIEW_CHAIN)
+        render_chain_menu(fb);
     else
         render_tracker_grid(fb);
 
@@ -391,8 +430,8 @@ void trk_ui_render(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     char foot[36];
     trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
     trk_step_t *st = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track].steps[g_trk.sel_step];
-    if (g_trk_ui.view == VIEW_TRACKER && st->active && (st->probability < 100u || st->ratchet > 1u || st->glide)) {
-        trk_fmt(foot, 35, "FX: P:%u%% R:X%u %s", st->probability, st->ratchet, st->glide ? "GLIDE~" : "");
+    if (g_trk_ui.view == VIEW_TRACKER && st->active && (st->probability < 100u || st->ratchet > 1u || st->glide || st->delay)) {
+        trk_fmt(foot, 35, "FX: P:%u%% R:X%u D:%u/6 %s", st->probability, st->ratchet, st->delay, st->glide ? "GLIDE~" : "");
     } else {
         trk_strcpy(foot, g_trk_ui.status_msg);
     }

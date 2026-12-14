@@ -30,6 +30,7 @@ static inline char *trk_strcpy(char *d, const char *s) { char *r = d; while ((*d
 #define TRK_MAGIC_1      'R'
 #define TRK_MAGIC_2      'K'
 #define TRK_MAGIC_3      '1'
+#define TRK_NOTE_TIE     0xFEu
 
 enum { TRK_TYPE_NOTE = 0, TRK_TYPE_TRIG = 1, TRK_TYPE_CLK = 2 };
 enum {
@@ -47,6 +48,9 @@ typedef struct __attribute__((packed)) {
     uint8_t ratchet : 3;
     uint8_t cc_mod : 2;
     uint8_t gate_q : 2;
+    uint8_t delay : 3;
+    uint8_t cond : 3;
+    uint8_t accent : 2;
 } trk_step_t;
 
 typedef struct {
@@ -72,7 +76,7 @@ typedef struct {
     uint8_t send_midi_clock;
     uint8_t chain_len;
     uint8_t humanize;
-    uint8_t rsv[2];
+    uint8_t prog_change[TRK_PATTERNS_MAX]; /* 0=OFF, 1..128 => PC 0..127 */
     trk_chain_step_t chain[TRK_CHAIN_MAX];
     trk_pattern_t patterns[TRK_PATTERNS_MAX];
 } trk_song_file_t;
@@ -97,12 +101,15 @@ typedef struct {
     uint8_t chain_rep_cnt;
     uint32_t step_sample_acc[TRK_MAX_TRACKS];
     uint16_t cur_step[TRK_MAX_TRACKS];
+    uint16_t loop_cnt[TRK_MAX_TRACKS];
     uint32_t gate_samples_left[TRK_MAX_TRACKS];
     uint8_t active_note[TRK_MAX_TRACKS];
     uint8_t glide_state[TRK_MAX_TRACKS];
     uint8_t ratchet_rem[TRK_MAX_TRACKS];
     uint32_t ratchet_interval[TRK_MAX_TRACKS];
     uint32_t ratchet_acc[TRK_MAX_TRACKS];
+    uint32_t delay_samples[TRK_MAX_TRACKS];
+    uint32_t delay_step_len[TRK_MAX_TRACKS];
     uint8_t ext_clk_active;
     uint32_t ext_clk_last_ms;
     uint32_t ext_clk_pulses;
@@ -126,7 +133,8 @@ void trk_tick(uint32_t samples, uint32_t sample_rate);
 void trk_midi_rx_realtime(uint8_t status, uint32_t now_ms);
 
 void trk_set_active_tracks(uint8_t count);
-void trk_input_key(uint8_t key_idx, uint8_t is_down);
+int trk_input_key(uint8_t key_idx, uint8_t is_down);
+void trk_enter_tie(void);
 void trk_switch_slot(uint8_t slot_idx);
 void trk_copy_track(void);
 void trk_paste_track(void);
@@ -164,6 +172,15 @@ int trk_run_emu_verification(const char *out_trk_path, const char *out_midi_log_
 void trk_tool_gate(uint8_t step_idx, uint8_t pct);
 void trk_tool_humanize(uint8_t amt);
 void trk_tool_cc_mod(uint8_t step_idx, uint8_t level);
-void trk_tool_arp(uint8_t chord_type);
+void trk_tool_arp_dir(uint8_t c, uint8_t d);
+#define trk_tool_arp(c) trk_tool_arp_dir((c), 0u)
+void trk_tool_clear(uint8_t pat);
+void trk_tool_delay(uint8_t step_idx, uint8_t ticks);
+void trk_tool_octavize(uint8_t mode);
+void trk_tool_auto_lfo(uint8_t wave);
+void trk_tool_prog_change(int16_t pc);
+void trk_chain_edit(uint8_t pos, uint8_t pat_idx, uint8_t reps, uint8_t new_len);
+void trk_tool_cond(uint8_t step_idx, uint8_t cond);
+void trk_tool_accent(uint8_t step_idx, uint8_t acc);
 void trk_tool_chain_preset(uint8_t mode);
 #endif /* FM1_TRACKER_H */

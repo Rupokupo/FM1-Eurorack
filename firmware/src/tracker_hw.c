@@ -14,11 +14,13 @@ void trk_hw_midi_send(uint8_t status, uint8_t d1, uint8_t d2)
 {
     uint8_t st = status & 0xF0u;
     if (st == 0x90u)
-        midi_out_event(0x09u | ((uint32_t)status << 8) | ((uint32_t)(d1 & 0x7Fu) << 16) | (127u << 24));
+        midi_out_event(0x09u | ((uint32_t)status << 8) | ((uint32_t)(d1 & 0x7Fu) << 16) | ((uint32_t)(d2 & 0x7Fu) << 24));
     else if (st == 0x80u)
         midi_out_event(0x08u | ((uint32_t)status << 8) | ((uint32_t)(d1 & 0x7Fu) << 16));
     else if (st == 0xB0u)
         midi_out_event(0x0Bu | ((uint32_t)status << 8) | ((uint32_t)(d1 & 0x7Fu) << 16) | ((uint32_t)(d2 & 0x7Fu) << 24));
+    else if (st == 0xC0u)
+        midi_out_event(0x0Cu | ((uint32_t)status << 8) | ((uint32_t)(d1 & 0x7Fu) << 16));
 }
 
 void trk_hw_midi_realtime(uint8_t msg)
@@ -167,6 +169,13 @@ static void trk_adjust_tool_val(int dir)
         case 13: v = (v + 4) & 3; break;
         case 14: v = (v + 50) % 5; break;
         case 15: v = (v + 30) % 3; break;
+        case 16: v = (v & 1); break;
+        case 17: if (v < 0) v = 0; if (v > 5) v = 5; break;
+        case 18: v = (v & 1); break;
+        case 19: v = (v + 40) % 4; break;
+        case 20: if (v < 0) v = 0; if (v > 128) v = 128; break;
+        case 21: v = (v + 70) % 7; break;
+        case 22: v = (v + 4) & 3; break;
         default: v = 0; break;
     }
     g_trk_ui.tool_val[idx] = (int8_t)v;
@@ -201,7 +210,13 @@ static void trk_hw_poll_inputs(void)
 
     int32_t k1 = panel_enc(EN_K1);
     if (k1 != 0) {
-        if (g_trk_ui.view == VIEW_TOOLS) trk_adjust_tool_val(k1 > 0 ? 1 : -1);
+        if (g_trk_ui.view == VIEW_CHAIN) {
+            uint8_t idx = g_trk_ui.chain_sel % TRK_CHAIN_MAX;
+            uint8_t np = (uint8_t)((s->chain[idx].pattern_idx + 1u) % TRK_PATTERNS_MAX);
+            uint8_t rp = s->chain[idx].repeats ? s->chain[idx].repeats : 1u;
+            uint8_t nl = s->chain_len <= idx ? (uint8_t)(idx + 1u) : s->chain_len;
+            trk_chain_edit(idx, np, rp, nl);
+        } else if (g_trk_ui.view == VIEW_TOOLS) trk_adjust_tool_val(k1 > 0 ? 1 : -1);
         else if (g_trk_ui.view == VIEW_FILES)
             g_trk_ui.flash_slot_sel = (uint8_t)((g_trk_ui.flash_slot_sel + (k1 > 0 ? 1 : 31)) % TRK_FLASH_SLOTS);
         else if (shift_held) {
@@ -217,7 +232,7 @@ static void trk_hw_poll_inputs(void)
     int32_t k2 = panel_enc(EN_K2);
     if (k2 != 0) {
         if (g_trk_ui.view == VIEW_TOOLS)
-            g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + (k2 > 0 ? 1 : 15)) % 16u);
+            g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + (k2 > 0 ? 1 : 15)) % 23u);
         else if (g_trk_ui.view == VIEW_FILES)
             g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + (k2 > 0 ? 1 : 10)) % 11u);
         else if (g_trk_ui.view == VIEW_HELP) g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + (k2 > 0 ? 1 : 5)) % 6u);
@@ -254,7 +269,12 @@ static void trk_hw_poll_inputs(void)
     }
 
     int32_t k4 = panel_enc(EN_K4);
-    if (k4 != 0) {
+    if (k4 != 0 && g_trk_ui.view == VIEW_CHAIN) {
+        int32_t nl = (int32_t)s->chain_len + (k4 > 0 ? 1 : -1);
+        if (nl < 0) nl = 0; if (nl > (int32_t)TRK_CHAIN_MAX) nl = (int32_t)TRK_CHAIN_MAX;
+        s->chain_len = (uint8_t)nl;
+        trk_fmt(g_trk_ui.status_msg, 31, "CHAIN LEN: %u", s->chain_len);
+    } else if (k4 != 0) {
         int32_t step = shift_held ? 5 : 1;
         int32_t nb = (int32_t)s->bpm + (k4 > 0 ? step : -step);
         if (nb < 40) nb = 40;
@@ -277,7 +297,7 @@ static void trk_hw_poll_inputs(void)
             if (g_trk_ui.view == VIEW_FILES) g_trk_ui.view = VIEW_TRACKER;
             else { trk_flash_scan_slots(); g_trk_ui.view = VIEW_FILES; }
         } else {
-            g_trk_ui.view = (g_trk_ui.view == VIEW_TOOLS || g_trk_ui.view == VIEW_HELP) ? VIEW_TRACKER : VIEW_TOOLS;
+            g_trk_ui.view = (g_trk_ui.view == VIEW_TOOLS || g_trk_ui.view == VIEW_HELP || g_trk_ui.view == VIEW_CHAIN) ? VIEW_TRACKER : VIEW_TOOLS;
         }
     }
     if ((b_edge >> panel.btn[B_SAVE]) & 1u) {
@@ -287,14 +307,22 @@ static void trk_hw_poll_inputs(void)
             trk_fmt(g_trk_ui.status_msg, 31, "SLOT %c ACTIVE", g_trk.active_slot ? 'B' : 'A');
         }
     }
-    if ((b_edge >> panel.btn[B_OCTDN]) & 1u) {
-        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 15u) % 16u);
+    int octdn_held = ((btns >> panel.btn[B_OCTDN]) & 1u) != 0;
+    int octup_held = ((btns >> panel.btn[B_OCTUP]) & 1u) != 0;
+    if (g_trk_ui.view == VIEW_TRACKER && !shift_held &&
+        (((b_edge >> panel.btn[B_OCTUP]) & 1u && octdn_held) ||
+         ((b_edge >> panel.btn[B_OCTDN]) & 1u && octup_held))) {
+        trk_enter_tie();
+        g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
+        trk_fmt(g_trk_ui.status_msg, 31, "TIE (===) SET");
+    } else if ((b_edge >> panel.btn[B_OCTDN]) & 1u) {
+        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 15u) % 23u);
         else if (g_trk_ui.view == VIEW_FILES) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 10u) % 11u);
         else if (g_trk_ui.view == VIEW_HELP) g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + 5u) % 6u);
         else if (shift_held) { tr->length = tr->length > 1u ? tr->length - 1u : 128u; trk_fmt(g_trk_ui.status_msg, 31, "LEN: %u STEPS", tr->length); }
         else if (g_trk.octave > -2) { g_trk.octave--; trk_fmt(g_trk_ui.status_msg, 31, "OCTAVE %d", g_trk.octave); }
     }
-    if ((b_edge >> panel.btn[B_OCTUP]) & 1u) {
+    if (!octdn_held && ((b_edge >> panel.btn[B_OCTUP]) & 1u)) {
         if (g_trk_ui.view == VIEW_TOOLS) {
             uint8_t idx = g_trk_ui.tool_sel; int8_t v = g_trk_ui.tool_val[idx];
             switch (idx) {
@@ -312,8 +340,15 @@ static void trk_hw_poll_inputs(void)
                 case 11: trk_tool_gate(g_trk.sel_step, (uint8_t)(v < 10 ? 50 : v)); break;
                 case 12: trk_tool_humanize((uint8_t)v); break;
                 case 13: trk_tool_cc_mod(g_trk.sel_step, (uint8_t)v); break;
-                case 14: trk_tool_arp((uint8_t)v); break;
-                case 15: trk_tool_chain_preset((uint8_t)v); break;
+                case 14: trk_tool_arp_dir((uint8_t)v, g_trk_ui.arp_dir); break;
+                case 15: g_trk_ui.view = VIEW_CHAIN; trk_fmt(g_trk_ui.status_msg, 31, "ORDER LIST EDITOR"); return;
+                case 16: trk_tool_clear((uint8_t)(v & 1)); break;
+                case 17: trk_tool_delay(g_trk.sel_step, (uint8_t)v); break;
+                case 18: trk_tool_octavize((uint8_t)(v & 1)); break;
+                case 19: trk_tool_auto_lfo((uint8_t)v); break;
+                case 20: trk_tool_prog_change((int16_t)(v - 1)); break;
+                case 21: trk_tool_cond(g_trk.sel_step, (uint8_t)v); break;
+                case 22: trk_tool_accent(g_trk.sel_step, (uint8_t)v); break;
             }
             g_trk_ui.view = VIEW_TRACKER;
             trk_fmt(g_trk_ui.status_msg, 31, "TOOL %u APPLIED", idx + 1u);
@@ -347,9 +382,10 @@ static void trk_hw_poll_inputs(void)
     trk_prev_keys = keys;
     for (uint32_t k = 0; k < 27u; k++) {
         if ((k_edge >> k) & 1u) {
-            uint8_t ki = (uint8_t)(k % 16u);
+            uint8_t ki = (uint8_t)(k % 23u);
             if (shift_held) { trk_track_t *mt = &s->patterns[g_trk.sel_pattern].tracks[ki]; mt->mute ^= 1u; trk_fmt(g_trk_ui.status_msg, 31, "TRK %02u %s", ki + 1u, mt->mute ? "MUTED" : "UNMUTED"); }
-            else { trk_input_key(ki, 1); g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); trk_fmt(g_trk_ui.status_msg, 31, "STEP %03u SET", g_trk.sel_step + 1u); }
+            else if (trk_input_key(ki, 1)) { g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); trk_fmt(g_trk_ui.status_msg, 31, "STEP %03u SET", g_trk.sel_step + 1u); }
+            else { trk_fmt(g_trk_ui.status_msg, 31, "STEP %03u CLEARED", g_trk.sel_step + 1u); }
         }
     }
 }
