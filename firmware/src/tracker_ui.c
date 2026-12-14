@@ -376,14 +376,14 @@ static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             "Boot + REC: USB Flash Drive"
         },
         {
-            "6/6: ALL 16 SEQ TOOLS",
-            "1.Transp 2.Rotate 3.Euclid",
-            "4.Fill 5.Prob 6.Scale 7.Ratch",
-            "8.Swing 9.Order 10.Undo",
-            "11.Glide (CC65) 12.Gate Len",
-            "13.Humanize 14.CC74 Mod",
-            "15.Arp Chord 16.Song Chain",
-            "[K2/OCT] Page | [SEQ] Exit"
+            "6/6: ALL 32 SEQ TOOLS",
+            "1-6:Trsp Rot Euc Fil Prb Scl",
+            "7-12:Rch Swg Ord Und Gld Gat",
+            "13-18:Hum CC Arp Chn Clr Dly",
+            "19-23:Oct LFO PC Cond Acc",
+            "24-28:Dir Tur Mut Chd Rst",
+            "29-32:Mod Env Prs ClkOff",
+            "Key1-16/FX+K2 Jump|[SEQ]Exit"
         }
     };
     uint8_t p = g_trk_ui.help_page % 6u;
