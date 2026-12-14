@@ -241,6 +241,16 @@ int main(void)
     g_trk.slot_a.patterns[0].tracks[0].mute = 1; trk_mute_scene_save(2);
     g_trk.slot_a.patterns[0].tracks[0].mute = 0; trk_mute_scene_load(2);
     CHECK(g_trk.slot_a.patterns[0].tracks[0].mute == 1, "Mute Scene S3 Save/Load");
+    /* Export fresh TRK2 demo song to AAA001_v2.TRK */
+    trk_init(); trk_set_active_tracks(4); g_trk.slot_a.bpm = 128;
+    g_trk.slot_a.patterns[0].tracks[0].scale = TRK_SCALE_MINOR;
+    g_trk.slot_a.patterns[0].tracks[0].turing_lock = 85;
+    g_trk.slot_a.patterns[0].tracks[0].steps[0].active = 1; g_trk.slot_a.patterns[0].tracks[0].steps[0].note = 48;
+    g_trk.slot_a.patterns[0].tracks[1].chord_mode = 1; /* TRIAD */
+    g_trk.slot_a.patterns[0].tracks[1].steps[0].active = 1; g_trk.slot_a.patterns[0].tracks[1].steps[0].note = 60;
+    uint8_t trk_buf[16384]; size_t sz = trk_serialize_song(trk_buf, sizeof(trk_buf));
+    FILE *fp = fopen("AAA001_v2.TRK", "wb"); if (fp && sz > 0) { fwrite(trk_buf, 1, sz, fp); fclose(fp); }
+    printf("Exported TRK2 demo AAA001_v2.TRK (%zu bytes)\n", sz);
     printf("\n[OK] ALLA v2.41 BETA-TESTER (INKL. 32 SEQ-VERKTYG) GODKANDA!\n");
     return 0;
 }
