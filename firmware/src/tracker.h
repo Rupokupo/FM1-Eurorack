@@ -29,28 +29,22 @@ static inline char *trk_strcpy(char *d, const char *s) { char *r = d; while ((*d
 #define TRK_MAGIC_0      'T'
 #define TRK_MAGIC_1      'R'
 #define TRK_MAGIC_2      'K'
-#define TRK_MAGIC_3      '1'
+#define TRK_MAGIC_3      '2'
 #define TRK_NOTE_TIE     0xFEu
 
 enum { TRK_TYPE_NOTE = 0, TRK_TYPE_TRIG = 1, TRK_TYPE_CLK = 2 };
+enum { TRK_DIR_FWD = 0, TRK_DIR_REV = 1, TRK_DIR_PING = 2, TRK_DIR_RND = 3, TRK_DIR_COUNT = 4 };
 enum {
     TRK_SCALE_CHROMATIC = 0, TRK_SCALE_MAJOR, TRK_SCALE_MINOR,
     TRK_SCALE_PENTATONIC, TRK_SCALE_DORIAN, TRK_SCALE_MIXOLYDIAN,
     TRK_SCALE_PHRYGIAN, TRK_SCALE_COUNT
 };
 
+enum { TRK_COND_ALWAYS=0, TRK_COND_1_2, TRK_COND_2_2, TRK_COND_1_4, TRK_COND_4_4, TRK_COND_1ST, TRK_COND_NOT_1ST, TRK_COND_FILL, TRK_COND_NOT_FILL, TRK_COND_PRE, TRK_COND_NOT_PRE, TRK_COND_COUNT };
 typedef struct __attribute__((packed)) {
-    uint8_t note : 7;
-    uint8_t active : 1;
-    uint8_t probability : 7;
-    uint8_t tie : 1;
-    uint8_t glide : 1;
-    uint8_t ratchet : 3;
-    uint8_t cc_mod : 2;
-    uint8_t gate_q : 2;
-    uint8_t delay : 3;
-    uint8_t cond : 3;
-    uint8_t accent : 2;
+    uint8_t note : 7; uint8_t active : 1; uint8_t prob_2pct : 6; uint8_t tie : 1;
+    uint8_t glide : 1; uint8_t ratchet : 3; uint8_t cc_mod : 2; uint8_t gate_q : 2;
+    uint8_t delay : 3; uint8_t cond : 4; uint8_t accent : 2;
 } trk_step_t;
 
 typedef struct {
@@ -59,9 +53,15 @@ typedef struct {
     uint8_t length;
     uint8_t clk_div;
     uint8_t clk_note;
-    uint8_t mute;
+    uint8_t mute : 1;
+    uint8_t play_dir : 2;
+    uint8_t chord_mode : 3;
+    uint8_t clk_reset : 1;
+    uint8_t mod_mode : 2;
+    uint8_t env_ad : 2;
     uint8_t root_note;
     uint8_t scale;
+    uint8_t turing_lock;
     trk_step_t steps[TRK_MAX_STEPS];
 } trk_track_t;
 
@@ -77,6 +77,8 @@ typedef struct {
     uint8_t chain_len;
     uint8_t humanize;
     uint8_t prog_change[TRK_PATTERNS_MAX]; /* 0=OFF, 1..128 => PC 0..127 */
+    uint16_t mute_scenes[8];
+    int8_t clk_offset_ms;
     trk_chain_step_t chain[TRK_CHAIN_MAX];
     trk_pattern_t patterns[TRK_PATTERNS_MAX];
 } trk_song_file_t;
@@ -116,6 +118,11 @@ typedef struct {
     uint32_t ext_clk_prev_pulse_ms;
     uint8_t momentary_fill;
     uint8_t queued_pattern;
+    uint8_t prev_step_fired[TRK_MAX_TRACKS];
+    int8_t ping_dir[TRK_MAX_TRACKS];
+    uint8_t active_chord[TRK_MAX_TRACKS][3];
+    uint16_t env_val[TRK_MAX_TRACKS];
+    uint8_t env_last_cc[TRK_MAX_TRACKS];
 } trk_engine_t;
 
 extern trk_engine_t g_trk;
@@ -183,4 +190,14 @@ void trk_chain_edit(uint8_t pos, uint8_t pat_idx, uint8_t reps, uint8_t new_len)
 void trk_tool_cond(uint8_t step_idx, uint8_t cond);
 void trk_tool_accent(uint8_t step_idx, uint8_t acc);
 void trk_tool_chain_preset(uint8_t mode);
+void trk_tool_play_dir(uint8_t dir);
+void trk_tool_turing(uint8_t lock_pct);
+void trk_mute_scene_save(uint8_t scene_idx);
+void trk_mute_scene_load(uint8_t scene_idx);
+void trk_tool_chord_mode(uint8_t mode);
+void trk_tool_clk_reset(uint8_t en);
+void trk_tool_mod_mode(uint8_t m);
+void trk_tool_env_ad(uint8_t m);
+void trk_tool_preset(uint8_t id);
+void trk_tool_clk_offset(int8_t ms);
 #endif /* FM1_TRACKER_H */

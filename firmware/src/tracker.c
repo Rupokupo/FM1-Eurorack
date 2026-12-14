@@ -120,8 +120,9 @@ static void init_song_defaults(trk_song_file_t *s, const char *name)
             tr->mute = 0u;
             tr->root_note = 0u;
             tr->scale = TRK_SCALE_CHROMATIC;
+            tr->turing_lock = 100u;
             for (i = 0; i < TRK_MAX_STEPS; i++) {
-                tr->steps[i].probability = 100u;
+                tr->steps[i].prob_2pct = 50u;
                 tr->steps[i].ratchet = 1u;
                 tr->steps[i].gate_q = 0u;
                 tr->steps[i].glide = 0u;
@@ -175,6 +176,7 @@ void trk_play(void)
     for (t = 0; t < TRK_MAX_TRACKS; t++) {
         g_trk.cur_step[t] = 0xFFFFu;
         g_trk.loop_cnt[t] = 0u;
+        g_trk.ping_dir[t] = 1;
         g_trk.step_sample_acc[t] = 0x7FFFFFFFu;
         g_trk.gate_samples_left[t] = 0;
         g_trk.active_note[t] = 0xFFu;
@@ -227,6 +229,7 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
 
     if (tr->type == TRK_TYPE_CLK) {
         if (g_trk.active_note[t_idx] != 0xFFu) send_note_off(ch, g_trk.active_note[t_idx]);
+        if (tr->clk_reset && step_idx == 0u) { uint8_t rn = (uint8_t)(tr->clk_note + 12u < 128u ? tr->clk_note + 12u : 127u); send_note_on(ch, rn); send_note_off(ch, rn); }
         send_note_on(ch, tr->clk_note);
         g_trk.active_note[t_idx] = tr->clk_note;
         g_trk.gate_samples_left[t_idx] = step_samples / 2u;
@@ -236,7 +239,7 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
     trk_step_t *st = &tr->steps[step_idx];
     trk_step_t fill_st;
     if (g_trk.momentary_fill && tr->type != TRK_TYPE_CLK) {
-        fill_st = *st; fill_st.active = 1u; fill_st.probability = 100u;
+        fill_st = *st; fill_st.active = 1u; fill_st.prob_2pct = 50u;
         fill_st.note = (tr->type == TRK_TYPE_TRIG) ? tr->clk_note : (st->active ? st->note : (uint8_t)(60u + (step_idx & 7u)));
         fill_st.ratchet = (step_idx & 1u) ? 2u : 1u;
         st = &fill_st;
@@ -256,36 +259,39 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
         uint16_t lp = g_trk.loop_cnt[t_idx];
         int pass = 1;
         switch (st->cond) {
-            case 1: pass = ((lp % 2u) == 0u); break; /* 1/2 */
-            case 2: pass = ((lp % 2u) == 1u); break; /* 2/2 */
-            case 3: pass = ((lp % 4u) == 0u); break; /* 1/4 */
-            case 4: pass = ((lp % 4u) == 3u); break; /* 4/4 */
-            case 5: pass = (lp == 0u); break;        /* 1ST */
-            case 6: pass = (lp > 0u); break;         /* !1ST */
-            default: pass = 1; break;
+            case 1: pass=((lp%2u)==0u); break; case 2: pass=((lp%2u)==1u); break;
+            case 3: pass=((lp%4u)==0u); break; case 4: pass=((lp%4u)==3u); break;
+            case 5: pass=(lp==0u); break;      case 6: pass=(lp>0u); break;
+            case 7: pass=(g_trk.momentary_fill!=0u); break;
+            case 8: pass=(g_trk.momentary_fill==0u); break;
+            case 9: pass=(g_trk.prev_step_fired[t_idx]!=0u); break;
+            case 10: pass=(g_trk.prev_step_fired[t_idx]==0u); break;
+            default: pass=1; break;
         }
-        if (!pass) {
-            if (g_trk.active_note[t_idx] != 0xFFu) { send_note_off(ch, g_trk.active_note[t_idx]); g_trk.active_note[t_idx] = 0xFFu; }
-            return;
-        }
+        if (!pass) { g_trk.prev_step_fired[t_idx]=0u; if (g_trk.active_note[t_idx]!=0xFFu) { send_note_off(ch, g_trk.active_note[t_idx]); g_trk.active_note[t_idx]=0xFFu; } return; }
     }
     static const uint8_t ACC_VEL[4] = {100u, 64u, 127u, 1u};
-    uint8_t out_vel = ACC_VEL[st->accent & 3u];
-    if (!is_ratchet && st->probability < 100u) {
-        if (st->probability == 0u || trk_rand100() >= st->probability) {
-            if (g_trk.active_note[t_idx] != 0xFFu) {
-                send_note_off(ch, g_trk.active_note[t_idx]);
-                g_trk.active_note[t_idx] = 0xFFu;
-            }
-            return;
-        }
+    uint8_t out_vel = ACC_VEL[st->accent & 3u], prob_pct = (uint8_t)(st->prob_2pct * 2u);
+    if (!is_ratchet && prob_pct < 100u && (prob_pct == 0u || trk_rand100() >= prob_pct)) {
+        g_trk.prev_step_fired[t_idx]=0u; if (g_trk.active_note[t_idx]!=0xFFu) { send_note_off(ch, g_trk.active_note[t_idx]); g_trk.active_note[t_idx]=0xFFu; } return;
     }
+    if (!is_ratchet) g_trk.prev_step_fired[t_idx] = 1u;
 
     if (st->cc_mod > 0u) {
         static const uint8_t CC_VALS[4] = {0u, 42u, 88u, 127u};
         send_cc(ch, 74u, CC_VALS[st->cc_mod & 3u]);
     }
-    uint8_t out_note = trk_snap_to_scale(st->note, tr->root_note, tr->scale);
+    int32_t raw_n = (int32_t)st->note;
+    if (tr->mod_mode == 1u && t_idx > 0u && g_trk.active_note[0] != 0xFFu) raw_n += ((int32_t)g_trk.active_note[0] - 60);
+    if (raw_n < 0) raw_n = 0; if (raw_n > 127) raw_n = 127;
+    uint8_t out_note = trk_snap_to_scale((uint8_t)raw_n, tr->root_note, tr->scale);
+    if (t_idx == 0u) {
+        trk_pattern_t *cp = cur_pattern();
+        for (uint8_t ct = 1u; ct < TRK_MAX_TRACKS; ct++) if (cp->tracks[ct].mod_mode == 2u && g_trk.active_note[ct] != 0xFFu) {
+            send_note_off(cp->tracks[ct].midi_ch & 0x0Fu, g_trk.active_note[ct]); g_trk.active_note[ct] = 0xFFu;
+        }
+    }
+    if (tr->env_ad > 0u) g_trk.env_val[t_idx] = 127u << 8;
     if (tr->type == TRK_TYPE_TRIG) {
         send_note_on_vel(ch, tr->clk_note & 0x7Fu, out_vel);
     } else {
@@ -299,8 +305,18 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
             send_note_on_vel(ch, out_note, out_vel);
             if (prev_note != 0xFFu && prev_note != out_note) send_note_off(ch, prev_note);
         } else {
-            if (g_trk.active_note[t_idx] != 0xFFu) send_note_off(ch, g_trk.active_note[t_idx]);
+            if (g_trk.active_note[t_idx] != 0xFFu) {
+                send_note_off(ch, g_trk.active_note[t_idx]);
+                for (uint8_t ci = 0u; ci < 3u; ci++) if (g_trk.active_chord[t_idx][ci]) { send_note_off(ch, g_trk.active_chord[t_idx][ci]); g_trk.active_chord[t_idx][ci] = 0u; }
+            }
             send_note_on_vel(ch, out_note, out_vel);
+            if (tr->chord_mode > 0u) {
+                static const uint8_t CIV[5][3] = {{0,0,0},{4,7,0},{4,7,10},{5,7,0},{7,12,0}};
+                for (uint8_t ci = 0u; ci < 3u; ci++) if (CIV[tr->chord_mode % 5u][ci]) {
+                    uint8_t cn = trk_snap_to_scale((uint8_t)(out_note + CIV[tr->chord_mode % 5u][ci]), tr->root_note, tr->scale);
+                    send_note_on_vel(ch, cn, out_vel); g_trk.active_chord[t_idx][ci] = cn;
+                }
+            }
         }
         g_trk.active_note[t_idx] = out_note;
         static const uint8_t GP[4] = {50u, 25u, 75u, 100u}; uint32_t g_pct = GP[st->gate_q & 3u];
@@ -325,9 +341,17 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
     trk_pattern_t *pat = cur_pattern();
 
     for (t = 0; t < s->active_tracks && t < TRK_MAX_TRACKS; t++) {
+        if (pat->tracks[t].env_ad > 0u && g_trk.env_val[t] > 0u) {
+            static const uint16_t DEC[4] = {0u, 900u, 320u, 110u};
+            uint16_t step_d = DEC[pat->tracks[t].env_ad & 3u];
+            g_trk.env_val[t] = (g_trk.env_val[t] > step_d) ? (uint16_t)(g_trk.env_val[t] - step_d) : 0u;
+            uint8_t cc_v = (uint8_t)(g_trk.env_val[t] >> 8);
+            if (cc_v != g_trk.env_last_cc[t]) { g_trk.env_last_cc[t] = cc_v; send_cc(pat->tracks[t].midi_ch & 0x0Fu, 74u, cc_v); }
+        }
         if (g_trk.active_note[t] != 0xFFu && g_trk.gate_samples_left[t] > 0) {
             if (g_trk.gate_samples_left[t] <= samples) {
                 send_note_off(pat->tracks[t].midi_ch & 0x0Fu, g_trk.active_note[t]);
+                for (uint8_t ci = 0u; ci < 3u; ci++) if (g_trk.active_chord[t][ci]) { send_note_off(pat->tracks[t].midi_ch & 0x0Fu, g_trk.active_chord[t][ci]); g_trk.active_chord[t][ci] = 0u; }
                 g_trk.active_note[t] = 0xFFu;
                 g_trk.gate_samples_left[t] = 0;
             } else {
@@ -351,8 +375,18 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
             int32_t jit = ((int32_t)(trk_rand100() % 21u) - 10) * (int32_t)s->humanize * (int32_t)(straight_len / 200u);
             sw_offset += jit / 100;
         }
-        uint16_t next_s = (g_trk.cur_step[t] == 0xFFFFu) ? 0u : (uint16_t)((g_trk.cur_step[t] + 1u) % len);
-        uint32_t cur_step_len = (uint32_t)((int32_t)straight_len + ((g_trk.cur_step[t] & 1u) ? -sw_offset : sw_offset));
+        uint16_t cur_s = g_trk.cur_step[t], next_s = 0u; int wrapped = 0;
+        if (cur_s == 0xFFFFu) { next_s = (tr->play_dir == TRK_DIR_REV) ? (uint16_t)(len - 1u) : 0u; g_trk.ping_dir[t] = 1; }
+        else if (tr->play_dir == TRK_DIR_REV) { next_s = (cur_s == 0u) ? (uint16_t)(len - 1u) : (uint16_t)(cur_s - 1u); wrapped = (cur_s == 0u); }
+        else if (tr->play_dir == TRK_DIR_PING && len > 1u) {
+            int32_t d = g_trk.ping_dir[t] < 0 ? -1 : 1, cand = (int32_t)cur_s + d;
+            if (cand >= (int32_t)len) { g_trk.ping_dir[t] = -1; next_s = (uint16_t)(len - 2u); }
+            else if (cand < 0) { g_trk.ping_dir[t] = 1; next_s = 1u; wrapped = 1; }
+            else next_s = (uint16_t)cand;
+        } else if (tr->play_dir == TRK_DIR_RND) { next_s = (uint16_t)(trk_rand100() % len); wrapped = (next_s == 0u); }
+        else { next_s = (uint16_t)((cur_s + 1u) % len); wrapped = (next_s == 0u); }
+        int32_t clk_off_smp = ((int32_t)s->clk_offset_ms * (int32_t)sample_rate) / 1000;
+        uint32_t cur_step_len = (uint32_t)((int32_t)straight_len + ((g_trk.cur_step[t] & 1u) ? -sw_offset : sw_offset) + (g_trk.cur_step[t] == 0xFFFFu ? clk_off_smp : 0));
         if (cur_step_len < 32u) cur_step_len = 32u;
 
         if (g_trk.delay_samples[t] > 0) {
@@ -375,10 +409,23 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
         if (g_trk.cur_step[t] == 0xFFFFu || g_trk.step_sample_acc[t] >= cur_step_len) {
             if (g_trk.cur_step[t] == 0xFFFFu) {
                 g_trk.step_sample_acc[t] = 0;
-                g_trk.cur_step[t] = 0;
+                g_trk.cur_step[t] = next_s;
             } else {
                 g_trk.step_sample_acc[t] -= cur_step_len;
-                if (next_s == 0u) g_trk.loop_cnt[t]++;
+                if (wrapped) {
+                    g_trk.loop_cnt[t]++;
+                    if (tr->turing_lock < 100u && tr->type == TRK_TYPE_NOTE) {
+                        uint8_t mut_chance = (uint8_t)(100u - tr->turing_lock);
+                        for (uint32_t si = 0; si < len; si++) {
+                            if (tr->steps[si].active && trk_rand100() < mut_chance) {
+                                int32_t delta = (int32_t)(trk_rand100() % 15u) - 7;
+                                int32_t nn = (int32_t)tr->steps[si].note + delta;
+                                if (nn < 24) nn = 24; if (nn > 108) nn = 108;
+                                tr->steps[si].note = trk_snap_to_scale((uint8_t)nn, tr->root_note, tr->scale);
+                            }
+                        }
+                    }
+                }
                 g_trk.cur_step[t] = next_s;
                 if (t == 0 && g_trk.cur_step[0] == 0 && g_trk.queued_pattern != 0xFFu) { g_trk.sel_pattern = g_trk.queued_pattern % TRK_PATTERNS_MAX; g_trk.queued_pattern = 0xFFu; trk_emit_pattern_pc(); pat = cur_pattern(); tr = &pat->tracks[t]; } else if (t == 0 && g_trk.cur_step[0] == 0 && s->chain_len > 0) {
                     g_trk.chain_rep_cnt++;
@@ -572,11 +619,11 @@ void trk_tool_fill(uint8_t repeat_div, uint8_t note)
 void trk_tool_probability(uint8_t step_idx, uint8_t prob_pct, int apply_all)
 {
     trk_track_t *tr = cur_track();
-    uint8_t p = prob_pct > 100u ? 100u : prob_pct;
+    uint8_t p2 = (prob_pct > 100u ? 100u : prob_pct) / 2u;
     trk_save_undo();
     if (apply_all) {
-        for (uint32_t i = 0; i < tr->length && i < TRK_MAX_STEPS; i++) tr->steps[i].probability = p;
-    } else if (step_idx < TRK_MAX_STEPS) tr->steps[step_idx].probability = p;
+        for (uint32_t i = 0; i < tr->length && i < TRK_MAX_STEPS; i++) tr->steps[i].prob_2pct = p2;
+    } else if (step_idx < TRK_MAX_STEPS) tr->steps[step_idx].prob_2pct = p2;
 }
 
 void trk_tool_ratchet(uint8_t step_idx, uint8_t count)
@@ -728,7 +775,7 @@ void trk_tool_arp_dir(uint8_t chord_type, uint8_t dir)
         uint16_t n = (uint16_t)base + iv[idx];
         tr->steps[i].active = 1u; tr->steps[i].tie = 0u;
         tr->steps[i].note = (uint8_t)(n > 127u ? 127u : n);
-        tr->steps[i].probability = 100u;
+        tr->steps[i].prob_2pct = 50u;
     }
 }
 
@@ -740,7 +787,7 @@ void trk_tool_clear(uint8_t clear_pattern)
     uint8_t e = clear_pattern ? TRK_MAX_TRACKS : (uint8_t)(g_trk.sel_track + 1u);
     for (uint8_t t = s; t < e && t < TRK_MAX_TRACKS; t++)
         for (uint32_t i = 0; i < TRK_MAX_STEPS; i++) {
-            trk_step_t empty = {0}; empty.probability = 100u; empty.ratchet = 1u;
+            trk_step_t empty = {0}; empty.prob_2pct = 50u; empty.ratchet = 1u;
             pat->tracks[t].steps[i] = empty;
         }
 }
@@ -829,7 +876,7 @@ void trk_tool_cond(uint8_t step_idx, uint8_t cond)
     trk_track_t *tr = &cur_pattern()->tracks[g_trk.sel_track];
     if (step_idx >= TRK_MAX_STEPS) return;
     trk_save_undo();
-    tr->steps[step_idx].cond = cond % 7u;
+    tr->steps[step_idx].cond = cond % TRK_COND_COUNT;
 }
 
 void trk_tool_accent(uint8_t step_idx, uint8_t acc)
@@ -838,4 +885,32 @@ void trk_tool_accent(uint8_t step_idx, uint8_t acc)
     if (step_idx >= TRK_MAX_STEPS) return;
     trk_save_undo();
     tr->steps[step_idx].accent = acc & 3u;
+}
+void trk_tool_play_dir(uint8_t dir) { cur_track()->play_dir = dir % TRK_DIR_COUNT; }
+void trk_tool_turing(uint8_t lock_pct) { cur_track()->turing_lock = lock_pct > 100u ? 100u : lock_pct; }
+void trk_mute_scene_save(uint8_t sc) {
+    trk_song_file_t *s = cur_song(); trk_pattern_t *pat = cur_pattern(); uint16_t mask = 0u;
+    for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) if (pat->tracks[t].mute) mask |= (uint16_t)(1u << t);
+    s->mute_scenes[sc & 7u] = mask;
+}
+void trk_tool_chord_mode(uint8_t m) { cur_track()->chord_mode = m % 5u; }
+void trk_tool_clk_reset(uint8_t en) { cur_track()->clk_reset = en ? 1u : 0u; }
+void trk_tool_mod_mode(uint8_t m) { cur_track()->mod_mode = m % 3u; }
+void trk_tool_env_ad(uint8_t m) { cur_track()->env_ad = m % 4u; }
+void trk_tool_preset(uint8_t id) {
+    static const uint16_t PATS[4] = {0x1111u, 0xA492u, 0x4924u, 0xB56Au};
+    trk_track_t *tr = cur_track(); uint16_t m = PATS[id & 3u]; trk_save_undo();
+    for (uint32_t i = 0; i < tr->length && i < TRK_MAX_STEPS; i++) {
+        tr->steps[i].active = (uint8_t)((m >> (i & 15u)) & 1u);
+        if (tr->steps[i].active && tr->steps[i].note == 0u) tr->steps[i].note = tr->clk_note ? tr->clk_note : 60u;
+    }
+}
+void trk_tool_clk_offset(int8_t ms) { cur_song()->clk_offset_ms = ms < -20 ? -20 : (ms > 20 ? 20 : ms); }
+void trk_mute_scene_load(uint8_t sc) {
+    trk_song_file_t *s = cur_song(); trk_pattern_t *pat = cur_pattern(); uint16_t mask = s->mute_scenes[sc & 7u];
+    for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) {
+        uint8_t m = (uint8_t)((mask >> t) & 1u);
+        pat->tracks[t].mute = m;
+        if (m && g_trk.active_note[t] != 0xFFu) { send_note_off(pat->tracks[t].midi_ch & 0x0Fu, g_trk.active_note[t]); g_trk.active_note[t] = 0xFFu; }
+    }
 }

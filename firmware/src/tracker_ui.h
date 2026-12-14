@@ -27,7 +27,7 @@ enum {
 typedef struct {
     uint8_t view;
     uint8_t tool_sel;
-    int16_t tool_val[23];
+    int16_t tool_val[32];
     uint8_t arp_dir;
     uint8_t chain_sel;
     uint8_t file_sel;

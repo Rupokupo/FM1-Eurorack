@@ -38,8 +38,8 @@ static void trk_flash_scan_slots(void)
         memset(g_trk_ui.flash_names[i], 0, 9);
         if (!flash_ok) continue;
         if (st_read(off, trk_flash_sector_buf, 64u) == 0) {
-            if (trk_flash_sector_buf[0] == 'T' && trk_flash_sector_buf[1] == 'R' &&
-                trk_flash_sector_buf[2] == 'K' && trk_flash_sector_buf[3] == '1') {
+            if (trk_flash_sector_buf[0] == TRK_MAGIC_0 && trk_flash_sector_buf[1] == TRK_MAGIC_1 &&
+                trk_flash_sector_buf[2] == TRK_MAGIC_2 && trk_flash_sector_buf[3] == TRK_MAGIC_3) {
                 g_trk_ui.flash_valid[i] = 1;
                 memcpy(g_trk_ui.flash_names[i], &trk_flash_sector_buf[4], 8);
                 g_trk_ui.flash_names[i][8] = '\0';
@@ -122,7 +122,7 @@ static void trk_exec_save(trk_song_file_t *s)
 {
     uint8_t t = g_trk_ui.confirm_target_slot % TRK_FLASH_SLOTS;
     uint8_t ri = g_trk.active_slot ? 1u : 0u;
-    memcpy(s->name, g_trk_ui.confirm_name, 9); s->magic[0]='T'; s->magic[1]='R'; s->magic[2]='K'; s->magic[3]='1';
+    memcpy(s->name, g_trk_ui.confirm_name, 9); s->magic[0]=TRK_MAGIC_0; s->magic[1]=TRK_MAGIC_1; s->magic[2]=TRK_MAGIC_2; s->magic[3]=TRK_MAGIC_3;
     g_trk_ui.flash_slot_sel = t;
     g_trk_ui.confirm_save_mode = 0;
     if (trk_flash_save_slot(t) == 0) {
@@ -174,8 +174,17 @@ static void trk_adjust_tool_val(int dir)
         case 18: v = (v & 1); break;
         case 19: v = (v + 40) % 4; break;
         case 20: if (v < 0) v = 0; if (v > 128) v = 128; break;
-        case 21: v = (v + 70) % 7; break;
+        case 21: v = (v + 110) % TRK_COND_COUNT; break;
         case 22: v = (v + 4) & 3; break;
+        case 23: v = (v + 40) % 4; break;
+        case 24: v = g_trk_ui.tool_val[idx] + dir * 5; if (v < 0) v = 0; if (v > 100) v = 100; break;
+        case 25: v = (v + 160) % 16; break;
+        case 26: v = (v + 50) % 5; break;
+        case 27: v = (v & 1); break;
+        case 28: v = (v + 30) % 3; break;
+        case 29: v = (v + 40) % 4; break;
+        case 30: v = (v + 40) % 4; break;
+        case 31: if (v < -20) v = -20; if (v > 20) v = 20; break;
         default: v = 0; break;
     }
     g_trk_ui.tool_val[idx] = (int8_t)v;
@@ -231,8 +240,10 @@ static void trk_hw_poll_inputs(void)
 
     int32_t k2 = panel_enc(EN_K2);
     if (k2 != 0) {
-        if (g_trk_ui.view == VIEW_TOOLS)
-            g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + (k2 > 0 ? 1 : 15)) % 23u);
+        if (g_trk_ui.view == VIEW_TOOLS) {
+            int j = shift_held ? 5 : 1;
+            g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + (k2 > 0 ? j : (32 - j))) % 32u);
+        }
         else if (g_trk_ui.view == VIEW_FILES)
             g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + (k2 > 0 ? 1 : 10)) % 11u);
         else if (g_trk_ui.view == VIEW_HELP) g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + (k2 > 0 ? 1 : 5)) % 6u);
@@ -316,7 +327,7 @@ static void trk_hw_poll_inputs(void)
         g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
         trk_fmt(g_trk_ui.status_msg, 31, "TIE (===) SET");
     } else if ((b_edge >> panel.btn[B_OCTDN]) & 1u) {
-        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 15u) % 23u);
+        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 31u) % 32u);
         else if (g_trk_ui.view == VIEW_FILES) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 10u) % 11u);
         else if (g_trk_ui.view == VIEW_HELP) g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + 5u) % 6u);
         else if (shift_held) { tr->length = tr->length > 1u ? tr->length - 1u : 128u; trk_fmt(g_trk_ui.status_msg, 31, "LEN: %u STEPS", tr->length); }
@@ -349,6 +360,15 @@ static void trk_hw_poll_inputs(void)
                 case 20: trk_tool_prog_change((int16_t)(v - 1)); break;
                 case 21: trk_tool_cond(g_trk.sel_step, (uint8_t)v); break;
                 case 22: trk_tool_accent(g_trk.sel_step, (uint8_t)v); break;
+                case 23: trk_tool_play_dir((uint8_t)v); break;
+                case 24: trk_tool_turing((uint8_t)v); break;
+                case 25: { uint8_t m = (uint8_t)((v + 160) % 16); if (m < 8u) trk_mute_scene_load(m); else trk_mute_scene_save(m & 7u); break; }
+                case 26: trk_tool_chord_mode((uint8_t)v); break;
+                case 27: trk_tool_clk_reset((uint8_t)v); break;
+                case 28: trk_tool_mod_mode((uint8_t)v); break;
+                case 29: trk_tool_env_ad((uint8_t)v); break;
+                case 30: trk_tool_preset((uint8_t)v); break;
+                case 31: trk_tool_clk_offset((int8_t)v); break;
             }
             g_trk_ui.view = VIEW_TRACKER;
             trk_fmt(g_trk_ui.status_msg, 31, "TOOL %u APPLIED", idx + 1u);
