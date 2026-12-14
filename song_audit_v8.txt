@@ -3,3 +3,23 @@
 [OK] 2. Sparad (16726 B) + Kollisionsskydd verifierat (AAA001->AAA002, AAA999->AAB001)
 [OK] 3. Laddad till SLOT B (KITARO01), transponerad +5 ST & uppdaterad
 [OK] 4. Realtids-MIDI: NoteOn=72, NoteOff=48, GlideCC65_ON=8, GlideCC65_OFF=72, PanicStop=OK
+
+=== M-VAVE FM-1 v2.4 BETA RELEASE & ROADMAP (2026-12-14) ===
+[OK] 1. Automatiserad MIDI-testbank (tests/test_midi_log.c) skapad & verifierad
+[OK] 2. Gapless Tie / Sustain (=== via OCT- + OCT+) + dubbeltryck for radering
+[OK] 3. Valbart MIDI CC (1..119) per spar & Smart Arpeggiator (rot + 4 riktningar)
+[OK] 4. Trigger Delay (0..5/6), Octavize/Melody, Auto-LFO, MIDI Program Change (0..127)
+[OK] 5. FastTracker-style Order List Editor (32 steg), Trig Conditions & Step Accent
+[OK] 6. Skarp firmware felucca-2.4.fwsc (596 KB) byggd & publicerad pa GitHub (v2.4-beta)
+
+=== NASTA STEG: ARKITEKTUR & VAGKARTA ===
+1. GEMENSAM KARNA (tracker.h / tracker.c):
+   - 100 % delad sekvenser-motor, 23 SEQ TOOLS och kompatibelt .TRK-filformat.
+2. PC-PORT (pc/ - FM1-Eurorack Desktop, lever eget UI-liv ovanpa tracker.c):
+   - Fritt skalbart fonster (dra i hornen + fasta zoomsteg 1x, 2x, 3x, Max).
+   - Bred PC-layout: fler spar synliga samtidigt, per-steg-inspektor i klartext,
+     live MIDI-monitor samt valbar Windows MIDI Out / MIDI In-port (winmm).
+   - Tangentbordsstod (QWERTY-piano, Space, piltangenter) + Ctrl+S/Ctrl+O .TRK-filer.
+3. FM-1 HARDVARUTEST (efter leverans ~7 januari 2027):
+   - Skarp test pa fysisk M-VAVE FM-1 med MIDI-to-CV (FH-2 / Mutant Brain / MIDI Thing V2).
+   - Verifiering av knappsvar (OCT-+OCT+, dubbeltryck), langtidsstabilitet & v2.4 Final.

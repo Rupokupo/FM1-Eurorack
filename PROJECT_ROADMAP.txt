@@ -1,0 +1,29 @@
+================================================================================
+  FM1-EURORACK // PROJECT ROADMAP & ARCHITECTURE (v2.4 BETA -> v2.5)
+================================================================================
+
+[ 1. CURRENT STATUS: v2.4 BETA PUBLISHED ]
+- Firmware: felucca-2.4.fwsc (596 KB, ~226 KB Flash & ~219 KB SRAM free)
+- GitHub Release: v2.4-beta (Eurorack-tracker branch)
+- Features: 16 tracks, 23 SEQ TOOLS, 32-step Order List, Tie/Sustain (===),
+  Selectable CC (1..119), Smart Arp, Trigger Delay (0..5/6), Octavize,
+  Auto-LFO, MIDI Program Change, Trig Conditions (1/2..4/4), Step Accent.
+- Automated Test Suite: tests/test_midi_log.c (0 warnings, all checks passing).
+
+[ 2. SHARED CORE vs. PLATFORM UI ]
+- SHARED ENGINE (firmware/src/tracker.h & tracker.c):
+  Pure C sequencer, timing, 23 tools, and binary .TRK song format.
+  Songs saved on PC load directly onto FM-1 hardware and vice versa.
+- FM-1 HARDWARE UI (firmware/src/tracker_ui.c & tracker_hw.c):
+  Optimized for 320x240 LCD, 4 encoders, and 24 tactile keys.
+- PC DESKTOP PORT (pc/ - Next Phase):
+  Standalone Windows/Linux desktop app with freely resizable window (drag
+  edges + 1x/2x/3x/Max steps), wide multi-track overview, live MIDI monitor,
+  native Windows MIDI Out/In port selector, QWERTY piano, and .TRK file dialogs.
+
+[ 3. HARDWARE VALIDATION (JANUARY 2027) ]
+- Hardware arrival expected ~Jan 7, 2027.
+- Test checklist: live button ergonomics, USB-MIDI host sync to Eurorack
+  MIDI-to-CV modules, 20-minute stress test with 16 active tracks + Ratchet/LFO,
+  and community beta feedback -> v2.4 Final release.
+================================================================================
