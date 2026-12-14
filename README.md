@@ -1,7 +1,7 @@
 ================================================================================
-  FM1-EURORACK v2.2 // COMPLETE EURORACK USB-MIDI TRACKER MANUAL (ENGLISH)
+  FM1-EURORACK v2.4 BETA // COMPLETE EURORACK USB-MIDI TRACKER MANUAL (ENGLISH)
 ================================================================================
-  Firmware: fm1_eurorack_tracker_v2_2.fwsc  |  License: GNU GPL v3.0
+  Firmware: felucca-2.4.fwsc  |  License: GNU GPL v3.0
   Built on Leo Kuroshita (@kurogedelic / Felucca) & JieLi/PI32V2 Community
 ================================================================================
 
@@ -13,7 +13,7 @@ Sleepers FH-2, Hexinverter Mutant Brain) or via a USB MIDI Host box.
 Always back up your factory FM-1 dump before flashing (tools/fm1_install.py).
 
 [ 02 // TRACK TYPES & CLOCK SYNC ]
-- NOTE : Full pitch + gate + glide (CC 65) + CC 74 filter/mod lane.
+- NOTE : Full pitch + gate + tie (===) + glide (CC 65) + selectable CC lane.
 - TRIG : Fixed drum/trigger note per track (default C-4; hold FX + Knob 3
          to choose any MIDI note C-1..G-9).
 - CLK  : Master/polymetric clock pulses. Hold FX + Knob 3 to step through
@@ -26,24 +26,29 @@ Always back up your factory FM-1 dump before flashing (tools/fm1_install.py).
 - KNOB 2 / FX+K2   : Scroll Row (1..128)  / Jump 16 Rows
 - KNOB 3 / FX+K3   : Track Type (NOTE/TRIG/CLK) / Div-Mult or TRIG Note
 - KNOB 4 / FX+K4   : Tempo BPM (40..240)  / Fast BPM (+/- 5)
-- KEYS 1-16        : Enter note + live MIDI preview
+- KEYS 1-16        : Enter note + live MIDI preview (double-tap key to clear)
+- OCT- + OCT+      : Hold OCT- and press OCT+ to insert gapless Tie (===)
 - FX + KEYS 1-16   : Instant Track Mute / Unmute in real time ([MUT])
 - PLAY / FX+PLAY   : Start-Stop / Hold FX+PLAY for Momentary Live Fill
 - 2x REC (<450ms)  : Full 16-channel MIDI Panic (All Notes Off + CC 65=0)
 - OCT- / OCT+      : Octave (-2..+4) | FX+OCT-/+: Pattern Length (1..128)
 - SAVE / FX+SAVE   : Toggle RAM Slot A/B | FX+SAVE (+2x OCT+): Save Variant
 
-[ 04 // ALL 16 SEQ TOOLS (PRESS SEQ) ]
+[ 04 // ALL 23 SEQ TOOLS (PRESS SEQ) ]
 1. TRANSPOSE (-24..+24 ST)   2. ROTATE (Left/Right)     3. EUCLIDEAN (1..16)
 4. FILL (Every 1..16)        5. PROBABILITY (0..100%, ?) 6. SCALE LOCK (7 scales)
 7. RATCHET (X1..X4, 2..4)    8. SWING (50..75%)          9. ORDER (Rev/Inv)
 10. UNDO (1-step snapshot)  11. GLIDE (CC 65, ~)        12. GATE LEN (25..100%)
-13. HUMANIZE (0..100%)      14. CC74 MOD (Lvl 0..3, ^)  15. ARP CHORD (5 types)
-16. SONG CHAIN (Off / P1->P2 / 2xP1->P2)
+13. HUMANIZE (0..100%)      14. CC MOD (CC 1..119 K3)   15. ARP (Root+4 dirs K3)
+16. ORDER LIST (32-step arr) 17. CLEAR (Track/Pattern)   18. DELAY (0..5/6 tick)
+19. RAND/OCT (Oct+-12/Mel)  20. AUTO LFO (Tri/Rmp/Rnd)  21. PROG CHG (PC 0..127)
+22. TRIG COND (1/2..4/4)    23. ACCENT (Norm/Soft/Acc/Mute)
 
-[ 05 // FILE SYSTEM & BUILT-IN MANUAL (PRESS FX + SEQ) ]
-32 song slots in 512 KB SPI Flash (12,630 B per song). Confirm saves with
-2x OCT+ (any other button/knob cancels). Hold REC on boot for USB Drive mode.
+[ 05 // ORDER LIST EDITOR & FILE SYSTEM (PRESS FX + SEQ) ]
+- ORDER LIST (SEQ -> 16): Edit up to 32 steps (K1: P1/P2, K2: Row, K3: x1..16,
+  K4: Chain Len 0..32). Top bar displays P1->P2 queue or C01/32 progress.
+- 32 song slots in 512 KB SPI Flash (12,630 B per song). Confirm saves with
+  2x OCT+ (any other button/knob cancels). Hold REC on boot for USB Drive mode.
 1. LOAD SLOT   2. SAVE OVERWRITE   3. SAVE VARIANT (AAA002)   4. SAVE NEW (AAB001)
 5. RAM A/B     6-7. COPY/PASTE TRK 8-9. COPY/PASTE PAT        10. QUEUE P1/P2
 11. BUILT-IN MANUAL (6-page on-screen cheat sheet; 120s auto screen dimmer)
