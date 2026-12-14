@@ -403,7 +403,8 @@ static void trk_hw_poll_inputs(void)
     for (uint32_t k = 0; k < 27u; k++) {
         if ((k_edge >> k) & 1u) {
             uint8_t ki = (uint8_t)(k % 23u);
-            if (shift_held) { trk_track_t *mt = &s->patterns[g_trk.sel_pattern].tracks[ki]; mt->mute ^= 1u; trk_fmt(g_trk_ui.status_msg, 31, "TRK %02u %s", ki + 1u, mt->mute ? "MUTED" : "UNMUTED"); }
+            if (g_trk_ui.view == VIEW_TOOLS && ki < 16u) { g_trk_ui.tool_sel = (uint8_t)(ki + (shift_held ? 16u : 0u)); trk_fmt(g_trk_ui.status_msg, 31, "SELECT TOOL %u", g_trk_ui.tool_sel + 1u); }
+            else if (shift_held) { trk_track_t *mt = &s->patterns[g_trk.sel_pattern].tracks[ki]; mt->mute ^= 1u; trk_fmt(g_trk_ui.status_msg, 31, "TRK %02u %s", ki + 1u, mt->mute ? "MUTED" : "UNMUTED"); }
             else if (trk_input_key(ki, 1)) { g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); trk_fmt(g_trk_ui.status_msg, 31, "STEP %03u SET", g_trk.sel_step + 1u); }
             else { trk_fmt(g_trk_ui.status_msg, 31, "STEP %03u CLEARED", g_trk.sel_step + 1u); }
         }
