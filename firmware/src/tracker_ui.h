@@ -22,7 +22,7 @@ enum {
     VIEW_FILES = 2, VIEW_HELP = 3, VIEW_CHAIN = 4
 };
 
-#define TRK_FLASH_SLOTS 32u
+#define TRK_FLASH_SLOTS 25u
 
 typedef struct {
     uint8_t view;

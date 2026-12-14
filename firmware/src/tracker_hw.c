@@ -5,7 +5,7 @@
 
 #define TRK_FLASH_BASE      0x00098000u
 #define TRK_FLASH_SIZE      (512u * 1024u)
-#define TRK_FLASH_SLOT_STEP 0x4000u /* 16 KB per latplats -> 32 platser i 512 KB */
+#define TRK_FLASH_SLOT_STEP 0x5000u /* 16 KB per latplats -> 32 platser i 512 KB */
 
 static uint8_t trk_flash_sector_buf[4096] __attribute__((section(".pool"), aligned(4)));
 
