@@ -316,7 +316,7 @@ static void toggle_solo(void) {
 static int g_show_help = 0, g_help_scroll = 0, g_audition = 0, g_confirm_quit = 0;
 
 static const char *MANUAL_LINES[] = {
-    "=== EuroTRK PC v2.5 - COMPLETE MANUAL & SHORTCUTS (Up/Down/Wheel: Scroll | F10/Esc: Close) ===",
+    "=== EuroTRK PC v2.4.5 - COMPLETE MANUAL & SHORTCUTS (Up/Down/Wheel: Scroll | F10/Esc: Close) ===",
     "",
     "1. NAVIGATION, NOTES & PLAYBACK",
     "  Arrows       : Move cursor across tracks and steps",
@@ -416,7 +416,7 @@ static void render_tracker(HDC hdc, RECT *rc) {
     int hdr_h = ui_fsz + 14, chn_h = ui_fsz + 8, bot_h = ui_fsz + 10, box_h = ui_fsz + 10;
     RECT hdr = {0, 0, w, hdr_h}; HBRUSH hb = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(30,35,46))); FillRect(mem, &hdr, hb); DeleteObject(hb);
     char top[256];
-    snprintf(top, sizeof(top), " EuroTRK PC v2.5 | SONG: %-8s | PAT: P%u | BPM: %u | SWING: %u%% | OCT: %d | %s",
+    snprintf(top, sizeof(top), " EuroTRK PC v2.4.5 | SONG: %-8s | PAT: P%u | BPM: %u | SWING: %u%% | OCT: %d | %s",
         s->name, g_trk.sel_pattern+1, s->bpm, s->swing, g_trk.octave+3, g_trk.playing ? "[ PLAYING ]" : "[ STOPPED ]");
     SetTextColor(mem, g_trk.playing ? RGB(80,250,140) : RGB(220,225,235));
     TextOutA(mem, 8, 7, top, (int)strlen(top));
@@ -502,7 +502,7 @@ static void render_tracker(HDC hdc, RECT *rc) {
         HPEN pen = CreatePen(PS_SOLID, 2, thm(RGB(215,155,95), RGB(215,215,215), RGB(240,110,90))); HGDIOBJ op = SelectObject(mem, pen);
         SelectObject(mem, GetStockObject(NULL_BRUSH)); Rectangle(mem, box.left, box.top, box.right, box.bottom);
         SelectObject(mem, op); DeleteObject(pen);
-        SetTextColor(mem, RGB(255, 220, 120)); TextOutA(mem, x0 + 24, y0 + 24, "QUIT EuroTRK PC v2.5?", 21);
+        SetTextColor(mem, RGB(255, 220, 120)); TextOutA(mem, x0 + 24, y0 + 24, "QUIT EuroTRK PC v2.4.5?", 21);
         SetTextColor(mem, RGB(240, 245, 255)); TextOutA(mem, x0 + 24, y0 + 56, "Unsaved changes will be lost.", 29);
         SetTextColor(mem, RGB(120, 245, 160)); TextOutA(mem, x0 + 24, y0 + 88, "[Y / Enter] = Quit     [N / Esc] = Cancel", 41);
     }
@@ -715,7 +715,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE hp, LPSTR lc, int ns) {
     WNDCLASSA wc = {0}; wc.lpfnWndProc = WndProc; wc.hInstance = hi; wc.hCursor = LoadCursor(NULL, IDC_ARROW); wc.lpszClassName = "EuroTRK_PC";
     RegisterClassA(&wc);
     g_menu_bar = bar;
-    g_hwnd = CreateWindowExA(0, wc.lpszClassName, "EuroTRK PC v2.5 - 16-Track Eurorack & MIDI Tracker",
+    g_hwnd = CreateWindowExA(0, wc.lpszClassName, "EuroTRK PC v2.4.5 - 16-Track Eurorack & MIDI Tracker",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 1280, 760, NULL, NULL, hi, NULL);
     ShowWindow(g_hwnd, ns); UpdateWindow(g_hwnd);
     MSG m; while (GetMessageA(&m, NULL, 0, 0)) { TranslateMessage(&m); DispatchMessage(&m); }

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -e
 
-echo "[1/3] Kompilerar Windows-binaren (EuroTRK-PC-v2.5.exe)..."
+echo "[1/3] Kompilerar Windows-binaren (EuroTRK-PC-v2.4.5.exe)..."
 x86_64-w64-mingw32-gcc -Os -s -Wall -Wno-misleading-indentation -Wno-format-truncation \
   pc/eurotrk_pc.c firmware/src/tracker.c \
-  -o pc/EuroTRK-PC-v2.5.exe \
+  -o pc/EuroTRK-PC-v2.4.5.exe \
   -mwindows -lwinmm -lcomdlg32 -lgdi32 
 
 echo "[2/3] Bygger och kor automatiskt motortest (.TRK & MIDI-logik)..."
@@ -39,4 +39,4 @@ CEOF
 gcc -O2 -I. /tmp/eurotrk_test.c firmware/src/tracker.c -o /tmp/eurotrk_test
 /tmp/eurotrk_test
 
-echo "[3/3] Klart! Windows-exe storlek: $(du -h pc/EuroTRK-PC-v2.5.exe | cut -f1)"
+echo "[3/3] Klart! Windows-exe storlek: $(du -h pc/EuroTRK-PC-v2.4.5.exe | cut -f1)"

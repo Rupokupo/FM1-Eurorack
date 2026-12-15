@@ -1,18 +1,18 @@
 ================================================================================
-  EUROTRK PC v2.5 // STANDALONE 16-TRACK EURORACK & MIDI TRACKER MANUAL
+  EUROTRK PC v2.4.5 // STANDALONE 16-TRACK EURORACK & MIDI TRACKER MANUAL
 ================================================================================
-  Executable: EuroTRK-PC-v2.5.exe (~156 KB, Zero External Dependencies)
+  Executable: EuroTRK-PC-v2.4.5.exe (~156 KB, Zero External Dependencies)
   File Format: TRK2 (.TRK) — 100% Binary Compatible with EuroTRK FM-1 Hardware
   License: GNU GPL v3.0
 ================================================================================
 
 [ 01 // OVERVIEW & QUICK START ]
-EuroTRK PC v2.5 is a lightweight, 100% keyboard-driven 16-track Eurorack & MIDI
+EuroTRK PC v2.4.5 is a lightweight, 100% keyboard-driven 16-track Eurorack & MIDI
 tracker for Windows. It runs the exact same C sequencing engine as the M-VAVE
 FM-1 EuroTRK firmware, allowing you to compose, import Standard MIDI Files
 (.MID), arrange patterns, and save .TRK songs directly for your hardware.
 
-- No installation or DLLs required: double-click EuroTRK-PC-v2.5.exe to launch.
+- No installation or DLLs required: double-click EuroTRK-PC-v2.4.5.exe to launch.
 - Clean UI by default: the top Windows menu bar is hidden for a dedicated
   hardware-tracker look. Press Ctrl+M anytime to toggle the menu bar.
 - Built-in Help: press F10 inside the program to open the scrollable manual.

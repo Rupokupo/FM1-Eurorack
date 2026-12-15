@@ -6,3 +6,4 @@ __pycache__/
 # PC build artifacts
 *.exe
 *.o
+release-v*/

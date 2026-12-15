@@ -1,0 +1,5 @@
+=== M-VAVE FM-1 PASS 2 FULL REVISION ===
+[OK] 1. Låt byggd: BPM=135, Swing=60%, Trk1 Len=7, Divs=/3 & /5
+[OK] 2. Sparad (16808 B) + Kollisionsskydd verifierat (AAA001->AAA002, AAA999->AAB001)
+[OK] 3. Laddad till SLOT B (KITARO01), transponerad +5 ST & uppdaterad
+[OK] 4. Realtids-MIDI: NoteOn=72, NoteOff=48, GlideCC65_ON=8, GlideCC65_OFF=72, PanicStop=OK
