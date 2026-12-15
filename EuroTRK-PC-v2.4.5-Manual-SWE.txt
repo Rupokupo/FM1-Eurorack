@@ -1,0 +1,102 @@
+================================================================================
+  EUROTRK PC v2.4.5 // FRISTÅENDE 16-SPÅRS EURORACK & MIDI-TRACKER (SVENSKA)
+================================================================================
+  Programfil: EuroTRK-PC-v2.4.5.exe (~156 KB, inga externa beroenden/DLL)
+  Filformat:  TRK2 (.TRK) — 100 % binärkompatibelt med EuroTRK FM-1-hårdvaran
+  Licens:     GNU GPL v3.0
+================================================================================
+
+[ 01 // ÖVERSIKT & SNABBSTART ]
+EuroTRK PC v2.4.5 är en ultralätt, 100 % tangentbordsstyrd 16-spårs Eurorack-
+& MIDI-tracker för Windows. Den kör exakt samma C-sekvensermotor som M-VAVE
+FM-1 EuroTRK-firmwaren, vilket gör att du kan komponera, importera Standard
+MIDI-filer (.MID), arrangera mönster och spara .TRK-låtar direkt för hårdvaran.
+
+- Ingen installation krävs: dubbelklicka på EuroTRK-PC-v2.4.5.exe för att starta.
+- Stilrent gränssnitt: Windows-menyraden är dold som standard för en äkta
+  hårdvarukänsla. Tryck Ctrl+M när som helst för att visa/dölja menyraden.
+- Inbyggd hjälp: tryck F10 inne i programmet för att öppna skrollbar manual.
+
+[ 02 // SKÄRMLAYOUT & MUSKONTROLLER ]
+1. Topprad           : Låtnamn, aktivt mönster (P1/P2), BPM, Swing %, Oktav
+                       samt [ PLAYING ] / [ STOPPED ] transportstatus.
+2. Order List-rad    : 32-stegs mönsterkedja (ORD:0..16 synliga). Vänsterklicka
+                       ORD för att aktivera kedjan; vänsterklicka rutor för
+                       att växla P1/P2; högerklicka för repetitioner (x1..x8).
+3. 16-spårsrutnät   : Visar stegnummer (000..127), Not (C-0..G-9), Gapless Tie
+                       (===), Accent (! / .) samt sannolikhet %.
+                       Vänsterklicka spårhuvud för Mute; klicka cell för att hoppa.
+4. Bottenrad 1       : Steg- & spårgrunder (PROB, RATCH, COND, ACC, GLIDE,
+                       DLY, CC74, LEN, CH, MUTE). V-klick = +1, H-klick = -1.
+5. Bottenrad 2       : Eurorack & Live (DIR, CHORD, TURING, SCL, MOD, ENV,
+                       SCENE 1-8, CHAIN, BPM, SWG). H-klick SCENE för att spara.
+
+[ 03 // NAVIGERING, NOTINMATNING & UPPSPELNING ]
+- Piltangenter       : Flytta markören mellan spår och steg.
+- Mellanslag (Space) : Start / Stopp (skickar MIDI Start/Stop & Clock).
+- Esc                : MIDI Panic (All Notes Off + CC 65=0) eller stäng F10.
+- Z-M / Q-3          : Mata in noter på aktuellt steg (flyttar markören nedåt).
+                       Obs: 'Y' ger även C på QWERTZ-tangentbord.
+                       Notinmatning är tyst som standard; tryck Alt+P för att
+                       slå på/av live MIDI-förhandslyssning (Audition).
+- T                  : Mata in Gapless Tie (===) för att hålla ut föregående ton.
+- Delete / Backspace : Rensa aktuellt steg (---).
+- PageDown / PageUp  : Oktav ner / upp (F1 / F2 fungerar också).
+- + / -              : Tempo BPM ner / upp (40 - 240 BPM).
+- Tab                : Växla mellan Pattern P1 och Pattern P2.
+
+[ 04 // STEGPARAMETRAR (F3 - F9) ]
+- F3 (PROB)          : Sannolikhet 0 % till 100 % (i steg om 2 %).
+- F4 (RATCH)         : Ratchet / underdelad omtriggning (1x till 4x per steg).
+- F5 (COND)          : Elektron-villkor:
+                       ALL, 1/2, 2/2, 1/4, 4/4, 1ST, !1ST, FILL, !FILL, PRE, !PRE.
+- F6 (ACC)           : Velocity Accent: NORM (100), SOFT (64), ACC! (127), MUTE.
+- F7 (GLIDE)         : Portamento / Glide PÅ/AV (skickar MIDI CC 65).
+- F8 (DLY)           : Micro-timing stegfördröjning (0..5/6 ticks).
+- F9 (CC74)          : Filter-/moduleringsvärde per steg (0..3 -> MIDI CC 74).
+
+[ 05 // SPÅRINSTÄLLNINGAR & EURORACK-LÄGEN (ALT + TANGENT) ]
+- F11 / F12          : Spårlängd 1 - 128 steg (oberoende polymetrik).
+- Alt + 1 / Alt + 2  : Ta bort / Lägg till aktiva spår (1 - 16).
+- Alt + M            : Mute / Unmute aktivt spår.
+- Alt + S            : Solo aktivt spår (tryck Alt+S igen för att avbryta Solo).
+- Alt + D            : Uppspelningsriktning: FWD, REV, PING (ping-pong), RND.
+- Alt + C            : Polyfonisk Chord Engine: OFF, MAJ, MIN, SUS4, 7TH, OCT.
+- Alt + T            : Turing Machine Lock % (<100 % muterar toner inom skalan).
+- Alt + K            : Spårskala: CHROM, MAJ, MIN, PENT, DOR, MIX, PHRYG.
+- Alt + Y            : Spårtyp: NOTE, TRIG, CLK eller CVMD (Unik 14-bitars
+                       Pitch Bend CV-modulator — omvandlar Auto-LFO, CC 74,
+                       Accent & AD-Envelope till steglös analog CV via t.ex.
+                       Behringer CM1A med Pitch Bend inställt på +/-12).
+- Alt + H / Alt + G  : MIDI-kanal - / + (CH 1 - 16).
+- Alt + N / Alt + V  : Track-to-Track Mod (0..3) / AD CC Envelope (0..3).
+- Alt + W            : Växla Order List-förval (OFF -> P1>P2 -> 2xP1).
+- Alt + , / Alt + .  : Groove Swing -2 % / +2 % (50 % - 75 %).
+
+[ 06 // GENERATORER & MÖNSTERVERKTYG (ALT + TANGENT) ]
+- Alt + E            : Euklidisk rytmgenerator (5 pulser över 16 steg).
+- Alt + A            : Smart Arpeggiator (skapar ackord-arp från Steg 1).
+- Alt + L            : Auto-LFO-generator (skriver mjuk CC 74-vågform).
+- Alt + O            : Rand / Octavize (acid-liknande oktavhopp inom skalan).
+- Alt + R / Alt + I  : Vänd stegen baklänges (Reverse) / Invertera melodin.
+- Alt + Upp / Ner    : Transponera aktivt spår +1 / -1 halvton (inom skalan).
+- Alt + Vänster/Höger: Rotera spårets steg åt vänster / höger.
+
+[ 07 // ARRANGEMANG, MIDI I/O, VY & FILER ]
+- Ctrl + 1..8        : Ladda Mute Scene 1-8 (håll Shift + Ctrl + 1..8 för SPARA).
+- Ctrl + C / Ctrl + V: Kopiera / Klistra in aktivt spår (lägg till Shift för Pattern).
+- Ctrl + Delete      : Rensa aktivt spår (lägg till Shift för hela mönstret).
+- Ctrl + Z           : Ångra senaste ändring (Undo).
+- Ctrl + N           : Ny låt (återställer alla spår, mönster och inställningar).
+- Ctrl + O / Ctrl + S: Öppna / Spara .TRK-låtfil (FM-1 TRK2-kompatibel).
+- Ctrl + I           : Importera Standard MIDI-fil (.MID) -> auto-kvantiserar
+                       noter, velocity, ties (===), tempo och spårlängder.
+- Alt + F1 / Alt + F2: Växla MIDI Out-enhet (Alt+F1) / MIDI In-enhet (Alt+F2).
+- Alt + P            : Slå på/av notförhandslyssning (AV som standard).
+- Alt + B            : Växla färgtema: FM-1 Grey -> Dark Mode -> Bunker Olive.
+- Alt + Z            : Växla spårzoom (16 spår -> Aktivt -> 8 -> 4).
+- Ctrl + PgUp / PgDn : Öka / Minska textstorlek (Ctrl+0 återställer).
+- Ctrl + M           : Visa / Dölj Windows-menyraden upptill.
+- F10                : Öppna / Stäng inbyggd skrollbar manual (Upp/Ner/Hjul).
+- Ctrl + Q           : Avsluta EuroTRK PC (med Y/N-bekräftelse).
+================================================================================
