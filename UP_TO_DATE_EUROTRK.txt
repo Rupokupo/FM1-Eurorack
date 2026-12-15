@@ -1,0 +1,23 @@
+================================================================================
+  EUROTRK v2.4.5 // STATUS & CHECKLISTA (UPPDATERAD: 2026-12-15)
+  Repo: Rupokupo/FM1-Eurorack (Branch: eurorack-tracker | Release: v2.4.5)
+================================================================================
+
+[ 1. KLART & PUBLICERAT (2026-12-15) ]
+- GitHub Release v2.4.5 publicerad med binärer & manualer (FM-1, Windows, Linux).
+- Exklusiva CVMOD (CVMD) 14-bitars Pitch Bend CV-modulatorn för Behringer CM1A.
+- Native Linux X11 + Xft (DejaVu Sans Mono 13pt bold) + ALSA MIDI-port, 100 %
+  tangentbordsstyrning, 61-raders F10-manual och centrerad 680x160 Quit-dialog.
+
+[ 2. KVARVARANDE STEG IMORGON BITTIS ]
+1. På "Nyckelmaster" (WSL):
+   cd ~/fm1-tracker && git add -f linux/eurotrk_linux.c linux/help_lines.h && git commit -m "Add Linux C source" && git push origin eurorack-tracker
+2. På "think" (Linux):
+   cd ~/FM1-Eurorack && git pull origin eurorack-tracker && ./linux/build_linux.sh && ./linux/EuroTRK-Linux-v2.4.5
+
+[ 3. MORGONDAGENS DESKTOP-UPPGRADERING (WINDOWS & LINUX) ]
+Aktivera de tre inbyggda funktionerna i firmware/src/tracker.c:
+1. Song Slot A / B (trk_switch_slot)         -> Ctrl+Tab (2 låtar i RAM samtidigt!)
+2. Queued Pattern (trk_queue_pattern)      -> Shift+Tab (köa P1/P2 vid taktstreck)
+3. Block Copy / Paste (trk_copy/paste_block) -> Kopiera/klistra in stegintervall
+================================================================================
