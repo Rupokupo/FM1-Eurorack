@@ -79,6 +79,9 @@ static void handle_midi_in_msg(DWORD msg) {
     }
 }
 
+static int g_theme_mode = 1; /* 0=Bunker, 1=Grey, 2=Dark */
+static COLORREF thm(COLORREF bnk, COLORREF gry, COLORREF drk) { return g_theme_mode==0 ? bnk : (g_theme_mode==1 ? gry : drk); }
+static RECT g_chain_rc[17];
 static int handle_chain_click(int x, int y, int dir) {
     POINT pt = {x, y};
     trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
