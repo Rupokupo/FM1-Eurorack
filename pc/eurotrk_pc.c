@@ -382,8 +382,8 @@ static void render_help_overlay(HDC mem, int w, int h) {
     HFONT hf = CreateFontA(19,0,0,0,FW_BOLD,0,0,0,ANSI_CHARSET,0,0,0,FIXED_PITCH|FF_MODERN,"Consolas");
     HGDIOBJ oh = SelectObject(mem, hf);
     RECT box = {x0, y0, x0 + bw, y0 + bh};
-    HBRUSH bg = CreateSolidBrush(thm(RGB(44,50,40), RGB(54,58,66), RGB(22,26,36))); FillRect(mem, &box, bg); DeleteObject(bg);
-    HPEN pen = CreatePen(PS_SOLID, 2, RGB(80, 140, 230)); HGDIOBJ op = SelectObject(mem, pen);
+    HBRUSH bg = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(22,26,36))); FillRect(mem, &box, bg); DeleteObject(bg);
+    HPEN pen = CreatePen(PS_SOLID, 2, thm(RGB(165,150,110), RGB(180,180,180), RGB(80,140,230))); HGDIOBJ op = SelectObject(mem, pen);
     SelectObject(mem, GetStockObject(NULL_BRUSH)); Rectangle(mem, box.left, box.top, box.right, box.bottom);
     SelectObject(mem, op); DeleteObject(pen);
     int total = MANUAL_LINE_COUNT, vis = (bh - 32) / 22; if (vis < 5) vis = 5;
@@ -393,7 +393,7 @@ static void render_help_overlay(HDC mem, int w, int h) {
     for (int i = 0; i < vis && (g_help_scroll + i) < total; i++) {
         const char *ln = MANUAL_LINES[g_help_scroll + i];
         COLORREF c = (g_help_scroll + i == 0) ? RGB(90, 240, 150) :
-                     ((ln[0] >= '1' && ln[0] <= '9') ? thm(RGB(220,235,180), RGB(220,240,255), RGB(120,190,255)) : RGB(225, 232, 242));
+                     ((ln[0] >= '1' && ln[0] <= '9') ? thm(RGB(46,54,42), RGB(64,64,64), RGB(120,190,255)) : RGB(225, 232, 242));
         SetTextColor(mem, c);
         TextOutA(mem, x0 + 18, y0 + 14 + i * 22, ln, (int)strlen(ln));
     }
@@ -407,13 +407,13 @@ static void render_tracker(HDC hdc, RECT *rc) {
     int ui_fsz = 20 + g_font_adj; if (ui_fsz < 14) ui_fsz = 14; if (ui_fsz > 32) ui_fsz = 32;
     HFONT fnt = CreateFontA(ui_fsz,0,0,0,FW_BOLD,0,0,0,ANSI_CHARSET,0,0,0,FIXED_PITCH|FF_MODERN,"Consolas");
     HGDIOBJ of = SelectObject(mem, fnt); SetBkMode(mem, TRANSPARENT);
-    HBRUSH bg = CreateSolidBrush(thm(RGB(42,48,38), RGB(60,64,72), RGB(18,20,26))); FillRect(mem, rc, bg); DeleteObject(bg);
+    HBRUSH bg = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(18,20,26))); FillRect(mem, rc, bg); DeleteObject(bg);
     trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
     trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
     trk_track_t *sel_tr = &pat->tracks[g_trk.sel_track];
     trk_step_t *sel_st = &sel_tr->steps[g_trk.sel_step];
     int hdr_h = ui_fsz + 14, chn_h = ui_fsz + 8, bot_h = ui_fsz + 10, box_h = ui_fsz + 10;
-    RECT hdr = {0, 0, w, hdr_h}; HBRUSH hb = CreateSolidBrush(thm(RGB(56,48,38), RGB(44,48,56), RGB(30,35,46))); FillRect(mem, &hdr, hb); DeleteObject(hb);
+    RECT hdr = {0, 0, w, hdr_h}; HBRUSH hb = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(30,35,46))); FillRect(mem, &hdr, hb); DeleteObject(hb);
     char top[256];
     snprintf(top, sizeof(top), " EuroTRK PC v2.5 | SONG: %-8s | PAT: P%u | BPM: %u | SWING: %u%% | OCT: %d | %s",
         s->name, g_trk.sel_pattern+1, s->bpm, s->swing, g_trk.octave+3, g_trk.playing ? "[ PLAYING ]" : "[ STOPPED ]");
@@ -421,14 +421,14 @@ static void render_tracker(HDC hdc, RECT *rc) {
     TextOutA(mem, 8, 7, top, (int)strlen(top));
 
     int cy0 = hdr_h, cy1 = hdr_h + chn_h;
-    RECT cr = {0, cy0, w, cy1}; HBRUSH cb0 = CreateSolidBrush(thm(RGB(48,43,35), RGB(50,54,62), RGB(24,28,38))); FillRect(mem, &cr, cb0); DeleteObject(cb0);
+    RECT cr = {0, cy0, w, cy1}; HBRUSH cb0 = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(24,28,38))); FillRect(mem, &cr, cb0); DeleteObject(cb0);
     int cbw = (w - 16) / 17; g_chain_rc[0] = (RECT){8, cy0 + 2, 8 + cbw - 3, cy1 - 2};
-    HBRUSH lb = CreateSolidBrush(s->chain_len > 0 ? RGB(55,85,130) : thm(RGB(64,56,45), RGB(82,86,94), RGB(40,45,58))); FillRect(mem, &g_chain_rc[0], lb); DeleteObject(lb);
+    HBRUSH lb = CreateSolidBrush(s->chain_len > 0 ? RGB(85,85,85) : thm(RGB(46,54,42), RGB(64,64,64), RGB(40,45,58))); FillRect(mem, &g_chain_rc[0], lb); DeleteObject(lb);
     char ltxt[16]; snprintf(ltxt, sizeof(ltxt), "ORD:%u", s->chain_len); SetTextColor(mem, RGB(235,240,250)); TextOutA(mem, 12, cy0 + 4, ltxt, (int)strlen(ltxt));
     for (int i = 0; i < 16; i++) {
         g_chain_rc[i + 1] = (RECT){8 + (i + 1) * cbw, cy0 + 2, 8 + (i + 2) * cbw - 3, cy1 - 2};
         int act = (i < s->chain_len), cur = act && g_trk.playing && (g_trk.chain_pos == i);
-        HBRUSH b = CreateSolidBrush(cur ? RGB(40,145,90) : (act ? thm(RGB(74,64,50), RGB(92,97,106), RGB(44,54,74)) : thm(RGB(54,47,38), RGB(72,76,84), RGB(28,32,42)))); FillRect(mem, &g_chain_rc[i + 1], b); DeleteObject(b);
+        HBRUSH b = CreateSolidBrush(cur ? RGB(40,145,90) : (act ? thm(RGB(46,54,42), RGB(64,64,64), RGB(44,54,74)) : thm(RGB(46,54,42), RGB(64,64,64), RGB(28,32,42)))); FillRect(mem, &g_chain_rc[i + 1], b); DeleteObject(b);
         char txt[16]; if (act) snprintf(txt, sizeof(txt), "%02d:P%ux%u", i+1, (s->chain[i].pattern_idx%TRK_PATTERNS_MAX)+1, s->chain[i].repeats?s->chain[i].repeats:1); else snprintf(txt, sizeof(txt), "%02d:--", i+1);
         SetTextColor(mem, act ? RGB(230,238,250) : RGB(95,105,125)); TextOutA(mem, g_chain_rc[i + 1].left + 4, cy0 + 4, txt, (int)strlen(txt));
     }
@@ -447,22 +447,22 @@ static void render_tracker(HDC hdc, RECT *rc) {
     int left_m = (vcnt <= 4) ? 64 : 48, cw = (w - left_m - 4) / vcnt; if (cw < 68) cw = 68; g_grid_cw = cw; g_grid_sr = sr;
     for (int i = 0; i < vcnt; i++) {
         int t = vstart + i, x = left_m + i * cw; RECT th = {x, ty, x + cw - 2, ty + rh};
-        HBRUSH b = CreateSolidBrush(t == g_trk.sel_track ? RGB(60,110,190) : (t < s->active_tracks ? thm(RGB(66,58,46), RGB(82,88,98), RGB(38,44,58)) : thm(RGB(50,56,46), RGB(68,72,80), RGB(24,26,32)))); FillRect(mem, &th, b); DeleteObject(b);
+        HBRUSH b = CreateSolidBrush(t == g_trk.sel_track ? RGB(90,90,90) : (t < s->active_tracks ? thm(RGB(46,54,42), RGB(64,64,64), RGB(38,44,58)) : thm(RGB(46,54,42), RGB(64,64,64), RGB(24,26,32)))); FillRect(mem, &th, b); DeleteObject(b);
         char tl[24]; snprintf(tl, sizeof(tl), "T%02d C%02d%s", t+1, pat->tracks[t].midi_ch+1, pat->tracks[t].mute?"M":"");
         SetTextColor(mem, pat->tracks[t].mute ? RGB(240,90,90) : RGB(230,235,245)); TextOutA(mem, x + 6, ty + 3, tl, (int)strlen(tl));
     }
     for (int r = 0; r < vr; r++) {
         int stp = sr + r, y = ty + (r + 1) * rh; RECT rr = {0, y, w, y + rh};
-        HBRUSH rb = CreateSolidBrush(stp == g_trk.sel_step ? thm(RGB(72,82,64), RGB(95,100,110), RGB(42,48,64)) : (stp%4==0 ? thm(RGB(56,65,51), RGB(78,83,92), RGB(26,30,38)) : thm(RGB(46,54,42), RGB(66,70,78), RGB(20,22,28)))); FillRect(mem, &rr, rb); DeleteObject(rb);
+        HBRUSH rb = CreateSolidBrush(stp == g_trk.sel_step ? thm(RGB(46,54,42), RGB(64,64,64), RGB(42,48,64)) : (stp%4==0 ? thm(RGB(56,65,51), RGB(74,74,74), RGB(26,30,38)) : thm(RGB(46,54,42), RGB(64,64,64), RGB(20,22,28)))); FillRect(mem, &rr, rb); DeleteObject(rb);
         char rn[16]; snprintf(rn, sizeof(rn), "%03d", stp & 0xFF); SetTextColor(mem, stp%4==0 ? ((g_theme_mode==1) ? RGB(245, 248, 255) : RGB(170,185,210)) : ((g_theme_mode==1) ? RGB(195, 202, 212) : RGB(100,110,130))); TextOutA(mem, 8, y + 3, rn, 3);
         for (int i = 0; i < vcnt; i++) {
             int t = vstart + i, x = left_m + i * cw; trk_track_t *tr = &pat->tracks[t];
             int ip = g_trk.playing && (g_trk.cur_step[t] == (uint16_t)stp), ic = (t == g_trk.sel_track && stp == g_trk.sel_step);
-            if (ic || ip) { RECT cl = {x, y, x + cw - 2, y + rh}; HBRUSH cb = CreateSolidBrush(ic ? RGB(75,130,220) : RGB(40,135,85)); FillRect(mem, &cl, cb); DeleteObject(cb); }
+            if (ic || ip) { RECT cl = {x, y, x + cw - 2, y + rh}; HBRUSH cb = CreateSolidBrush(ic ? RGB(215,215,215) : RGB(40,135,85)); FillRect(mem, &cl, cb); DeleteObject(cb); }
             char ct[32] = "... --"; COLORREF tc = RGB(90,98,115);
             if (stp < tr->length && t < s->active_tracks) {
                 trk_step_t *st = &tr->steps[stp]; char ns[4] = "...";
-                if (st->active) { fmt_note(st->note, ns); tc = ic ? RGB(255,255,255) : RGB(110,235,175); }
+                if (st->active) { fmt_note(st->note, ns); tc = ic ? RGB(15,15,15) : RGB(110,235,175); }
                 else if (st->tie) { strcpy(ns, "==="); tc = RGB(120,190,255); }
                 if (cw >= 160) snprintf(ct, sizeof(ct), "%s%c %3u%% R%u %s", ns, st->accent==2?'!':(st->accent==1?'.':' '), st->prob_2pct*2u, st->ratchet?st->ratchet:1, COND_NAMES[st->cond%11]);
                 else snprintf(ct, sizeof(ct), "%s%c%02X", ns, st->accent==2?'!':(st->accent==1?'.':' '), st->prob_2pct * 2u);
@@ -472,7 +472,7 @@ static void render_tracker(HDC hdc, RECT *rc) {
     }
     SelectObject(mem, fnt); DeleteObject(gfnt);
     int iy1 = h - panel_h, iy2 = iy1 + box_h + 4;
-    RECT ir = {0, iy1, w, h - bot_h}; HBRUSH ib = CreateSolidBrush(thm(RGB(48,42,34), RGB(46,50,58), RGB(25,30,40))); FillRect(mem, &ir, ib); DeleteObject(ib);
+    RECT ir = {0, iy1, w, h - bot_h}; HBRUSH ib = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(25,30,40))); FillRect(mem, &ir, ib); DeleteObject(ib);
     char ilbl[20][24];
     snprintf(ilbl[0],24,"PROB:%u%%",sel_st->prob_2pct*2u); snprintf(ilbl[1],24,"RATCH:%ux",sel_st->ratchet?sel_st->ratchet:1);
     snprintf(ilbl[2],24,"COND:%s",COND_NAMES[sel_st->cond%11]); snprintf(ilbl[3],24,"ACC:%s",ACC_NAMES[sel_st->accent&3]);
@@ -488,17 +488,17 @@ static void render_tracker(HDC hdc, RECT *rc) {
     for (int i = 0; i < 20; i++) {
         int row = i / 10, col = i % 10, y0 = row == 0 ? iy1 + 2 : iy2 + 2;
         g_insp_rc[i] = (RECT){8 + col * bw, y0, 8 + (col + 1) * bw - 4, y0 + box_h};
-        HBRUSH bb = CreateSolidBrush((i<7)?thm(RGB(62,72,56), RGB(88,93,102), RGB(42,52,72)):(i<16?thm(RGB(76,65,50), RGB(80,85,94), RGB(52,44,68)):thm(RGB(58,68,52), RGB(74,79,88), RGB(38,62,56)))); FillRect(mem, &g_insp_rc[i], bb); DeleteObject(bb);
+        HBRUSH bb = CreateSolidBrush((i<7)?thm(RGB(46,54,42), RGB(64,64,64), RGB(42,52,72)):(i<16?thm(RGB(46,54,42), RGB(64,64,64), RGB(52,44,68)):thm(RGB(46,54,42), RGB(64,64,64), RGB(38,62,56)))); FillRect(mem, &g_insp_rc[i], bb); DeleteObject(bb);
         SetTextColor(mem, RGB(235, 240, 250)); TextOutA(mem, g_insp_rc[i].left + 6, y0 + 4, ilbl[i], (int)strlen(ilbl[i]));
     }
-    RECT ftr = {0, h - bot_h, w, h}; HBRUSH fb = CreateSolidBrush(thm(RGB(54,47,38), RGB(72,76,84), RGB(28,32,42))); FillRect(mem, &ftr, fb); DeleteObject(fb);
+    RECT ftr = {0, h - bot_h, w, h}; HBRUSH fb = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(28,32,42))); FillRect(mem, &ftr, fb); DeleteObject(fb);
     SetTextColor(mem, RGB(185,195,215)); TextOutA(mem, 8, h - bot_h + 5, g_status, (int)strlen(g_status));
     render_help_overlay(mem, w, h);
     if (g_confirm_quit) {
         int bw = 540, bh = 130, x0 = (w - bw) / 2, y0 = (h - bh) / 2;
         RECT box = {x0, y0, x0 + bw, y0 + bh};
-        HBRUSH bg = CreateSolidBrush(RGB(42, 46, 54)); FillRect(mem, &box, bg); DeleteObject(bg);
-        HPEN pen = CreatePen(PS_SOLID, 2, RGB(240, 110, 90)); HGDIOBJ op = SelectObject(mem, pen);
+        HBRUSH bg = CreateSolidBrush(thm(RGB(48,43,35), RGB(56,56,56), RGB(26,30,38))); FillRect(mem, &box, bg); DeleteObject(bg);
+        HPEN pen = CreatePen(PS_SOLID, 2, thm(RGB(215,155,95), RGB(215,215,215), RGB(240,110,90))); HGDIOBJ op = SelectObject(mem, pen);
         SelectObject(mem, GetStockObject(NULL_BRUSH)); Rectangle(mem, box.left, box.top, box.right, box.bottom);
         SelectObject(mem, op); DeleteObject(pen);
         SetTextColor(mem, RGB(255, 220, 120)); TextOutA(mem, x0 + 24, y0 + 24, "QUIT EuroTRK PC v2.5?", 21);
