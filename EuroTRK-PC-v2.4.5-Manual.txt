@@ -105,3 +105,4 @@ FM-1 EuroTRK firmware, allowing you to compose, import Standard MIDI Files
 - Launch: chmod +x EuroTRK-Linux-v2.4.5 && ./EuroTRK-Linux-v2.4.5
 - ALSA MIDI: Appears as 'EuroTRK' Out/In port (use Alt+F1 or aconnect / qjackctl).
 - File Dialogs: Uses 'zenity' if installed (falls back to SONG01.TRK / import.mid).
+- Font Size: Fixed crisp DejaVu Sans Mono 13pt bold (Ctrl+PgUp/PgDn font zoom is Windows-only; Alt+Z track zoom works on both).
