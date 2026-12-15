@@ -145,7 +145,7 @@ static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
         trk_fmt(div_str, sizeof(div_str), "/%u", sel_tr->clk_div);
     }
     const char *t_str = sel_tr->type == TRK_TYPE_TRIG ? "TRIG" :
-                        sel_tr->type == TRK_TYPE_CLK  ? "CLK " : "NOTE";
+                        sel_tr->type == TRK_TYPE_CLK  ? "CLK " : sel_tr->type == TRK_TYPE_CVMOD ? "CVMD" : "NOTE";
     fill_rect(fb, 0, 15, TRK_LCD_W, 13, C_BG);
     trk_fmt(buf, sizeof(buf), "T%02u/%02u %s CH%02u L:%03u %s SW:%u%%",
              g_trk.sel_track + 1u, s->active_tracks, t_str,
@@ -162,7 +162,7 @@ static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
         int x = 28 + c * 52;
         if (ti < s->active_tracks) {
             const char *tp = pat->tracks[ti].mute ? "MUT" : pat->tracks[ti].type == TRK_TYPE_TRIG ? "TRG" :
-                             pat->tracks[ti].type == TRK_TYPE_CLK  ? "CLK" : "NOT";
+                             pat->tracks[ti].type == TRK_TYPE_CLK  ? "CLK" : pat->tracks[ti].type == TRK_TYPE_CVMOD ? "CVM" : "NOT";
             trk_fmt(buf, sizeof(buf), "T%02u:%s", ti + 1u, tp);
             uint16_t fg = (ti == g_trk.sel_track) ? C_DARK_INK : C_WHITE;
             uint16_t bg = (ti == g_trk.sel_track) ? C_WHITE : C_SURF;

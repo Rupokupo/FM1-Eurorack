@@ -65,6 +65,11 @@ static void send_note_on_vel(uint8_t ch, uint8_t note, uint8_t vel)
     if (ch < 16u && note < 128u)
         trk_hw_midi_send((uint8_t)(0x90u | ch), note, vel & 0x7Fu);
 }
+static void send_pitch_bend(uint8_t ch, uint16_t val14) {
+    if (val14 > 16383u) val14 = 16383u;
+    trk_hw_midi_send((uint8_t)(0xE0u | (ch & 0x0Fu)), (uint8_t)(val14 & 0x7Fu), (uint8_t)((val14 >> 7) & 0x7Fu));
+}
+
 static void send_note_on(uint8_t ch, uint8_t note) { send_note_on_vel(ch, note, 127u); }
 
 static void send_note_off(uint8_t ch, uint8_t note)
@@ -292,6 +297,20 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
         }
     }
     if (tr->env_ad > 0u) g_trk.env_val[t_idx] = 127u << 8;
+    if (tr->type == TRK_TYPE_CVMOD) {
+        if (!g_trk.active_note[t_idx]) {
+            send_note_on_vel(tr->midi_ch, 48u, 100u);
+            g_trk.active_note[t_idx] = 48u;
+        }
+        g_trk.gate_samples_left[t_idx] = 0x7FFFFFFFu;
+        uint32_t base = 8192u + (uint32_t)st->cc_mod * 2048u;
+        if (st->accent == 2u) base += 2048u;
+        else if (st->accent == 1u && base >= 1024u) base -= 1024u;
+        if (tr->env_ad > 0u) base += (uint32_t)tr->env_ad * 1200u;
+        if (base > 16383u) base = 16383u;
+        send_pitch_bend(tr->midi_ch, (uint16_t)base);
+        return;
+    }
     if (tr->type == TRK_TYPE_TRIG) {
         send_note_on_vel(ch, tr->clk_note & 0x7Fu, out_vel);
     } else {

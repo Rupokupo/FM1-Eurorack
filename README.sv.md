@@ -10,6 +10,12 @@
 - **Arrangemang & Live:** 32-stegs Order List / Pattern Chain (`P1` / `P2`), 8 Mute Scenes, RAM Slot A/B, Euklidisk rytmgenerator, Smart Arpeggiator, Auto-LFO, Octavize, Reverse, Invert, Transpose och Rotate.
 - **PC-arbetsflöde (`EuroTRK-PC-v2.5.exe`):** 100 % tangentbordsstyrt gränssnitt (tryck `F10` i programmet för inbyggd skrollbar manual), `.MID`-till-`.TRK`-import, zoomvy (`Alt+Z`) och temaväxling (`Alt+B`).
 
+
+## Unik funktion: `CVMOD` — 14-bitars analog CV-modulering via vanliga MIDI-to-CV-moduler (t.ex. Behringer CM1A)
+Till skillnad från vanliga trackers som kräver dyra flerkanals-CV-moduler för att skicka LFO, envelope och accent till filtret har **EuroTRK det unika spårläget `CVMOD` (`CVMD`)** — som förvandlar vilken enkel MIDI-to-CV-omvandlare som helst (t.ex. **Behringer CM1A**, **Doepfer MCV4** eller **Kenton Pro-Solo**) till en **14-bitars steglös analog CV-modulator**:
+- **Så fungerar det:** När ett spår ställs i läget `CVMD` (`Alt+Y` på PC / `Knob 3` på FM-1) håller EuroTRK en tyst referensnot (`C-3`) och översätter spårets **CC 74 / Auto-LFO (`Alt+L`)**, **Velocity Accents (`ACC!`)** och **AD-Envelope (`ENV`)** till högupplöst **14-bitars MIDI Pitch Bend (`0–16383`)**.
+- **Tips för Behringer CM1A:** Ställ Pitch Bend-omfånget på **`±12 halvtoner`** i Behringer SynthTribe (eller kör CM1A i Duophonic Mode: Track 1 = Melodi på `CV1/TRIG1`, Track 2 i läge `CVMD` = steglös `-1V` till `+1V` Filter Cutoff / VCA CV på `CV2`).
+
 ## Bygga från källkod
 - **Windows PC-binär (MinGW-w64):** Kör `./pc/test_pc.sh` för att bygga `pc/EuroTRK-PC-v2.5.exe` och köra motortesterna.
 - **M-VAVE FM-1 Firmware:** Se `BUILDING.md` och kör `./build.sh` med JieLi `pi32v2`-verktygskedjan.

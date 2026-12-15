@@ -32,7 +32,7 @@ static inline char *trk_strcpy(char *d, const char *s) { char *r = d; while ((*d
 #define TRK_MAGIC_3      '2'
 #define TRK_NOTE_TIE     0xFEu
 
-enum { TRK_TYPE_NOTE = 0, TRK_TYPE_TRIG = 1, TRK_TYPE_CLK = 2 };
+enum { TRK_TYPE_NOTE = 0, TRK_TYPE_TRIG = 1, TRK_TYPE_CLK = 2, TRK_TYPE_CVMOD = 3 };
 enum { TRK_DIR_FWD = 0, TRK_DIR_REV = 1, TRK_DIR_PING = 2, TRK_DIR_RND = 3, TRK_DIR_COUNT = 4 };
 enum {
     TRK_SCALE_CHROMATIC = 0, TRK_SCALE_MAJOR, TRK_SCALE_MINOR,

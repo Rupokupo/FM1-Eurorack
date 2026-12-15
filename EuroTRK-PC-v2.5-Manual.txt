@@ -64,6 +64,10 @@ FM-1 EuroTRK firmware, allowing you to compose, import Standard MIDI Files
 - Alt + C            : Polyphonic Chord Engine: OFF, MAJ, MIN, SUS4, 7TH, OCT.
 - Alt + T            : Turing Machine Lock % (<100% mutates notes within scale).
 - Alt + K            : Track Scale: CHROM, MAJ, MIN, PENT, DOR, MIX, PHRYG.
+- Alt + Y            : Track Type: NOTE, TRIG, CLK, or CVMD (14-bit Pitch Bend
+                       CV Modulator — converts Auto-LFO, CC 74, Accent & AD
+                       Envelope into smooth CV on a Behringer CM1A / MIDI-to-CV
+                       set to +/-12 semitone Pitch Bend range).
 - Alt + H / Alt + G  : MIDI Channel - / + (CH 1 - 16).
 - Alt + N / Alt + V  : Track-to-Track Mod (0..3) / AD CC Envelope (0..3).
 - Alt + W            : Cycle Order List Chain Preset (OFF -> P1>P2 -> 2xP1).

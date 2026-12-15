@@ -345,6 +345,7 @@ static const char *MANUAL_LINES[] = {
     "  Alt+D        : Playback direction: FWD, REV, PING (ping-pong), RND (random)",
     "  Alt+C        : Polyphonic Chord Engine: OFF, MAJ, MIN, SUS4, 7TH, OCT",
     "  Alt+T        : Turing Machine lock % (<100% mutates notes within track scale)",
+    "  Alt+Y        : Track Type: NOTE / TRIG / CLK / CVMD (14-bit PitchBend CV Mod)",
     "  Alt+K / H/G  : Track Scale (Alt+K) | MIDI Channel -/+ (Alt+H / Alt+G)",
     "  Alt+N/V/W    : Track Mod (Alt+N) | AD Env (Alt+V) | Chain Preset (Alt+W)",
     "  Alt+, / .    : Swing -2% / +2% (50 - 75%)",
@@ -626,6 +627,7 @@ static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
         if (alt) {
             switch (wp) {
                 case 'M': adj_param(9, 1); break;  case 'B': g_theme_mode = (g_theme_mode + 1) % 3; break;
+                case 'Y': { trk_song_file_t *cs = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a; trk_track_t *ct = &cs->patterns[g_trk.sel_pattern%2].tracks[g_trk.sel_track]; ct->type = (uint8_t)((ct->type + 1u) % 4u); } break;
                 case 'H': adj_param(8, -1); break; case 'G': adj_param(8, 1); break;
                 case 'W': adj_param(17, 1); break; case 'N': adj_param(14, 1); break; case 'V': adj_param(15, 1); break;
                 case VK_OEM_COMMA: adj_param(19, -1); break; case VK_OEM_PERIOD: adj_param(19, 1); break;

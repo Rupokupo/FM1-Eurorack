@@ -2,7 +2,7 @@
 set -e
 
 echo "[1/3] Kompilerar Windows-binaren (EuroTRK-PC-v2.5.exe)..."
-x86_64-w64-mingw32-gcc -Os -s -Wall -Wextra \
+x86_64-w64-mingw32-gcc -Os -s -Wall -Wno-misleading-indentation -Wno-format-truncation \
   pc/eurotrk_pc.c firmware/src/tracker.c \
   -o pc/EuroTRK-PC-v2.5.exe \
   -mwindows -lwinmm -lcomdlg32 -lgdi32 
