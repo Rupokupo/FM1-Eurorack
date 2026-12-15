@@ -264,7 +264,7 @@ static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             case 12: trk_fmt(line, 35, "13. HUMANIZE  <%d%%>", v); break;
             case 13: trk_fmt(line, 35, "14. CC74 MOD  <LVL %d>", v & 3); break;
             case 14: trk_fmt(line, 35, "15. ARP <%s %s>", CHORDS[(v+50)%5], ADIRS[g_trk_ui.arp_dir%4u]); break;
-            case 15: trk_fmt(line, 35, "16. ORDER LIST [OCT+] (%u)", cur_song()->chain_len); break;
+            case 15: trk_fmt(line, 35, "16. ORDER LIST [OCT+] (%u)", (g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a)->chain_len); break;
             case 16: trk_fmt(line, 35, "17. CLEAR     <%s>", (v&1)?"PATTERN":"TRACK"); break;
             case 17: trk_fmt(line, 35, "18. DELAY     <%d/6>", v); break;
             case 18: trk_fmt(line, 35, "19. OCTAVIZE  <%s>", (v&1)?"RND SCALE":"OCT +-12"); break;
