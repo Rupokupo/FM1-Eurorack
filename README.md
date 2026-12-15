@@ -17,6 +17,15 @@ Unlike standard trackers that require expensive multi-channel CV interfaces for 
 - **Setup tip (Behringer CM1A):** Set Pitch Bend range to **`±12 semitones`** in Behringer SynthTribe (or run CM1A in Duophonic Mode: Track 1 = Pitch/Gate on `CV1/TRIG1`, Track 2 set to `CVMD` = smooth `-1V` to `+1V` Filter Cutoff / VCA CV on `CV2`).
 
 ## Building from Source
+
+### Linux Desktop (`EuroTRK-Linux-v2.4.5`, ~112 KB)
+Native X11 + Xft TrueType + ALSA MIDI sequencer port with 100% keyboard control, `.TRK` binary compatibility, and exclusive `CVMOD` support:
+```bash
+sudo apt-get install -y libx11-dev libxft-dev libasound2-dev fonts-dejavu-core
+./linux/build_linux.sh
+./linux/EuroTRK-Linux-v2.4.5
+```
+
 - **PC Windows Binary (via MinGW-w64):** Run `./pc/test_pc.sh` to build `pc/EuroTRK-PC-v2.4.5.exe` and run the automated engine test suite.
 - **M-VAVE FM-1 Firmware:** See `BUILDING.md` and run `./build.sh` with the JieLi `pi32v2` toolchain.
 
