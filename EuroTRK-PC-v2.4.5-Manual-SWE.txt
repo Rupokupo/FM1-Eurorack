@@ -1,7 +1,7 @@
 ================================================================================
-  EUROTRK PC v2.4.5 // FRISTÅENDE 16-SPÅRS EURORACK & MIDI-TRACKER (SVENSKA)
+  EUROTRK DESKTOP v2.4.5 // WINDOWS & LINUX 16-SPÅRS EURORACK & MIDI-TRACKER
 ================================================================================
-  Programfil: EuroTRK-PC-v2.4.5.exe (~156 KB, inga externa beroenden/DLL)
+  Programfiler: EuroTRK-PC-v2.4.5.exe (Windows, ~156 KB) | EuroTRK-Linux-v2.4.5 (Linux, ~112 KB)
   Filformat:  TRK2 (.TRK) — 100 % binärkompatibelt med EuroTRK FM-1-hårdvaran
   Licens:     GNU GPL v3.0
 ================================================================================
@@ -100,3 +100,8 @@ MIDI-filer (.MID), arrangera mönster och spara .TRK-låtar direkt för hårdvar
 - F10                : Öppna / Stäng inbyggd skrollbar manual (Upp/Ner/Hjul).
 - Ctrl + Q           : Avsluta EuroTRK PC (med Y/N-bekräftelse).
 ================================================================================
+
+[ 08 // LINUX-SPECIFIKT (X11 + ALSA MIDI) ]
+- Starta: chmod +x EuroTRK-Linux-v2.4.5 && ./EuroTRK-Linux-v2.4.5
+- ALSA MIDI: Dyker upp som 'EuroTRK' Out/In (byt port med Alt+F1 eller aconnect).
+- Fildialoger: Använder 'zenity' om installerat (annars SONG01.TRK / import.mid).

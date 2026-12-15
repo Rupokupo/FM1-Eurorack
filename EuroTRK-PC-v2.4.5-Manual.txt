@@ -1,5 +1,5 @@
 ================================================================================
-  EUROTRK PC v2.4.5 // STANDALONE 16-TRACK EURORACK & MIDI TRACKER MANUAL
+  EUROTRK DESKTOP v2.4.5 // WINDOWS & LINUX 16-TRACK EURORACK & MIDI TRACKER MANUAL
 ================================================================================
   Executable: EuroTRK-PC-v2.4.5.exe (~156 KB, Zero External Dependencies)
   File Format: TRK2 (.TRK) — 100% Binary Compatible with EuroTRK FM-1 Hardware
@@ -100,3 +100,8 @@ FM-1 EuroTRK firmware, allowing you to compose, import Standard MIDI Files
 - F10                : Open / Close built-in scrollable Manual (Up/Down/Wheel).
 - Ctrl + Q           : Quit EuroTRK PC (with Y/N confirmation prompt).
 ================================================================================
+
+[ 08 // LINUX-SPECIFIC NOTES (X11 + ALSA MIDI) ]
+- Launch: chmod +x EuroTRK-Linux-v2.4.5 && ./EuroTRK-Linux-v2.4.5
+- ALSA MIDI: Appears as 'EuroTRK' Out/In port (use Alt+F1 or aconnect / qjackctl).
+- File Dialogs: Uses 'zenity' if installed (falls back to SONG01.TRK / import.mid).
