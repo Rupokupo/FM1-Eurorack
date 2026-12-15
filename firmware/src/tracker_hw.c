@@ -400,11 +400,19 @@ static void trk_hw_poll_inputs(void)
     uint32_t keys = fm1_in.notes;
     uint32_t k_edge = keys & ~trk_prev_keys;
     trk_prev_keys = keys;
+    uint8_t rec_held = (uint8_t)((btns >> panel.btn[B_REC]) & 1u);
     for (uint32_t k = 0; k < 27u; k++) {
         if ((k_edge >> k) & 1u) {
             uint8_t ki = (uint8_t)(k % 23u);
             if (g_trk_ui.view == VIEW_TOOLS && ki < 16u) { g_trk_ui.tool_sel = (uint8_t)(ki + (shift_held ? 16u : 0u)); trk_fmt(g_trk_ui.status_msg, 31, "SELECT TOOL %u", g_trk_ui.tool_sel + 1u); }
-            else if (shift_held) { trk_track_t *mt = &s->patterns[g_trk.sel_pattern].tracks[ki]; mt->mute ^= 1u; trk_fmt(g_trk_ui.status_msg, 31, "TRK %02u %s", ki + 1u, mt->mute ? "MUTED" : "UNMUTED"); }
+            else if (rec_held && ki < 16u) {
+                trk_pattern_t *sp = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
+                uint8_t any_other = 0;
+                for (uint8_t t = 0; t < 16u; t++) if (t != ki && !sp->tracks[t].mute) any_other = 1u;
+                for (uint8_t t = 0; t < 16u; t++) sp->tracks[t].mute = any_other ? (t != ki ? 1u : 0u) : 0u;
+                trk_fmt(g_trk_ui.status_msg, 31, any_other ? "SOLO TRK %02u" : "UNSOLO ALL", ki + 1u);
+            }
+            else if (shift_held && ki < 16u) { trk_track_t *mt = &s->patterns[g_trk.sel_pattern].tracks[ki]; mt->mute ^= 1u; trk_fmt(g_trk_ui.status_msg, 31, "TRK %02u %s", ki + 1u, mt->mute ? "MUTED" : "UNMUTED"); }
             else if (trk_input_key(ki, 1)) { g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); trk_fmt(g_trk_ui.status_msg, 31, "STEP %03u SET", g_trk.sel_step + 1u); }
             else { trk_fmt(g_trk_ui.status_msg, 31, "STEP %03u CLEARED", g_trk.sel_step + 1u); }
         }

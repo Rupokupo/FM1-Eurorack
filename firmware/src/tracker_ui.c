@@ -338,7 +338,7 @@ static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
         {
             "2/6: LIVE PERFORMANCE",
             "Keys 1-16: Enter note + hear",
-            "FX + Key 1-16: Mute/Unmute",
+            "FX+Key: Mute | REC+Key: Solo",
             "PLAY: Start / Stop tracker",
             "FX + PLAY (hold): Live Fill",
             "2x REC (<450ms): MIDI Panic",
