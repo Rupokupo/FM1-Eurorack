@@ -317,15 +317,15 @@ int main(void) {
                     else if (ks == XK_z && g_has_undo) pat->tracks[g_trk.sel_track] = g_undo_pat.tracks[g_trk.sel_track];
                     else if (ks == XK_n) { trk_init(); strcpy(g_status, "New Song"); }
                     else if (ks == XK_c) { if (ev.xkey.state & ShiftMask) { trk_copy_pattern(); strcpy(g_status, "Copied Pattern"); } else { trk_copy_track(); strcpy(g_status, "Copied Track"); } }
-                    else if (ks == XK_v) { save_undo(); if (ev.xkey.state & ShiftMask) { trk_paste_pattern(); strcpy(g_status, "Pasted Pattern"); } else { trk_paste_track(); strcpy(g_status, "Pasted Track"); } }
-                    else if (ks == XK_Delete) { save_undo(); memset(tr->steps, 0, sizeof(tr->steps)); strcpy(g_status, "Cleared Track"); }
+                    else if (ks == XK_v) { trk_save_undo(); if (ev.xkey.state & ShiftMask) { trk_paste_pattern(); strcpy(g_status, "Pasted Pattern"); } else { trk_paste_track(); strcpy(g_status, "Pasted Track"); } }
+                    else if (ks == XK_Delete) { trk_tool_clear((ev.xkey.state & ShiftMask) ? 1 : 0); strcpy(g_status, (ev.xkey.state & ShiftMask) ? "Cleared Pattern" : "Cleared Track"); }
                     else if (ks >= XK_1 && ks <= XK_8) {
                         int sc = (int)(ks - XK_1);
                         if (ev.xkey.state & ShiftMask) { s->mute_scenes[sc] = 0; for(int t=0;t<16;t++) if(pat->tracks[t].mute) s->mute_scenes[sc] |= (uint16_t)(1u<<t); snprintf(g_status,sizeof(g_status),"Saved Scene %d",sc+1); }
                         else { for(int t=0;t<16;t++) pat->tracks[t].mute = (s->mute_scenes[sc] >> t) & 1u; snprintf(g_status,sizeof(g_status),"Loaded Scene %d",sc+1); }
                     }
                 } else if (alt) {
-                    save_undo();
+                    trk_save_undo();
                     if (ks == XK_F1) alsa_connect(g_dest_idx + 1);
                     else if (ks == XK_F3) { g_bank = (g_bank == 1 ? 16 : g_bank - 1); snprintf(g_status, sizeof(g_status), "Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)", g_bank); }
                     else if (ks == XK_F4) { g_bank = (g_bank == 16 ? 1 : g_bank + 1); snprintf(g_status, sizeof(g_status), "Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)", g_bank); }
@@ -384,12 +384,12 @@ int main(void) {
                     else if (ks == XK_F9) st->cc_mod = (uint8_t)((st->cc_mod + 1u) % 4u);
                     else if (ks == XK_F11) tr->length = tr->length > 1u ? tr->length - 1u : 128u;
                     else if (ks == XK_F12) tr->length = tr->length < 128u ? tr->length + 1u : 1u;
-                    else if (ks == XK_Delete || ks == XK_BackSpace) { save_undo(); memset(st, 0, sizeof(*st)); st->prob_2pct = 50; }
-                    else if (ks == XK_T) { save_undo(); st->active = 1; st->tie = 1; g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); }
+                    else if (ks == XK_Delete || ks == XK_BackSpace) { trk_save_undo(); memset(st, 0, sizeof(*st)); st->prob_2pct = 50; }
+                    else if (ks == XK_T) { trk_save_undo(); st->active = 1; st->tie = 1; g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); }
                     else {
                         int semi = key_to_semi(ks);
                         if (semi >= 0) {
-                            save_undo(); int nn = (g_trk.octave + 4) * 12 + semi;
+                            trk_save_undo(); int nn = (g_trk.octave + 4) * 12 + semi;
                             if (nn < 0) nn = 0; if (nn > 127) nn = 127;
                             st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50;
                             if (g_preview) trk_hw_midi_send((uint8_t)(0x90u | tr->midi_ch), (uint8_t)nn, 100);
