@@ -76,12 +76,12 @@ static void note_name(uint8_t n, char *o) {
 static void file_action(int mode) {
     char cmd[512], path[256] = {0};
     if (mode == 0) strcpy(cmd, "zenity --file-selection --title='Open EuroTRK (.trk)' --file-filter='*.trk' 2>/dev/null");
-    else if (mode == 1) strcpy(cmd, "zenity --file-selection --save --confirm-overwrite --filename='SONG01.TRK' --title='Save EuroTRK (.trk)' 2>/dev/null");
+    else if (mode == 1) strcpy(cmd, "zenity --file-selection --save --confirm-overwrite --filename='AAA001.TRK' --title='Save EuroTRK (.trk)' 2>/dev/null");
     else strcpy(cmd, "zenity --file-selection --title='Import MIDI (.mid)' --file-filter='*.mid *.midi' 2>/dev/null");
     FILE *p = popen(cmd, "r");
     if (p && fgets(path, sizeof(path), p)) { size_t l = strlen(path); while (l > 0 && (path[l-1] == '\n' || path[l-1] == '\r')) path[--l] = 0; }
     if (p) pclose(p);
-    if (!path[0]) strcpy(path, mode == 2 ? "import.mid" : "SONG01.TRK");
+    if (!path[0]) strcpy(path, mode == 2 ? "import.mid" : "AAA001.TRK");
     if (mode == 0) {
         FILE *f = fopen(path, "rb");
         if (f) { static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n = fread(b,1,sizeof(b),f); fclose(f);

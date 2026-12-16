@@ -104,5 +104,5 @@ MIDI-filer (.MID), arrangera mönster och spara .TRK-låtar direkt för hårdvar
 [ 08 // LINUX-SPECIFIKT (X11 + ALSA MIDI) ]
 - Starta: chmod +x EuroTRK-Linux-v2.4.5 && ./EuroTRK-Linux-v2.4.5
 - ALSA MIDI: Dyker upp som 'EuroTRK' Out/In (byt port med Alt+F1 eller aconnect).
-- Fildialoger: Använder 'zenity' om installerat (annars SONG01.TRK / import.mid).
+- Fildialoger: Använder 'zenity' om installerat (annars AAA001.TRK / import.mid).
 - Textstorlek: Fast skarp DejaVu Sans Mono 13pt bold (Ctrl+PgUp/PgDn textzoom gäller endast Windows; Alt+Z spårzoom fungerar på båda).
