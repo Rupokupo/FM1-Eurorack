@@ -416,8 +416,8 @@ static void render_tracker(HDC hdc, RECT *rc) {
     int hdr_h = ui_fsz + 14, chn_h = ui_fsz + 8, bot_h = ui_fsz + 10, box_h = ui_fsz + 10;
     RECT hdr = {0, 0, w, hdr_h}; HBRUSH hb = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(30,35,46))); FillRect(mem, &hdr, hb); DeleteObject(hb);
     char top[256];
-    snprintf(top, sizeof(top), " EuroTRK PC v2.4.5 | SONG: %-8s | PAT: P%u | BPM: %u | SWING: %u%% | OCT: %d | %s",
-        s->name, g_trk.sel_pattern+1, s->bpm, s->swing, g_trk.octave+3, g_trk.playing ? "[ PLAYING ]" : "[ STOPPED ]");
+    snprintf(top, sizeof(top), " EuroTRK PC v2.4.5 | SLOT: %c | SONG: %-8s | PAT: P%u%s | BPM: %u | SWING: %u%% | OCT: %d | %s",
+        g_trk.active_slot ? 'B' : 'A', s->name, g_trk.sel_pattern+1, (g_trk.queued_pattern != 0xFFu) ? "*" : "", s->bpm, s->swing, g_trk.octave+3, g_trk.playing ? "[ PLAYING ]" : "[ STOPPED ]");
     SetTextColor(mem, g_trk.playing ? RGB(80,250,140) : RGB(220,225,235));
     TextOutA(mem, 8, 7, top, (int)strlen(top));
 
@@ -678,7 +678,11 @@ static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
             case VK_F7: adj_param(4, 1); break; case VK_F8: adj_param(5, 1); break;
             case VK_F9: adj_param(6, 1); break;
             case VK_F10: g_show_help = !g_show_help; break; case VK_F11: adj_param(7, -1); break; case VK_F12: adj_param(7, 1); break;
-            case VK_TAB: g_trk.sel_pattern = (uint8_t)((g_trk.sel_pattern + 1) % TRK_PATTERNS_MAX); break;
+            case VK_TAB:
+                if (GetKeyState(VK_CONTROL) & 0x8000) trk_switch_slot(g_trk.active_slot ^ 1u);
+                else if (GetKeyState(VK_SHIFT) & 0x8000) trk_queue_pattern((uint8_t)((g_trk.sel_pattern + 1) % TRK_PATTERNS_MAX));
+                else g_trk.sel_pattern = (uint8_t)((g_trk.sel_pattern + 1) % TRK_PATTERNS_MAX);
+                break;
             default: { int sm = key_semi(wp); if (sm >= 0) { enter_note_step((uint8_t)(48 + g_trk.octave * 12 + sm), 100u); } break; }
         }
         InvalidateRect(hw, NULL, FALSE); return 0;
