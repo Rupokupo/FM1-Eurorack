@@ -73,3 +73,9 @@
      * Bygga VCV Rack 2-modul ovanpå firmware/src/tracker.c med 16-kanals polyfoniska
        V/Oct, Gate och CVMOD-utgångar samt .TRK-filimport/export.
 ================================================================================
+
+[ 6. SMÅFIXAR FÖR v2.4.7-DEV ]
+- Uppdatera standardfilnamnet vid Spara i både Windows (pc/eurotrk_pc.c) och Linux
+  (linux/eurotrk_linux.c) + manualer från SONG01.TRK till FM-1-standardens AAA001.TRK
+  (3 bokstäver + 3 siffror + .TRK).
+================================================================================
