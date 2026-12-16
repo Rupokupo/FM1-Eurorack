@@ -10,6 +10,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <sys/stat.h>
+static int g_bank = 1;
 #include "../firmware/src/tracker.h"
 
 static snd_seq_t *g_seq = NULL;
