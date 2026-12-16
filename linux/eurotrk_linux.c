@@ -391,13 +391,13 @@ int main(void) {
                     else if (ks == XK_F11) tr->length = tr->length > 1u ? tr->length - 1u : 128u;
                     else if (ks == XK_F12) tr->length = tr->length < 128u ? tr->length + 1u : 1u;
                     else if (ks == XK_Delete || ks == XK_BackSpace) { trk_save_undo(); memset(st, 0, sizeof(*st)); st->prob_2pct = 50; }
-                    else if (ks == XK_T) { trk_save_undo(); st->active = 1; st->tie = 1; g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); }
+                    else if (ks == XK_T) { trk_enter_tie(); g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); }
                     else {
                         int semi = key_to_semi(ks);
                         if (semi >= 0) {
                             trk_save_undo(); int nn = (g_trk.octave + 4) * 12 + semi;
                             if (nn < 0) nn = 0; if (nn > 127) nn = 127;
-                            st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50;
+                            st->active = 1; st->tie = 0; st->note = trk_snap_to_scale((uint8_t)nn, tr->root, tr->scale); st->prob_2pct = 50;
                             if (g_preview) trk_hw_midi_send((uint8_t)(0x90u | tr->midi_ch), (uint8_t)nn, 100);
                             g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
                         }
