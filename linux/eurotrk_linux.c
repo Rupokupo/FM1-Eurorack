@@ -1,0 +1,406 @@
+#include <X11/Xft/Xft.h>
+#include <alloca.h>
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include <X11/keysym.h>
+#include <alsa/asoundlib.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+#include "../firmware/src/tracker.h"
+
+static snd_seq_t *g_seq = NULL;
+static int g_out_port = -1, g_in_port = -1, g_dest_c = -1, g_dest_p = -1, g_dest_idx = 0;
+static char g_midi_name[48] = "ALSA Virtual Port";
+static char g_status[112] = "EuroTRK Linux v2.4.5 | Space:Play | Alt+Y:CVMOD | F10:Help";
+static int g_preview = 0, g_help = 0, g_hscroll = 0, g_zoom = 0, g_theme = 1, g_quit = 0;
+
+static void alsa_connect(int target) {
+    if (!g_seq) return;
+    if (g_dest_c >= 0) { snd_seq_disconnect_to(g_seq, g_out_port, g_dest_c, g_dest_p); g_dest_c = -1; }
+    snd_seq_client_info_t *ci; snd_seq_port_info_t *pi;
+    snd_seq_client_info_alloca(&ci); snd_seq_port_info_alloca(&pi);
+    snd_seq_client_info_set_client(ci, -1);
+    int idx = 0, cnt = 0;
+    while (snd_seq_query_next_client(g_seq, ci) >= 0) {
+        int c = snd_seq_client_info_get_client(ci);
+        if (c == snd_seq_client_id(g_seq) || c == 0) continue;
+        snd_seq_port_info_set_client(pi, c); snd_seq_port_info_set_port(pi, -1);
+        while (snd_seq_query_next_port(g_seq, pi) >= 0) {
+            unsigned int cap = snd_seq_port_info_get_capability(pi);
+            if ((cap & SND_SEQ_PORT_CAP_WRITE) && (cap & SND_SEQ_PORT_CAP_SUBS_WRITE)) {
+                if (idx == target) {
+                    g_dest_c = c; g_dest_p = snd_seq_port_info_get_port(pi);
+                    snd_seq_connect_to(g_seq, g_out_port, g_dest_c, g_dest_p);
+                    snprintf(g_midi_name, sizeof(g_midi_name), "%s", snd_seq_port_info_get_name(pi));
+                    g_dest_idx = idx; return;
+                }
+                idx++; cnt++;
+            }
+        }
+    }
+    if (cnt > 0 && target > 0) { alsa_connect(0); return; }
+    snprintf(g_midi_name, sizeof(g_midi_name), "ALSA Out (Unconnected)"); g_dest_idx = 0;
+}
+
+static void init_alsa(void) {
+    /* quiet ALSA in WSL */
+    if (snd_seq_open(&g_seq, "default", SND_SEQ_OPEN_DUPLEX, SND_SEQ_NONBLOCK) < 0) { g_seq = NULL; return; }
+    snd_seq_set_client_name(g_seq, "EuroTRK");
+    g_out_port = snd_seq_create_simple_port(g_seq, "Out", SND_SEQ_PORT_CAP_READ|SND_SEQ_PORT_CAP_SUBS_READ, SND_SEQ_PORT_TYPE_MIDI_GENERIC);
+    g_in_port = snd_seq_create_simple_port(g_seq, "In", SND_SEQ_PORT_CAP_WRITE|SND_SEQ_PORT_CAP_SUBS_WRITE, SND_SEQ_PORT_TYPE_MIDI_GENERIC);
+    alsa_connect(0);
+}
+
+static trk_pattern_t g_undo_pat;
+static int g_has_undo = 0;
+
+static void save_undo(void) {
+    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    g_undo_pat = s->patterns[g_trk.sel_pattern % 2]; g_has_undo = 1;
+}
+
+static unsigned long rgb(uint8_t r, uint8_t g, uint8_t b) { return ((unsigned long)r << 16) | ((unsigned long)g << 8) | b; }
+static unsigned long thm(unsigned long bnk, unsigned long gry, unsigned long drk) { return g_theme == 0 ? bnk : (g_theme == 1 ? gry : drk); }
+
+static void note_name(uint8_t n, char *o) {
+    static const char *N[12] = {"C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"};
+    int oct = (int)(n / 12u) - 1;
+    snprintf(o, 6, "%s%d", N[n % 12u], oct < 0 ? 0 : oct);
+}
+
+static void file_action(int mode) {
+    char cmd[512], path[256] = {0};
+    if (mode == 0) strcpy(cmd, "zenity --file-selection --title='Open EuroTRK (.trk)' --file-filter='*.trk' 2>/dev/null");
+    else if (mode == 1) strcpy(cmd, "zenity --file-selection --save --confirm-overwrite --filename='SONG01.TRK' --title='Save EuroTRK (.trk)' 2>/dev/null");
+    else strcpy(cmd, "zenity --file-selection --title='Import MIDI (.mid)' --file-filter='*.mid *.midi' 2>/dev/null");
+    FILE *p = popen(cmd, "r");
+    if (p && fgets(path, sizeof(path), p)) { size_t l = strlen(path); while (l > 0 && (path[l-1] == '\n' || path[l-1] == '\r')) path[--l] = 0; }
+    if (p) pclose(p);
+    if (!path[0]) strcpy(path, mode == 2 ? "import.mid" : "SONG01.TRK");
+    if (mode == 0) {
+        FILE *f = fopen(path, "rb");
+        if (f) { static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n = fread(b,1,sizeof(b),f); fclose(f);
+            snprintf(g_status, sizeof(g_status), trk_deserialize_song(b,(uint32_t)n) ? "Loaded: %s" : "Invalid TRK2: %s", path);
+        } else snprintf(g_status, sizeof(g_status), "Not found: %s", path);
+    } else if (mode == 1) {
+        static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t len = trk_serialize_song(b, sizeof(b));
+        FILE *f = fopen(path, "wb");
+        if (f && len > 0) { fwrite(b,1,len,f); fclose(f); snprintf(g_status, sizeof(g_status), "Saved: %s", path); }
+    } else {
+        FILE *f = fopen(path, "rb");
+        if (f) {
+            fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET);
+            if (sz > 0 && sz < 1024*1024) {
+                uint8_t *mb = (uint8_t *)malloc((size_t)sz);
+                if (mb && fread(mb,1,(size_t)sz,f) == (size_t)sz && trk_deserialize_song(mb,(uint32_t)sz))
+                    snprintf(g_status, sizeof(g_status), "Imported MIDI: %s", path);
+                free(mb);
+            }
+            fclose(f);
+        } else snprintf(g_status, sizeof(g_status), "Place import.mid in folder or install zenity");
+    }
+}
+
+#include "help_lines.h"
+
+void trk_hw_midi_send(uint8_t status, uint8_t d1, uint8_t d2) {
+    if (!g_seq || g_out_port < 0) return;
+    snd_seq_event_t ev; snd_seq_ev_clear(&ev);
+    snd_seq_ev_set_source(&ev, g_out_port); snd_seq_ev_set_subs(&ev); snd_seq_ev_set_direct(&ev);
+    uint8_t st = status & 0xF0u, ch = status & 0x0Fu;
+    if (st == 0x90u) snd_seq_ev_set_noteon(&ev, ch, d1 & 0x7Fu, d2 & 0x7Fu);
+    else if (st == 0x80u) snd_seq_ev_set_noteoff(&ev, ch, d1 & 0x7Fu, d2 & 0x7Fu);
+    else if (st == 0xB0u) snd_seq_ev_set_controller(&ev, ch, d1 & 0x7Fu, d2 & 0x7Fu);
+    else if (st == 0xC0u) snd_seq_ev_set_pgmchange(&ev, ch, d1 & 0x7Fu);
+    else if (st == 0xE0u) snd_seq_ev_set_pitchbend(&ev, ch, ((int)(d1 & 0x7Fu) | ((int)(d2 & 0x7Fu) << 7)) - 8192);
+    else return;
+    snd_seq_event_output_direct(g_seq, &ev);
+}
+
+void trk_hw_midi_realtime(uint8_t msg) {
+    if (!g_seq || g_out_port < 0) return;
+    snd_seq_event_t ev; snd_seq_ev_clear(&ev);
+    snd_seq_ev_set_source(&ev, g_out_port); snd_seq_ev_set_subs(&ev); snd_seq_ev_set_direct(&ev);
+    if (msg == 0xF8u) ev.type = SND_SEQ_EVENT_CLOCK;
+    else if (msg == 0xFAu) ev.type = SND_SEQ_EVENT_START;
+    else if (msg == 0xFCu) ev.type = SND_SEQ_EVENT_STOP;
+    else return;
+    snd_seq_event_output_direct(g_seq, &ev);
+}
+
+static void poll_alsa_in(int *dirty) {
+    if (!g_seq) return;
+    snd_seq_event_t *ev = NULL;
+    while (snd_seq_event_input(g_seq, &ev) >= 0 && ev) {
+        if (ev->type == SND_SEQ_EVENT_CLOCK) trk_midi_rx_realtime(0xF8u, 0);
+        else if (ev->type == SND_SEQ_EVENT_START) trk_midi_rx_realtime(0xFAu, 0);
+        else if (ev->type == SND_SEQ_EVENT_STOP) trk_midi_rx_realtime(0xFCu, 0);
+        else if (ev->type == SND_SEQ_EVENT_NOTEON && ev->data.note.velocity > 0) {
+            trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+            trk_track_t *tr = &s->patterns[g_trk.sel_pattern % 2].tracks[g_trk.sel_track];
+            trk_step_t *st = &tr->steps[g_trk.sel_step];
+            st->active = 1; st->tie = 0; st->note = ev->data.note.note & 0x7Fu; st->prob_2pct = 50;
+            g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
+            *dirty = 1;
+        }
+    }
+}
+
+static XftDraw *g_xft = NULL; static XftFont *g_fnt = NULL; static XftColor g_xc;
+static unsigned long g_cur_col = 0xFFFFFF;
+static void xft_txt(Display *dpy, int x, int y, const char *str, int len) {
+    (void)len;
+    XRenderColor rc = {((g_cur_col>>16)&0xFF)*257, ((g_cur_col>>8)&0xFF)*257, (g_cur_col&0xFF)*257, 65535};
+    XftColorAllocValue(dpy, DefaultVisual(dpy,0), DefaultColormap(dpy,0), &rc, &g_xc);
+    XftDrawStringUtf8(g_xft, &g_xc, g_fnt, x, y, (const FcChar8*)str, (int)strlen(str));
+    XftColorFree(dpy, DefaultVisual(dpy,0), DefaultColormap(dpy,0), &g_xc);
+}
+static void render_ui(Display *dpy, Window win, Pixmap pix, GC gc, int w, int h) {
+    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % 2];
+    trk_track_t *tr = &pat->tracks[g_trk.sel_track];
+    unsigned long bg_main = thm(rgb(46,54,42), rgb(64,64,64), rgb(26,30,38));
+    unsigned long bg_beat = thm(rgb(56,65,51), rgb(74,74,74), rgb(34,40,50));
+    unsigned long bg_cur  = thm(rgb(185,170,120), rgb(215,215,215), rgb(0,185,220));
+    unsigned long fg_txt  = rgb(255,255,255), fg_dim = rgb(170,170,170);
+
+    XSetForeground(dpy, gc, bg_main);
+    XFillRectangle(dpy, win, gc, 0, 0, (unsigned)w, (unsigned)h);
+
+    char top[256];
+    snprintf(top, sizeof(top), "EUROTRK LINUX v2.4.5 | SONG:%.8s | PAT:P%u | BPM:%u | OCT:%d | [%s] | %s",
+             s->name, (g_trk.sel_pattern % 2) + 1, s->bpm, g_trk.octave, g_trk.playing ? "PLAYING" : "STOPPED", g_midi_name);
+    g_cur_col = fg_txt; xft_txt(dpy, 10, 18, top, (int)strlen(top));
+
+    int vcnt = g_zoom == 1 ? 1 : (g_zoom == 2 ? 8 : (g_zoom == 3 ? 4 : 16));
+    int start_t = 0;
+    if (vcnt < 16) {
+        start_t = (int)g_trk.sel_track - vcnt / 2;
+        if (start_t < 0) start_t = 0;
+        if (start_t + vcnt > 16) start_t = 16 - vcnt;
+    }
+    int left_m = 46, cw = (w - left_m - 12) / vcnt, rh = 22, ty = 58;
+
+    for (int i = 0; i < vcnt; i++) {
+        int t = start_t + i, x = left_m + i * cw;
+        const char *tp = pat->tracks[t].mute ? "MUT" : (pat->tracks[t].type == 3 ? "CVM" : (pat->tracks[t].type == 2 ? "CLK" : (pat->tracks[t].type == 1 ? "TRG" : "")));
+        char th[24]; snprintf(th, sizeof(th), "T%02d C%02d %s", t + 1, pat->tracks[t].midi_ch + 1, tp);
+        if (t == g_trk.sel_track) {
+            XSetForeground(dpy, gc, bg_cur); XFillRectangle(dpy, win, gc, x, ty - 13, cw - 3, 17);
+            XSetForeground(dpy, gc, rgb(15,15,15)); g_cur_col = rgb(15,15,15);
+        } else {
+            g_cur_col = pat->tracks[t].mute ? rgb(255,110,110) : fg_txt; XSetForeground(dpy, gc, g_cur_col);
+        }
+        xft_txt(dpy, x + 3, ty, th, (int)strlen(th));
+    }
+
+    int vr = (h - 135) / rh; if (vr < 8) vr = 8;
+    int top_s = (int)g_trk.sel_step - vr / 2;
+    if (top_s < 0) top_s = 0;
+    if (top_s + vr > 128) top_s = 128 - vr;
+
+    for (int r = 0; r < vr; r++) {
+        int stp = top_s + r, y = ty + 20 + r * rh;
+        if (stp % 4 == 0) {
+            XSetForeground(dpy, gc, bg_beat);
+            XFillRectangle(dpy, win, gc, 6, y - 14, w - 12, rh - 1);
+        }
+        char rn[12]; snprintf(rn, sizeof(rn), "%03d%s", stp, (g_trk.playing && stp == (int)g_trk.cur_step[g_trk.sel_track]) ? ">" : " ");
+        g_cur_col = (g_trk.playing && stp == (int)g_trk.cur_step[g_trk.sel_track]) ? rgb(120,255,140) : fg_dim; XSetForeground(dpy, gc, g_cur_col);
+        xft_txt(dpy, 10, y, rn, (int)strlen(rn));
+
+        for (int i = 0; i < vcnt; i++) {
+            int t = start_t + i, x = left_m + i * cw;
+            trk_step_t *st = &pat->tracks[t].steps[stp];
+            int ic = (t == g_trk.sel_track && stp == g_trk.sel_step);
+            if (ic) { XSetForeground(dpy, gc, bg_cur); XFillRectangle(dpy, win, gc, x, y - 14, cw - 3, rh - 1); }
+            char cell[20] = "--- .";
+            if (st->tie) strcpy(cell, "=== .");
+            else if (st->active) { char nn[8]; note_name(st->note, nn); snprintf(cell, sizeof(cell), "%s %c", nn, st->accent == 2 ? '!' : (st->glide ? '~' : '.')); }
+            g_cur_col = ic ? rgb(15,15,15) : (st->active || st->tie ? fg_txt : fg_dim); XSetForeground(dpy, gc, g_cur_col);
+            xft_txt(dpy, x + 3, y, cell, (int)strlen(cell));
+        }
+    }
+
+    trk_step_t *cs = &tr->steps[g_trk.sel_step];
+    static const char *DIRS[4] = {"FWD","REV","PNG","RND"}, *CHDS[6] = {"OFF","MAJ","MIN","SUS","7TH","OCT"}, *TYPS[4] = {"NOTE","TRIG","CLK","CVMD"};
+    static const char *CONDS[12]={"ALL","1/2","2/2","1/4","4/4","1ST","!1ST","FIL","!FIL","PRE","!PRE","---"};
+    static const char *ACCS[3]={"NORM","SOFT","ACC!"}, *SCLS[7]={"CHR","MAJ","MIN","PNT","DOR","MIX","PHR"};
+    char b1[256], b2[256];
+    snprintf(b1, sizeof(b1), "PROB:%03u%% | RATCH:%ux | COND:%-4s | ACC:%-4s | GLIDE:%s | DLY:%u/6 | CC74:%u | LEN:%03u | CH:%02u | %s",
+             cs->prob_2pct*2, cs->ratchet?cs->ratchet:1, CONDS[cs->cond%12], ACCS[cs->accent%3], cs->glide?"ON ":"OFF",
+             cs->delay, cs->cc_mod, tr->length, tr->midi_ch+1, tr->mute?"MUTED":"ACTIVE");
+    snprintf(b2, sizeof(b2), "TYPE:%-4s | DIR:%-3s | CHD:%-3s | TUR:%03u%% | SCL:%-3s | SC1..8 [Ctrl+1..8] | %s",
+             TYPS[tr->type%4], DIRS[tr->play_dir%4], CHDS[tr->chord_mode%6], tr->turing_lock, SCLS[tr->scale%7], g_status);
+    g_cur_col = fg_txt; xft_txt(dpy, 10, h - 30, b1, (int)strlen(b1));
+    xft_txt(dpy, 10, h - 10, b2, (int)strlen(b2));
+
+    if (g_help) {
+        XSetForeground(dpy, gc, thm(rgb(48,43,35), rgb(52,52,52), rgb(22,26,34)));
+        XFillRectangle(dpy, win, gc, 30, 40, w - 60, h - 80);
+        XSetForeground(dpy, gc, fg_txt); g_cur_col = fg_txt;
+        XDrawRectangle(dpy, win, gc, 30, 40, w - 60, h - 80);
+        int max_v = (h - 120) / 26; if (max_v > HELP_CNT) max_v = HELP_CNT;
+        if (g_hscroll > HELP_CNT - max_v) g_hscroll = HELP_CNT - max_v; if (g_hscroll < 0) g_hscroll = 0;
+        g_cur_col = fg_txt; for (int i = 0; i < max_v; i++) xft_txt(dpy, 46, 70 + i * 26, HELP_LINES[g_hscroll + i], 0);
+    }
+    if (g_quit) {
+        XSetForeground(dpy, gc, thm(rgb(48,43,35), rgb(52,52,52), rgb(22,26,34)));
+        XFillRectangle(dpy, win, gc, w/2 - 340, h/2 - 80, 680, 160);
+        XSetForeground(dpy, gc, fg_txt); g_cur_col = fg_txt;
+        XDrawRectangle(dpy, win, gc, w/2 - 340, h/2 - 80, 680, 160);
+        const char *qm = "Quit EuroTRK Linux? Press Y to Quit, N/Esc to Cancel";
+        XGlyphInfo ext; XftTextExtentsUtf8(dpy, g_fnt, (const FcChar8*)qm, (int)strlen(qm), &ext);
+        xft_txt(dpy, w/2 - ext.xOff / 2, h/2 + 6, qm, (int)strlen(qm));
+    }
+    
+}
+
+static int key_to_semi(KeySym ks) {
+    switch (ks) {
+        case XK_z: case XK_y: return 0; case XK_s: return 1; case XK_x: return 2; case XK_d: return 3;
+        case XK_c: return 4; case XK_v: return 5; case XK_g: return 6; case XK_b: return 7;
+        case XK_h: return 8; case XK_n: return 9; case XK_j: return 10; case XK_m: return 11;
+        case XK_q: return 12; case XK_2: return 13; case XK_w: return 14; case XK_3: return 15;
+        case XK_e: return 16; case XK_r: return 17; case XK_5: return 18; case XK_t: return 19;
+        default: return -1;
+    }
+}
+
+int main(void) {
+    trk_init(); init_alsa();
+    Display *dpy = XOpenDisplay(NULL);
+    if (!dpy) { fprintf(stderr, "Cannot open X11 display\n"); return 1; }
+    int scr = DefaultScreen(dpy), w = 1360, h = 760, dirty = 1, run = 1;
+    Window win = XCreateSimpleWindow(dpy, RootWindow(dpy, scr), 40, 40, (unsigned)w, (unsigned)h, 1, rgb(200,200,200), rgb(64,64,64));
+    XStoreName(dpy, win, "EuroTRK Linux v2.4.5 — 16-Track Eurorack & MIDI Tracker");
+    XSelectInput(dpy, win, ExposureMask | KeyPressMask | ButtonPressMask | StructureNotifyMask | VisibilityChangeMask);
+    Atom wm_del = XInternAtom(dpy, "WM_DELETE_WINDOW", False); XSetWMProtocols(dpy, win, &wm_del, 1);
+    XMapWindow(dpy, win);
+    Pixmap pix = XCreatePixmap(dpy, win, (unsigned)w, (unsigned)h, (unsigned)DefaultDepth(dpy, scr)); dirty = 1;
+    GC gc = XCreateGC(dpy, win, 0, NULL);
+    g_xft = XftDrawCreate(dpy, win, DefaultVisual(dpy, scr), DefaultColormap(dpy, scr));
+    g_fnt = XftFontOpenName(dpy, scr, "DejaVu Sans Mono-13:bold");
+    XFontStruct *xf = XLoadQueryFont(dpy, "9x15bold");
+    if (!xf) xf = XLoadQueryFont(dpy, "8x13bold");
+    if (!xf) xf = XLoadQueryFont(dpy, "fixed");
+    if (xf) XSetFont(dpy, gc, xf->fid);
+    render_ui(dpy, win, win, gc, w, h); XFlush(dpy);
+    struct timespec tp; clock_gettime(CLOCK_MONOTONIC, &tp);
+    while (run) {
+        poll_alsa_in(&dirty);
+        while (XPending(dpy)) {
+            XEvent ev; XNextEvent(dpy, &ev);
+            if (ev.type == ClientMessage && (Atom)ev.xclient.data.l[0] == wm_del) g_quit = 1;
+            else if (ev.type == ConfigureNotify && (ev.xconfigure.width != w || ev.xconfigure.height != h)) {
+                w = ev.xconfigure.width; h = ev.xconfigure.height; XFreePixmap(dpy, pix);
+                pix = XCreatePixmap(dpy, win, (unsigned)w, (unsigned)h, (unsigned)DefaultDepth(dpy, scr)); dirty = 1;
+            } else if (ev.type == KeyPress) {
+                KeySym ks = XLookupKeysym(&ev.xkey, 0);
+                int alt = (ev.xkey.state & Mod1Mask) != 0, ctrl = (ev.xkey.state & ControlMask) != 0;
+                trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+                trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % 2];
+                trk_track_t *tr = &pat->tracks[g_trk.sel_track];
+                trk_step_t *st = &tr->steps[g_trk.sel_step];
+                if (g_quit) { if (ks == XK_y || ks == XK_Y) run = 0; else if (ks == XK_n || ks == XK_N || ks == XK_Escape) g_quit = 0; }
+                else if (g_help) { if (ks == XK_Escape || ks == XK_F10) { g_help = 0; g_hscroll = 0; } else if (ks == XK_Down) g_hscroll++; else if (ks == XK_Up && g_hscroll > 0) g_hscroll--; }
+                else if (ctrl) {
+                    if (ks == XK_q) g_quit = 1;
+                    else if (ks == XK_o) file_action(0);
+                    else if (ks == XK_s) file_action(1);
+                    else if (ks == XK_i) file_action(2);
+                    else if (ks == XK_z && g_has_undo) pat->tracks[g_trk.sel_track] = g_undo_pat.tracks[g_trk.sel_track];
+                    else if (ks == XK_n) { trk_init(); strcpy(g_status, "New Song"); }
+                    else if (ks == XK_c) { trk_copy_track(); strcpy(g_status, "Copied Track"); }
+                    else if (ks == XK_v) { save_undo(); trk_paste_track(); strcpy(g_status, "Pasted Track"); }
+                    else if (ks == XK_Delete) { save_undo(); memset(tr->steps, 0, sizeof(tr->steps)); strcpy(g_status, "Cleared Track"); }
+                    else if (ks >= XK_1 && ks <= XK_8) {
+                        int sc = (int)(ks - XK_1);
+                        if (ev.xkey.state & ShiftMask) { s->mute_scenes[sc] = 0; for(int t=0;t<16;t++) if(pat->tracks[t].mute) s->mute_scenes[sc] |= (uint16_t)(1u<<t); snprintf(g_status,sizeof(g_status),"Saved Scene %d",sc+1); }
+                        else { for(int t=0;t<16;t++) pat->tracks[t].mute = (s->mute_scenes[sc] >> t) & 1u; snprintf(g_status,sizeof(g_status),"Loaded Scene %d",sc+1); }
+                    }
+                } else if (alt) {
+                    save_undo();
+                    if (ks == XK_F1) alsa_connect(g_dest_idx + 1);
+                    else if (ks == XK_b) g_theme = (g_theme + 1) % 3;
+                    else if (ks == XK_z) g_zoom = (g_zoom + 1) % 4;
+                    else if (ks == XK_p) { g_preview ^= 1; snprintf(g_status, sizeof(g_status), "Note Preview: %s", g_preview ? "ON" : "OFF"); }
+                    else if (ks == XK_y) tr->type = (uint8_t)((tr->type + 1u) % 4u);
+                    else if (ks == XK_m) tr->mute ^= 1u;
+                    else if (ks == XK_s) {
+                        uint8_t any = 0; for (int t = 0; t < 16; t++) if (t != g_trk.sel_track && !pat->tracks[t].mute) any = 1;
+                        for (int t = 0; t < 16; t++) pat->tracks[t].mute = any ? (t != g_trk.sel_track ? 1u : 0u) : 0u;
+                    }
+                    else if (ks == XK_d) tr->play_dir = (uint8_t)((tr->play_dir + 1u) % 4u);
+                    else if (ks == XK_c) tr->chord_mode = (uint8_t)((tr->chord_mode + 1u) % 6u);
+                    else if (ks == XK_t) tr->turing_lock = (uint8_t)(tr->turing_lock == 100u ? 75u : (tr->turing_lock == 75u ? 50u : (tr->turing_lock == 50u ? 0u : 100u)));
+                    else if (ks == XK_k) tr->scale = (uint8_t)((tr->scale + 1u) % TRK_SCALE_COUNT);
+                    else if (ks == XK_n) tr->mod_mode = (uint8_t)((tr->mod_mode + 1u) % 4u);
+                    else if (ks == XK_v) tr->env_ad = (uint8_t)((tr->env_ad + 1u) % 4u);
+                    else if (ks == XK_w) { s->chain_len = (uint8_t)(s->chain_len == 0 ? 2 : (s->chain_len == 2 ? 4 : 0)); s->chain[0].pattern_idx=0; s->chain[0].repeats=1; s->chain[1].pattern_idx=1; s->chain[1].repeats=1; }
+                    else if (ks == XK_1) trk_set_active_tracks(s->active_tracks > 1u ? s->active_tracks - 1u : 1u);
+                    else if (ks == XK_2) trk_set_active_tracks(s->active_tracks < 16u ? s->active_tracks + 1u : 16u);
+                    else if (ks == XK_comma) { if (s->swing > 50u) s->swing -= 2u; }
+                    else if (ks == XK_period) { if (s->swing < 74u) s->swing += 2u; }
+                    else if (ks == XK_h) tr->midi_ch = (uint8_t)((tr->midi_ch + 15u) % 16u);
+                    else if (ks == XK_g) tr->midi_ch = (uint8_t)((tr->midi_ch + 1u) % 16u);
+                    else if (ks == XK_e) trk_tool_euclidean(5, tr->length ? tr->length : 16, 60);
+                    else if (ks == XK_l) trk_tool_auto_lfo(2);
+                    else if (ks == XK_o) trk_tool_octavize(0);
+                    else if (ks == XK_r) trk_tool_reverse();
+                    else if (ks == XK_i) trk_tool_invert();
+                    else if (ks == XK_Up) trk_tool_transpose(1);
+                    else if (ks == XK_Down) trk_tool_transpose(-1);
+                    else if (ks == XK_Left) trk_tool_rotate(-1);
+                    else if (ks == XK_Right) trk_tool_rotate(1);
+                } else {
+                    if (ks == XK_F10) g_help = 1;
+                    else if (ks == XK_space) { g_trk.playing ? trk_stop(0) : trk_play(); }
+                    else if (ks == XK_Escape) trk_midi_panic();
+                    else if (ks == XK_Tab) g_trk.sel_pattern = (uint8_t)((g_trk.sel_pattern + 1u) % 2u);
+                    else if (ks == XK_Up) g_trk.sel_step = (uint8_t)((g_trk.sel_step + (tr->length ? tr->length : 16) - 1) % (tr->length ? tr->length : 16));
+                    else if (ks == XK_Down) g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1) % (tr->length ? tr->length : 16));
+                    else if (ks == XK_Left) g_trk.sel_track = (uint8_t)((g_trk.sel_track + 15u) % 16u);
+                    else if (ks == XK_Right) g_trk.sel_track = (uint8_t)((g_trk.sel_track + 1u) % 16u);
+                    else if (ks == XK_Page_Up || ks == XK_F2) { if (g_trk.octave < 4) g_trk.octave++; }
+                    else if (ks == XK_Page_Down || ks == XK_F1) { if (g_trk.octave > -2) g_trk.octave--; }
+                    else if (ks == XK_plus || ks == XK_equal) { if (s->bpm < 240) s->bpm++; }
+                    else if (ks == XK_minus) { if (s->bpm > 40) s->bpm--; }
+                    else if (ks == XK_F3) st->prob_2pct = (uint8_t)((st->prob_2pct + 5u) % 55u);
+                    else if (ks == XK_F4) st->ratchet = (uint8_t)((st->ratchet % 4u) + 1u);
+                    else if (ks == XK_F5) st->cond = (uint8_t)((st->cond + 1u) % TRK_COND_COUNT);
+                    else if (ks == XK_F6) st->accent = (uint8_t)((st->accent + 1u) % 3u);
+                    else if (ks == XK_F7) st->glide ^= 1u;
+                    else if (ks == XK_F8) st->delay = (uint8_t)((st->delay + 1u) % 6u);
+                    else if (ks == XK_F9) st->cc_mod = (uint8_t)((st->cc_mod + 1u) % 4u);
+                    else if (ks == XK_F11) tr->length = tr->length > 1u ? tr->length - 1u : 128u;
+                    else if (ks == XK_F12) tr->length = tr->length < 128u ? tr->length + 1u : 1u;
+                    else if (ks == XK_Delete || ks == XK_BackSpace) { save_undo(); memset(st, 0, sizeof(*st)); st->prob_2pct = 50; }
+                    else if (ks == XK_T) { save_undo(); st->active = 1; st->tie = 1; g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); }
+                    else {
+                        int semi = key_to_semi(ks);
+                        if (semi >= 0) {
+                            save_undo(); int nn = (g_trk.octave + 4) * 12 + semi;
+                            if (nn < 0) nn = 0; if (nn > 127) nn = 127;
+                            st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50;
+                            if (g_preview) trk_hw_midi_send((uint8_t)(0x90u | tr->midi_ch), (uint8_t)nn, 100);
+                            g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
+                        }
+                    }
+                }
+                dirty = 1;
+            }
+        }
+        struct timespec tn; clock_gettime(CLOCK_MONOTONIC, &tn);
+        long du = (tn.tv_sec - tp.tv_sec) * 1000000L + (tn.tv_nsec - tp.tv_nsec) / 1000L;
+        if (du >= 1000L) { tp = tn; if (g_trk.playing) { trk_tick((uint32_t)((du * 44100L) / 1000000L), 44100u); dirty = 1; } }
+        if (dirty) { render_ui(dpy, win, win, gc, w, h); XFlush(dpy); dirty = 0; }
+        { struct timespec sl={0,1000000L}; nanosleep(&sl,NULL); }
+    }
+    if (g_seq) snd_seq_close(g_seq);
+    XFreePixmap(dpy, pix); XDestroyWindow(dpy, win); XCloseDisplay(dpy);
+    return 0;
+}
