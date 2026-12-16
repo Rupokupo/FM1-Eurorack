@@ -39,7 +39,7 @@ int main(void) {
     trk_queue_pattern(1);
     assert(g_trk.queued_pattern == 1);
     trk_play();
-    trk_tick(94000u, 44100u); /* 2 sekunder @ 120 BPM = 16 steg */
+    trk_tick(88200u, 44100u); /* 2 sekunder @ 120 BPM = 16 steg */
     assert(g_trk.sel_pattern == 1 && g_trk.queued_pattern == 0xFFu);
     trk_stop(0);
 

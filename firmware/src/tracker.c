@@ -460,6 +460,13 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
                     }
                 }
             }
+            if (t == 0u && g_trk.cur_step[0] == 0u && g_trk.queued_pattern != 0xFFu) {
+                g_trk.sel_pattern = g_trk.queued_pattern % TRK_PATTERNS_MAX;
+                g_trk.queued_pattern = 0xFFu;
+                trk_emit_pattern_pc();
+                pat = cur_pattern();
+                tr = &pat->tracks[t];
+            }
             trk_step_t *dst = &tr->steps[g_trk.cur_step[t]];
             if (dst->active && dst->delay > 0u && dst->delay <= 5u && tr->type != TRK_TYPE_CLK) {
                 g_trk.delay_samples[t] = (cur_step_len * dst->delay) / 6u;
