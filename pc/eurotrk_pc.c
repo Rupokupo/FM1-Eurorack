@@ -629,7 +629,7 @@ static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
         if (alt) {
             switch (wp) {
                 case 'M': adj_param(9, 1); break;  case 'B': g_theme_mode = (g_theme_mode + 1) % 3; break;
-                case 'Y': { trk_song_file_t *cs = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a; trk_track_t *ct = &cs->patterns[g_trk.sel_pattern%2].tracks[g_trk.sel_track]; ct->type = (uint8_t)((ct->type + 1u) % 4u); } break;
+                case 'Y': { static const char *TN[4]={"NOTE","DRUM","CLK","CVMD (14-bit CV)"}; trk_song_file_t *cs = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a; trk_track_t *ct = &cs->patterns[g_trk.sel_pattern%2].tracks[g_trk.sel_track]; ct->type = (uint8_t)((ct->type + 1u) % 4u); snprintf(g_status,sizeof(g_status),"Track %d Mode: %s",g_trk.sel_track+1,TN[ct->type]); } break;
                 case 'H': adj_param(8, -1); break; case 'G': adj_param(8, 1); break;
                 case 'W': g_cpre = (g_cpre + 1) % 5; trk_tool_chain_preset((uint8_t)g_cpre); snprintf(g_status,sizeof(g_status),"Chain Preset #%d (len=%u)",g_cpre,s->chain_len); break;
                 case '3': if (s->chain_len) { g_cpos = (g_cpos + s->chain_len - 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); } break;
@@ -699,7 +699,7 @@ static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
                 else if (sh) { uint8_t nq=(uint8_t)((g_trk.sel_pattern + 1) % TRK_PATTERNS_MAX); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued Pattern P%u (bar boundary)", nq+1); }
                 else g_trk.sel_pattern = (uint8_t)((g_trk.sel_pattern + 1) % TRK_PATTERNS_MAX);
                 break;
-            default: { int sm = key_semi(wp); if (sm >= 0) { enter_note_step((uint8_t)(48 + g_trk.octave * 12 + sm), 100u); } break; }
+            default: { if (alt || ctrl) break; int sm = key_semi(wp); if (sm >= 0) { enter_note_step((uint8_t)(48 + g_trk.octave * 12 + sm), 100u); } break; }
         }
         InvalidateRect(hw, NULL, FALSE); return 0;
     }
