@@ -345,7 +345,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     if (ks == XK_q) g_quit = 1;
                     else if (ks == XK_Tab || ks == XK_ISO_Left_Tab) { trk_switch_slot(g_trk.active_slot ^ 1u); snprintf(g_status,sizeof(g_status),"Slot %c",g_trk.active_slot?'B':'A'); }
                     else if (ks == XK_k) { trk_copy_block(g_trk.sel_step, 4); strcpy(g_status, "Copied Block"); }
-                    else if (ks == XK_l) { trk_save_undo(); trk_paste_block(g_trk.sel_step); strcpy(g_status, "Pasted Block"); }
+                    else if (ks == XK_l) { trk_trk_save_undo(); trk_paste_block(g_trk.sel_step); strcpy(g_status, "Pasted Block"); }
                     else if (ks == XK_o) file_action(0);
                     else if (ks == XK_s) file_action(1);
                     else if (ks == XK_i) file_action(2);
@@ -353,7 +353,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_n) { trk_init(); strcpy(g_status, "New Song"); }
                     else if (ks >= XK_1 && ks <= XK_8) { uint8_t sc = (uint8_t)(ks - XK_1); if (ev.xkey.state & ShiftMask) { trk_mute_scene_save(sc); snprintf(g_status, sizeof(g_status), "Saved Mute Scene %u", sc + 1u); } else { trk_mute_scene_load(sc); snprintf(g_status, sizeof(g_status), "Loaded Mute Scene %u", sc + 1u); } }
                     else if (ks == XK_c) { if (ev.xkey.state & ShiftMask) { trk_copy_pattern(); strcpy(g_status, "Copied Pattern"); } else { trk_copy_track(); strcpy(g_status, "Copied Track"); } }
-                    else if (ks == XK_v) { trk_save_undo(); if (ev.xkey.state & ShiftMask) { trk_paste_pattern(); strcpy(g_status, "Pasted Pattern"); } else { trk_paste_track(); strcpy(g_status, "Pasted Track"); } }
+                    else if (ks == XK_v) { trk_trk_save_undo(); if (ev.xkey.state & ShiftMask) { trk_paste_pattern(); strcpy(g_status, "Pasted Pattern"); } else { trk_paste_track(); strcpy(g_status, "Pasted Track"); } }
                     else if (ks == XK_Delete) { trk_tool_clear((ev.xkey.state & ShiftMask) ? 1 : 0); strcpy(g_status, (ev.xkey.state & ShiftMask) ? "Cleared Pattern" : "Cleared Track"); }
                     else if (ks >= XK_1 && ks <= XK_8) {
                         int sc = (int)(ks - XK_1);
@@ -361,7 +361,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                         else { for(int t=0;t<16;t++) pat->tracks[t].mute = (s->mute_scenes[sc] >> t) & 1u; snprintf(g_status,sizeof(g_status),"Loaded Scene %d",sc+1); }
                     }
                 } else if (alt) {
-                    trk_save_undo();
+                    trk_trk_save_undo();
                     if (ks == XK_F1) alsa_connect(g_dest_idx + 1);
                     else if (ks == XK_F2) g_bank_ui ^= 1;
                     else if (ks == XK_F3) { g_bank = (g_bank == 1 ? 16 : g_bank - 1); snprintf(g_status, sizeof(g_status), "Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)", g_bank); }
@@ -434,12 +434,12 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_F9) trk_tool_cc_mod(g_trk.sel_step, (uint8_t)((st->cc_mod + 1u) % 4u));
                     else if (ks == XK_F11) tr->length = tr->length > 1u ? tr->length - 1u : 128u;
                     else if (ks == XK_F12) tr->length = tr->length < 128u ? tr->length + 1u : 1u;
-                    else if (ks == XK_Delete || ks == XK_BackSpace) { trk_save_undo(); memset(st, 0, sizeof(*st)); st->prob_2pct = 50; }
+                    else if (ks == XK_Delete || ks == XK_BackSpace) { trk_trk_save_undo(); memset(st, 0, sizeof(*st)); st->prob_2pct = 50; }
                     else if (ks == XK_T) { trk_enter_tie(); g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); }
                     else {
                         int semi = key_to_semi(ks);
                         if (semi >= 0) {
-                            trk_save_undo(); int nn = (g_trk.octave + 4) * 12 + semi;
+                            trk_trk_save_undo(); int nn = (g_trk.octave + 4) * 12 + semi;
                             if (nn < 0) nn = 0; if (nn > 127) nn = 127;
                             st->active = 1; st->tie = 0; st->note = trk_snap_to_scale((uint8_t)nn, 0, tr->scale); st->prob_2pct = 50;
                             if (g_preview) trk_hw_midi_send((uint8_t)(0x90u | tr->midi_ch), (uint8_t)nn, 100);
