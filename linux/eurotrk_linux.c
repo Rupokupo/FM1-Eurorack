@@ -9,6 +9,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #include "../firmware/src/tracker.h"
 
 static snd_seq_t *g_seq = NULL;
@@ -325,6 +326,10 @@ int main(void) {
                 } else if (alt) {
                     save_undo();
                     if (ks == XK_F1) alsa_connect(g_dest_idx + 1);
+                    else if (ks == XK_F3) { g_bank = (g_bank == 1 ? 16 : g_bank - 1); snprintf(g_status, sizeof(g_status), "Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)", g_bank); }
+                    else if (ks == XK_F4) { g_bank = (g_bank == 16 ? 1 : g_bank + 1); snprintf(g_status, sizeof(g_status), "Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)", g_bank); }
+                    else if (ks == XK_F5) { mkdir("banks", 0755); char bf[32]; snprintf(bf, sizeof(bf), "banks/BANK%02d.TRK", g_bank); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t bl=trk_serialize_song(b,sizeof(b)); FILE *f=fopen(bf,"wb"); if(f&&bl>0){fwrite(b,1,bl,f);fclose(f);snprintf(g_status,sizeof(g_status),"Saved %s",bf);} }
+                    else if (ks == XK_F6) { char bf[32]; snprintf(bf, sizeof(bf), "banks/BANK%02d.TRK", g_bank); FILE *f=fopen(bf,"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t rl=fread(b,1,sizeof(b),f); fclose(f); trk_deserialize_song(b,(uint32_t)rl); snprintf(g_status,sizeof(g_status),"Loaded %s",bf);} else snprintf(g_status,sizeof(g_status),"Empty Bank: %s",bf); }
                     else if (ks == XK_b) g_theme = (g_theme + 1) % 3;
                     else if (ks == XK_z) g_zoom = (g_zoom + 1) % 4;
                     else if (ks == XK_p) { g_preview ^= 1; snprintf(g_status, sizeof(g_status), "Note Preview: %s", g_preview ? "ON" : "OFF"); }
