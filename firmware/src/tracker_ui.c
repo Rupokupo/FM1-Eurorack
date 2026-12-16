@@ -299,7 +299,7 @@ static void render_files_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     fill_rect(fb, 4, 22, TRK_LCD_W - 8, 18, C_GRID_ALT);
     draw_str(fb, 8, 27, line, C_ACCENT, C_GRID_ALT);
 
-    static const char * const items[11] = {
+    static const char * const items[13] = {
         "1. LOAD FROM SELECTED SLOT",
         "2. SAVE (OVERWRITE CURRENT)",
         "3. SAVE VARIANT (AAA002)",
@@ -310,10 +310,12 @@ static void render_files_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
         "8. COPY ACTIVE PATTERN",
         "9. PASTE PATTERN TO ACTIVE",
         "10. QUEUE NEXT PATTERN (P1/P2)",
-        "11. BUILT-IN MANUAL (1-6)"
+        "11. COPY 4-STEP BLOCK",
+        "12. PASTE 4-STEP BLOCK",
+        "13. BUILT-IN MANUAL (1-6)"
     };
-    for (uint8_t i = 0; i < 11u; i++) {
-        int y = 40 + i * 16;
+    for (uint8_t i = 0; i < 13u; i++) {
+        int y = 39 + i * 15;
         int sel = (i == g_trk_ui.file_sel);
         uint16_t bg = sel ? C_WHITE : C_SURF;
         uint16_t fg = sel ? C_DARK_INK : C_WHITE;

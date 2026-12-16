@@ -390,6 +390,8 @@ static void trk_hw_poll_inputs(void)
                 case 7: trk_copy_pattern(); trk_fmt(g_trk_ui.status_msg, 31, "PATTERN COPIED"); g_trk_ui.view = VIEW_TRACKER; break;
                 case 8: trk_paste_pattern(); trk_fmt(g_trk_ui.status_msg, 31, "PATTERN PASTED"); g_trk_ui.view = VIEW_TRACKER; break;
                 case 9: { uint8_t nx = (uint8_t)((g_trk.sel_pattern + 1u) % TRK_PATTERNS_MAX); trk_queue_pattern(nx); trk_fmt(g_trk_ui.status_msg, 31, "QUEUED PAT P%u", nx + 1u); g_trk_ui.view = VIEW_TRACKER; break; }
+                case 10: trk_copy_block(g_trk.sel_step, 4u); trk_fmt(g_trk_ui.status_msg, 31, "4-STEP BLOCK COPIED"); g_trk_ui.view = VIEW_TRACKER; break;
+                case 11: trk_save_undo(); trk_paste_block(g_trk.sel_step); trk_fmt(g_trk_ui.status_msg, 31, "4-STEP BLOCK PASTED"); g_trk_ui.view = VIEW_TRACKER; break;
             }
         } else if (shift_held) { tr->length = tr->length < 128u ? tr->length + 1u : 1u; trk_fmt(g_trk_ui.status_msg, 31, "LEN: %u STEPS", tr->length); }
         else if (g_trk.octave < 4) {
