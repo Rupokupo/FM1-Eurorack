@@ -312,10 +312,13 @@ static void render_files_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
         "10. QUEUE NEXT PATTERN (P1/P2)",
         "11. COPY 4-STEP BLOCK",
         "12. PASTE 4-STEP BLOCK",
-        "13. BUILT-IN MANUAL (1-6)"
+        "13. BUILT-IN MANUAL (1-12)"
     };
-    for (uint8_t i = 0; i < 13u; i++) {
-        int y = 39 + i * 15;
+    uint8_t start_i = g_trk_ui.file_sel > 10u ? (uint8_t)(g_trk_ui.file_sel - 10u) : 0u;
+    for (uint8_t row = 0; row < 12u; row++) {
+        uint8_t i = (uint8_t)(start_i + row);
+        if (i >= 13u) break;
+        int y = 39 + row * 15;
         int sel = (i == g_trk_ui.file_sel);
         uint16_t bg = sel ? C_WHITE : C_SURF;
         uint16_t fg = sel ? C_DARK_INK : C_WHITE;
