@@ -591,6 +591,7 @@ static int key_semi(WPARAM vk) {
     }
 }
 
+static void bank_io(int save);
 static void toggle_fs(HWND hw) {
     DWORD st = GetWindowLong(hw, GWL_STYLE);
     if (!g_fs) {
