@@ -29,7 +29,7 @@ features = [
     ("24. Clock Div / Mult (1/8..8x)",       "trk_step_clk_div" in fm1, "clk_div" in pc,         "clk_div" in lx),
     ("25. Play Direction (FWD/REV/PING/RND)","play_dir" in fm1,        "play_dir" in pc,        "play_dir" in lx),
     ("26. Chord Engine (TRIAD/7TH/SUS4/OCT)","chord_mode" in fm1,      "chord_mode" in pc,      "chord_mode" in lx),
-    ("27. Turing Machine Lock (0-100%)",     "turing_lock" in fm1,     "turing_lock" in pc,     "turing_lock" in lx),
+    ("27. Turing Machine Lock (0-100%)",     "trk_tool_turing" in fm1,     "turing_lock" in pc,     "turing_lock" in lx),
     ("28. Track Length (1-128 steg)",        "128u" in fm1,            "128" in pc,             "128u" in lx),
     ("29. MIDI Channel per spar (1-16)",     "midi_ch" in fm1,         "midi_ch" in pc,         "midi_ch" in lx),
     ("30. AD Envelope & Mod/Choke Mode",     "env_ad" in fm1,          "env_ad" in pc,          "env_ad" in lx),

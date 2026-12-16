@@ -354,6 +354,8 @@ int main(void) {
                     else if (ks == XK_3 && s->chain_len) { g_cpos = (g_cpos + s->chain_len - 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); }
                     else if (ks == XK_4 && s->chain_len) { g_cpos = (g_cpos + 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); }
                     else if (ks == XK_5 && s->chain_len) { uint8_t np = (s->chain[g_cpos].pattern_idx ^ 1u) & 1u; trk_chain_edit((uint8_t)g_cpos, np, s->chain[g_cpos].repeats, s->chain_len); snprintf(g_status,sizeof(g_status),"Order Pos %d -> P%u x%u",g_cpos+1,np+1,s->chain[g_cpos].repeats); }
+                    else if (ks == XK_7) { trk_step_clk_div(-1); snprintf(g_status,sizeof(g_status),"Track Clock Div/Mult updated"); }
+                    else if (ks == XK_8) { trk_step_clk_div(1); snprintf(g_status,sizeof(g_status),"Track Clock Div/Mult updated"); }
                     else if (ks == XK_6 && s->chain_len) { uint8_t nr = (uint8_t)((s->chain[g_cpos].repeats % 8u) + 1u); trk_chain_edit((uint8_t)g_cpos, s->chain[g_cpos].pattern_idx, nr, s->chain_len); snprintf(g_status,sizeof(g_status),"Order Pos %d -> P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,nr); }
                     else if (ks == XK_1) trk_set_active_tracks(s->active_tracks > 1u ? s->active_tracks - 1u : 1u);
                     else if (ks == XK_2) trk_set_active_tracks(s->active_tracks < 16u ? s->active_tracks + 1u : 16u);
