@@ -345,17 +345,17 @@ static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             "FX+Key: Mute | REC+Key: Solo",
             "PLAY: Start / Stop tracker",
             "FX + PLAY (hold): Live Fill",
-            "2x REC (<450ms): MIDI Panic"
+            "2x REC (450ms): MIDI Panic"
         },
         {
             "3/12: RAM SLOTS & QUEUE",
-            "SAVE: Swap RAM Slot A <-> B",
+            "SAVE: Swap RAM Slot A to B",
             "  (2 full songs in RAM live)",
             "FX+SAVE + 2xOCT+: Save Var.",
             "Pattern Queue (bar-synced):",
-            "  FX+SEQ -> 10. QUEUE P1/P2",
+            "  FX+SEQ to 10. QUEUE P1/P2",
             "  Switches P1/P2 on beat 1",
-            "Order List: SEQ -> 9. ORDER"
+            "Order List: SEQ to 9. ORDER"
         },
         {
             "4/12: TRACK MODES (KNOB 3)",
@@ -364,13 +364,13 @@ static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             "  (FX+K3 sets drum note)",
             "CLK : Clock pulse every step",
             "CVMD: 14-bit PitchBend CV",
-            "  LFO/Acc/Env -> CM1A CV",
+            "  LFO/Acc/Env to CM1A CV",
             "EXT : Auto-locks MIDI Clock"
         },
         {
             "5/12: STEP FX MARKERS",
             "C-4  : Clean note event",
-            "C-4? : Probability (<100%)",
+            "C-4? : Probability (100%)",
             "C-42..4: Ratchet x2..x4",
             "C-4~ : Glide (MIDI CC 65)",
             "C-4^ : Filter/Mod (CC 74)",
@@ -384,16 +384,16 @@ static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             "7. COPY PAT / 8. PASTE PAT",
             "11. COPY 4-STEP BLOCK",
             "12. PASTE 4-STEP BLOCK",
-            "Undo edit: SEQ -> 10. UNDO",
-            "Clear: SEQ -> 17. CLEAR"
+            "Undo edit: SEQ to 10. UNDO",
+            "Clear: SEQ to 17. CLEAR"
         },
         {
             "7/12: FLASH FILES (FX+SEQ)",
             "32 slots in 512KB SPI Flash",
             "1. LOAD: Load selected slot",
             "2. SAVE: Overwrite current",
-            "3. VARIANT: AAA001 -> AAA002",
-            "4. SAVE NEW: AAA001 -> AAB001",
+            "3. VARIANT: AAA001 to AAA002",
+            "4. SAVE NEW: AAA001 to AAB001",
             "Confirm saves with 2x OCT+",
             "Boot + REC: USB Flash Drive"
         },
@@ -444,6 +444,7 @@ static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             " Duophonic: T1=Pitch/Gate,",
             " T2 (CVMD)=Smooth CV2 mod!",
             "13. MANUAL: Opens this guide",
+            "Save/Load .TRK: 100% PC/Lin",
             "Press [SEQ] anytime to exit"
         }
     };
