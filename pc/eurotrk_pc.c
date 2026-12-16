@@ -284,26 +284,26 @@ static void adj_param(int id, int dir) {
     trk_step_t *st = &tr->steps[g_trk.sel_step];
     trk_save_undo();
     switch (id) {
-        case 0: { int p = (int)st->prob_2pct + dir; st->prob_2pct = (uint8_t)(p<0?50:(p>50?0:p)); break; }
-        case 1: st->ratchet = (uint8_t)(((st->ratchet - 1 + dir + 4) % 4) + 1); break;
-        case 2: st->cond = (uint8_t)((st->cond + dir + 11) % 11); break;
-        case 3: st->accent = (uint8_t)((st->accent + dir + 4) % 4); break;
-        case 4: st->glide = !st->glide; break;
-        case 5: st->delay = (uint8_t)((st->delay + dir + 6) % 6); break;
-        case 6: st->cc_mod = (uint8_t)((st->cc_mod + dir + 4) % 4); break;
+        case 0: { int p = (int)st->prob_2pct + dir; trk_tool_probability(g_trk.sel_step, (uint8_t)((p<0?50:(p>50?0:p))*2), 0); break; }
+        case 1: trk_tool_ratchet(g_trk.sel_step, (uint8_t)(((st->ratchet - 1 + dir + 4) % 4) + 1)); break;
+        case 2: trk_tool_cond(g_trk.sel_step, (uint8_t)((st->cond + dir + 11) % 11)); break;
+        case 3: trk_tool_accent(g_trk.sel_step, (uint8_t)((st->accent + dir + 4) % 4)); break;
+        case 4: trk_tool_glide(g_trk.sel_step, !st->glide); break;
+        case 5: trk_tool_delay(g_trk.sel_step, (uint8_t)((st->delay + dir + 6) % 6)); break;
+        case 6: trk_tool_cc_mod(g_trk.sel_step, (uint8_t)((st->cc_mod + dir + 4) % 4)); break;
         case 7: { int l = (int)tr->length + dir; tr->length = (uint8_t)(l<1?1:(l>128?128:l)); break; }
         case 8: tr->midi_ch = (uint8_t)((tr->midi_ch + dir + 16) % 16); break;
         case 9: tr->mute = !tr->mute; break;
-        case 10: tr->play_dir = (uint8_t)((tr->play_dir + dir + 4) % 4); break;
-        case 11: tr->chord_mode = (uint8_t)((tr->chord_mode + dir + 6) % 6); break;
-        case 12: { int tl = (int)tr->turing_lock + dir * 10; tr->turing_lock = (uint8_t)(tl<0?100:(tl>100?0:tl)); break; }
+        case 10: trk_tool_play_dir((uint8_t)((tr->play_dir + dir + 4) % 4)); break;
+        case 11: trk_tool_chord_mode((uint8_t)((tr->chord_mode + dir + 6) % 6)); break;
+        case 12: { int tl = (int)tr->turing_lock + dir * 10; trk_tool_turing((uint8_t)(tl<0?100:(tl>100?0:tl))); break; }
         case 13: tr->scale = (uint8_t)((tr->scale + dir + TRK_SCALE_COUNT) % TRK_SCALE_COUNT); break;
-        case 14: tr->mod_mode = (uint8_t)((tr->mod_mode + dir + 4) % 4); break;
-        case 15: tr->env_ad = (uint8_t)((tr->env_ad + dir + 4) % 4); break;
+        case 14: trk_tool_mod_mode((uint8_t)((tr->mod_mode + dir + 4) % 4)); break;
+        case 15: trk_tool_env_ad((uint8_t)((tr->env_ad + dir + 4) % 4)); break;
         case 16: if (dir < 0) apply_scene(g_sel_scene, 1); else { g_sel_scene = (uint8_t)((g_sel_scene + 1) & 7); apply_scene(g_sel_scene, 0); } break;
         case 17: g_chain_mode = (uint8_t)((g_chain_mode + dir + 3) % 3); trk_tool_chain_preset(g_chain_mode); break;
         case 18: { int b = (int)s->bpm + dir * 5; s->bpm = (uint16_t)(b<40?40:(b>240?240:b)); break; }
-        case 19: { int sw = (int)s->swing + dir * 2; s->swing = (uint8_t)(sw<50?75:(sw>75?50:sw)); break; }
+        case 19: { int sw = (int)s->swing + dir * 2; trk_tool_swing((uint8_t)(sw<50?75:(sw>75?50:sw))); break; }
     }
 }
 

@@ -346,12 +346,12 @@ int main(int argc, char **argv) { int g_fs = 0;
                         uint8_t any = 0; for (int t = 0; t < 16; t++) if (t != g_trk.sel_track && !pat->tracks[t].mute) any = 1;
                         for (int t = 0; t < 16; t++) pat->tracks[t].mute = any ? (t != g_trk.sel_track ? 1u : 0u) : 0u;
                     }
-                    else if (ks == XK_d) tr->play_dir = (uint8_t)((tr->play_dir + 1u) % 4u);
-                    else if (ks == XK_c) tr->chord_mode = (uint8_t)((tr->chord_mode + 1u) % 6u);
-                    else if (ks == XK_t) tr->turing_lock = (uint8_t)(tr->turing_lock == 100u ? 75u : (tr->turing_lock == 75u ? 50u : (tr->turing_lock == 50u ? 0u : 100u)));
+                    else if (ks == XK_d) trk_tool_play_dir((uint8_t)((tr->play_dir + 1u) % 4u));
+                    else if (ks == XK_c) trk_tool_chord_mode((uint8_t)((tr->chord_mode + 1u) % 6u));
+                    else if (ks == XK_t) trk_tool_turing((uint8_t)(tr->turing_lock == 100u ? 75u : (tr->turing_lock == 75u ? 50u : (tr->turing_lock == 50u ? 0u : 100u))));
                     else if (ks == XK_k) tr->scale = (uint8_t)((tr->scale + 1u) % TRK_SCALE_COUNT);
-                    else if (ks == XK_n) tr->mod_mode = (uint8_t)((tr->mod_mode + 1u) % 4u);
-                    else if (ks == XK_v) tr->env_ad = (uint8_t)((tr->env_ad + 1u) % 4u);
+                    else if (ks == XK_n) trk_tool_mod_mode((uint8_t)((tr->mod_mode + 1u) % 4u));
+                    else if (ks == XK_v) trk_tool_env_ad((uint8_t)((tr->env_ad + 1u) % 4u));
                     else if (ks == XK_w) { g_cpre = (g_cpre + 1) % 5; trk_tool_chain_preset((uint8_t)g_cpre); snprintf(g_status,sizeof(g_status),"Chain Preset #%d (len=%u)",g_cpre,s->chain_len); }
                     else if (ks == XK_3 && s->chain_len) { g_cpos = (g_cpos + s->chain_len - 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); }
                     else if (ks == XK_4 && s->chain_len) { g_cpos = (g_cpos + 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); }
@@ -364,8 +364,8 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_6 && s->chain_len) { uint8_t nr = (uint8_t)((s->chain[g_cpos].repeats % 8u) + 1u); trk_chain_edit((uint8_t)g_cpos, s->chain[g_cpos].pattern_idx, nr, s->chain_len); snprintf(g_status,sizeof(g_status),"Order Pos %d -> P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,nr); }
                     else if (ks == XK_1) trk_set_active_tracks(s->active_tracks > 1u ? s->active_tracks - 1u : 1u);
                     else if (ks == XK_2) trk_set_active_tracks(s->active_tracks < 16u ? s->active_tracks + 1u : 16u);
-                    else if (ks == XK_comma) { if (s->swing > 50u) s->swing -= 2u; }
-                    else if (ks == XK_period) { if (s->swing < 74u) s->swing += 2u; }
+                    else if (ks == XK_comma) { if (s->swing > 50u) trk_tool_swing((uint8_t)(s->swing - 2u)); }
+                    else if (ks == XK_period) { if (s->swing < 74u) trk_tool_swing((uint8_t)(s->swing + 2u)); }
                     else if (ks == XK_h) tr->midi_ch = (uint8_t)((tr->midi_ch + 15u) % 16u);
                     else if (ks == XK_g) tr->midi_ch = (uint8_t)((tr->midi_ch + 1u) % 16u);
                     else if (ks == XK_e) trk_tool_euclidean(5, tr->length ? tr->length : 16, 60);
