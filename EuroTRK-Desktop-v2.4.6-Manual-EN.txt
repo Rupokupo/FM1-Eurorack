@@ -21,6 +21,7 @@
 - Shift+Tab / Alt + Q : Bar-Synced Pattern Queue (queues P1/P2 with * and switches
                         automatically on beat 1 of the next bar).
 - Tab                 : Immediately switch between Pattern P1 and Pattern P2.
+- Ctrl + 1..8         : Load Mute Scene 1-8 (hold Shift + Ctrl + 1..8 to SAVE).
 - Alt + W             : Cycle Order List Chain Preset (OFF -> P1>P2 -> 2xP1 -> etc.).
 - Alt + 3 / Alt + 4   : Move Order List cursor left / right across chain positions 1-8.
 - Alt + 5 / Alt + 6   : Toggle Pattern (P1/P2) / Cycle Repeats (1x-8x) at chain pos.
@@ -64,7 +65,8 @@
 - Alt + N / Alt + V   : Track-to-Track Mod (0..3) / AD Envelope (0..3, snappy decay CV).
 - Alt + H / Alt + G   : MIDI Channel - / + (CH 1 - 16) for the active track.
 - Alt + M / Alt + S   : Mute active track / Solo active track (press Alt+S again to exit).
-- Alt + 1 / Alt + 2   : Decrease / Increase number of visible active tracks (1 - 16).
+- Alt + 1 / Alt + 2   : [Windows & Linux] Decrease / Increase active visible
+                        tracks/channels (1 - 16) to hide unused tracks.
 - Alt + , / Alt + .   : Groove Swing (50% straight up to 75% heavy shuffle).
 - Alt + - / Alt + +   : External Clock Offset (-50 ms to +50 ms) to align hardware sync.
 
@@ -91,5 +93,6 @@
 - Ctrl + N / Ctrl + Q : New blank song / Quit EuroTRK.
 - Alt + Enter         : Toggle borderless Fullscreen (or launch with --fullscreen).
 - Alt + B / Alt + Z   : Switch Color Theme / Zoom visible tracks (16 -> Active -> 8 -> 4).
-- Ctrl + PgUp / PgDn  : Increase / Decrease text size in Windows (Ctrl+0 resets).
+- Ctrl + PgUp / PgDn  : [Windows Exclusive] Increase / Decrease UI & grid font
+                        size live to fit any screen (Ctrl + 0 resets to default).
 ================================================================================
