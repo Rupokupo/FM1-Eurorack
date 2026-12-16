@@ -38,3 +38,10 @@
     .github/workflows/release.yml så att git tag vX.Y.Z automatiskt bygger FM-1,
     Windows, Linux + SHA256SUMS.txt och publicerar GitHub Release utan manuellt klickande.
 ================================================================================
+
+[ 6. ARKITEKTUR-STÄDNING: 100 % GEMENSAM LOGIK I TRACKER.C ]
+- Flytta kvarvarande direkta fältändringar i Windows & Linux (F3 Probability, F4 Ratchet,
+  F5 Trig Cond, F6 Accent, F7 Glide, F8 Delay, F9 CC74 samt Alt+D/C/T/V/N) till anrop
+  mot respektive trk_tool_*-funktion i firmware/src/tracker.c — så att desktop-apparna
+  fungerar som rena skärm/tangentbordsskal över exakt samma C-motor som FM-1.
+================================================================================
