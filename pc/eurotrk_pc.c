@@ -228,7 +228,7 @@ static void do_open_trk(HWND hwnd) {
     }
 }
 static void do_save_trk(HWND hwnd) {
-    char file[MAX_PATH] = "SONG001.trk";
+    char file[MAX_PATH] = "AAA001.trk";
     OPENFILENAMEA ofn = {sizeof(ofn), hwnd, NULL, "EuroTRK (*.trk)\0*.trk\0", NULL, 0, 0, file, MAX_PATH};
     ofn.lpstrDefExt = "trk"; ofn.Flags = OFN_OVERWRITEPROMPT;
     if (GetSaveFileNameA(&ofn)) {
