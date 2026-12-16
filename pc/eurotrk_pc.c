@@ -2,7 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <direct.h>
-static int g_bank = 1, g_cpos = 0, g_cpre = 0;
+static int g_bank = 1, g_cpos = 0, g_cpre = 0, g_fs = 0; static WINDOWPLACEMENT g_wp = {sizeof(g_wp)};
 #include <commdlg.h>
 #include <mmsystem.h>
 #include <stdio.h>
@@ -569,7 +569,23 @@ static int key_semi(WPARAM vk) {
     }
 }
 
-static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
+static void toggle_fs(HWND hw) {
+    DWORD st = GetWindowLong(hw, GWL_STYLE);
+    if (!g_fs) {
+        MONITORINFO mi = {sizeof(mi)};
+        if (GetWindowPlacement(hw, &g_wp) && GetMonitorInfo(MonitorFromWindow(hw, MONITOR_DEFAULTTOPRIMARY), &mi)) {
+            SetWindowLong(hw, GWL_STYLE, st & ~WS_OVERLAPPEDWINDOW);
+            SetWindowPos(hw, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right-mi.rcMonitor.left, mi.rcMonitor.bottom-mi.rcMonitor.top, SWP_NOOWNERZORDER|SWP_FRAMECHANGED);
+            g_fs = 1;
+        }
+    } else {
+        SetWindowLong(hw, GWL_STYLE, st | WS_OVERLAPPEDWINDOW);
+        SetWindowPlacement(hw, &g_wp);
+        SetWindowPos(hw, NULL, 0,0,0,0, SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_NOOWNERZORDER|SWP_FRAMECHANGED);
+        g_fs = 0;
+    }
+}
+LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
     trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
     if (msg == WM_CREATE) { QueryPerformanceFrequency(&g_qpc_freq); QueryPerformanceCounter(&g_qpc_last); SetTimer(hw, 1, 2, NULL); return 0; }
@@ -636,6 +652,9 @@ static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
                 case '4': if (s->chain_len) { g_cpos = (g_cpos + 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); } break;
                 case '5': if (s->chain_len) { uint8_t np = (s->chain[g_cpos].pattern_idx ^ 1u) & 1u; trk_chain_edit((uint8_t)g_cpos, np, s->chain[g_cpos].repeats, s->chain_len); snprintf(g_status,sizeof(g_status),"Order Pos %d -> P%u x%u",g_cpos+1,np+1,s->chain[g_cpos].repeats); } break;
                 case '7': { static const char *CD[12]={"1/8","1/4","1/3","1/2","2/3","1x","3/2","2x","3x","4x","6x","8x"}; uint8_t nd=trk_step_clk_div(pat->tracks[g_trk.sel_track].clk_div,-1); pat->tracks[g_trk.sel_track].clk_div=nd; snprintf(g_status,sizeof(g_status),"Track %u Clock: %s",g_trk.sel_track+1u,CD[nd%12u]); } break;
+                case VK_RETURN: toggle_fs(hw); break;
+                case VK_OEM_MINUS: case VK_SUBTRACT: trk_tool_clk_offset(-1); snprintf(g_status,sizeof(g_status),"Clock Offset: %+d ms",s->clk_offset_ms); break;
+                case VK_OEM_PLUS: case VK_ADD: trk_tool_clk_offset(1); snprintf(g_status,sizeof(g_status),"Clock Offset: %+d ms",s->clk_offset_ms); break;
                 case '8': { static const char *CD[12]={"1/8","1/4","1/3","1/2","2/3","1x","3/2","2x","3x","4x","6x","8x"}; uint8_t nd=trk_step_clk_div(pat->tracks[g_trk.sel_track].clk_div,1); pat->tracks[g_trk.sel_track].clk_div=nd; snprintf(g_status,sizeof(g_status),"Track %u Clock: %s",g_trk.sel_track+1u,CD[nd%12u]); } break;
                 case '6': if (s->chain_len) { uint8_t nr = (uint8_t)((s->chain[g_cpos].repeats % 8u) + 1u); trk_chain_edit((uint8_t)g_cpos, s->chain[g_cpos].pattern_idx, nr, s->chain_len); snprintf(g_status,sizeof(g_status),"Order Pos %d -> P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,nr); } break; case 'N': adj_param(14, 1); break; case 'V': adj_param(15, 1); break;
                 case VK_OEM_COMMA: adj_param(19, -1); break; case VK_OEM_PERIOD: adj_param(19, 1); break;

@@ -272,7 +272,7 @@ static int key_to_semi(KeySym ks) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) { int g_fs = 0;
     trk_init(); init_alsa();
     Display *dpy = XOpenDisplay(NULL);
     if (!dpy) { fprintf(stderr, "Cannot open X11 display\n"); return 1; }
@@ -282,6 +282,8 @@ int main(void) {
     XSelectInput(dpy, win, ExposureMask | KeyPressMask | ButtonPressMask | StructureNotifyMask | VisibilityChangeMask);
     Atom wm_del = XInternAtom(dpy, "WM_DELETE_WINDOW", False); XSetWMProtocols(dpy, win, &wm_del, 1);
     XMapWindow(dpy, win);
+    Atom wm_st = XInternAtom(dpy, "_NET_WM_STATE", False), wm_fs = XInternAtom(dpy, "_NET_WM_STATE_FULLSCREEN", False);
+    for (int a = 1; a < argc; a++) if (!strcmp(argv[a], "--fullscreen")) { g_fs = 1; XEvent xev = {0}; xev.type = ClientMessage; xev.xclient.window = win; xev.xclient.message_type = wm_st; xev.xclient.format = 32; xev.xclient.data.l[0] = 1; xev.xclient.data.l[1] = wm_fs; XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask|SubstructureNotifyMask, &xev); }
     Pixmap pix = XCreatePixmap(dpy, win, (unsigned)w, (unsigned)h, (unsigned)DefaultDepth(dpy, scr)); dirty = 1;
     GC gc = XCreateGC(dpy, win, 0, NULL);
     g_xft = XftDrawCreate(dpy, win, DefaultVisual(dpy, scr), DefaultColormap(dpy, scr));
@@ -355,6 +357,9 @@ int main(void) {
                     else if (ks == XK_4 && s->chain_len) { g_cpos = (g_cpos + 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); }
                     else if (ks == XK_5 && s->chain_len) { uint8_t np = (s->chain[g_cpos].pattern_idx ^ 1u) & 1u; trk_chain_edit((uint8_t)g_cpos, np, s->chain[g_cpos].repeats, s->chain_len); snprintf(g_status,sizeof(g_status),"Order Pos %d -> P%u x%u",g_cpos+1,np+1,s->chain[g_cpos].repeats); }
                     else if (ks == XK_7) { static const char *CD[12]={"1/8","1/4","1/3","1/2","2/3","1x","3/2","2x","3x","4x","6x","8x"}; uint8_t nd=trk_step_clk_div(pat->tracks[g_trk.sel_track].clk_div,-1); pat->tracks[g_trk.sel_track].clk_div=nd; snprintf(g_status,sizeof(g_status),"Track %u Clock: %s",g_trk.sel_track+1u,CD[nd%12u]); }
+                    else if (ks == XK_Return || ks == XK_KP_Enter) { g_fs ^= 1; XEvent xev = {0}; xev.type = ClientMessage; xev.xclient.window = win; xev.xclient.message_type = wm_st; xev.xclient.format = 32; xev.xclient.data.l[0] = g_fs; xev.xclient.data.l[1] = wm_fs; XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask|SubstructureNotifyMask, &xev); }
+                    else if (ks == XK_minus) { trk_tool_clk_offset(-1); snprintf(g_status,sizeof(g_status),"Clock Offset: %+d ms",s->clk_offset_ms); }
+                    else if (ks == XK_plus || ks == XK_equal) { trk_tool_clk_offset(1); snprintf(g_status,sizeof(g_status),"Clock Offset: %+d ms",s->clk_offset_ms); }
                     else if (ks == XK_8) { static const char *CD[12]={"1/8","1/4","1/3","1/2","2/3","1x","3/2","2x","3x","4x","6x","8x"}; uint8_t nd=trk_step_clk_div(pat->tracks[g_trk.sel_track].clk_div,1); pat->tracks[g_trk.sel_track].clk_div=nd; snprintf(g_status,sizeof(g_status),"Track %u Clock: %s",g_trk.sel_track+1u,CD[nd%12u]); }
                     else if (ks == XK_6 && s->chain_len) { uint8_t nr = (uint8_t)((s->chain[g_cpos].repeats % 8u) + 1u); trk_chain_edit((uint8_t)g_cpos, s->chain[g_cpos].pattern_idx, nr, s->chain_len); snprintf(g_status,sizeof(g_status),"Order Pos %d -> P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,nr); }
                     else if (ks == XK_1) trk_set_active_tracks(s->active_tracks > 1u ? s->active_tracks - 1u : 1u);
