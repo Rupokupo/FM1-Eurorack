@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <direct.h>
 #include <commdlg.h>
 #include <mmsystem.h>
 #include <stdio.h>
@@ -416,8 +417,8 @@ static void render_tracker(HDC hdc, RECT *rc) {
     int hdr_h = ui_fsz + 14, chn_h = ui_fsz + 8, bot_h = ui_fsz + 10, box_h = ui_fsz + 10;
     RECT hdr = {0, 0, w, hdr_h}; HBRUSH hb = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(30,35,46))); FillRect(mem, &hdr, hb); DeleteObject(hb);
     char top[256];
-    snprintf(top, sizeof(top), " EuroTRK PC v2.4.5 | SLOT: %c | SONG: %-8s | PAT: P%u%s | BPM: %u | SWING: %u%% | OCT: %d | %s",
-        g_trk.active_slot ? 'B' : 'A', s->name, g_trk.sel_pattern+1, (g_trk.queued_pattern != 0xFFu) ? "*" : "", s->bpm, s->swing, g_trk.octave+3, g_trk.playing ? "[ PLAYING ]" : "[ STOPPED ]");
+    snprintf(top, sizeof(top), " EuroTRK PC v2.4.5 | B%02d | SLOT: %c | SONG: %-8s | PAT: P%u%s | BPM: %u | SWING: %u%% | OCT: %d | %s",
+        g_bank, g_trk.active_slot ? 'B' : 'A', s->name, g_trk.sel_pattern+1, (g_trk.queued_pattern != 0xFFu) ? "*" : "", s->bpm, s->swing, g_trk.octave+3, g_trk.playing ? "[ PLAYING ]" : "[ STOPPED ]");
     SetTextColor(mem, g_trk.playing ? RGB(80,250,140) : RGB(220,225,235));
     TextOutA(mem, 8, 7, top, (int)strlen(top));
 
@@ -634,7 +635,11 @@ static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
                 case 'P': g_audition = !g_audition; snprintf(g_status,sizeof(g_status),g_audition?"Note Preview: ON":"Note Preview: OFF (Silent)"); break;  case 'S': toggle_solo(); break;  case 'D': adj_param(10, 1); break;
                 case 'C': adj_param(11, 1); break; case 'T': adj_param(12, 1); break;
                 case 'K': adj_param(13, 1); break;
-                case VK_F1: cycle_midi_out(); break; case VK_F2: cycle_midi_in(); break; case 'E': trk_tool_euclidean(5,16,60); break;
+                case VK_F1: cycle_midi_out(); break; case VK_F2: cycle_midi_in(); break;
+                case VK_F3: g_bank = (g_bank == 1 ? 16 : g_bank - 1); snprintf(g_status,sizeof(g_status),"Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)",g_bank); break;
+                case VK_F4: g_bank = (g_bank == 16 ? 1 : g_bank + 1); snprintf(g_status,sizeof(g_status),"Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)",g_bank); break;
+                case VK_F5: { _mkdir("banks"); char bf[32]; snprintf(bf,sizeof(bf),"banks\\BANK%02d.TRK",g_bank); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t bl=trk_serialize_song(b,sizeof(b)); FILE *f=fopen(bf,"wb"); if(f&&bl>0){fwrite(b,1,bl,f);fclose(f);snprintf(g_status,sizeof(g_status),"Saved %s",bf);} } break;
+                case VK_F6: { char bf[32]; snprintf(bf,sizeof(bf),"banks\\BANK%02d.TRK",g_bank); FILE *f=fopen(bf,"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t rl=fread(b,1,sizeof(b),f); fclose(f); trk_deserialize_song(b,(uint32_t)rl); snprintf(g_status,sizeof(g_status),"Loaded %s",bf);} else snprintf(g_status,sizeof(g_status),"Empty Bank: %s",bf); } break; case 'E': trk_tool_euclidean(5,16,60); break;
                 case 'A': trk_tool_arp_dir(0,0); break; case 'L': trk_tool_auto_lfo(0); break;
                 case 'O': trk_tool_octavize(0); break; case 'R': trk_tool_reverse(); break;
                 case 'I': trk_tool_invert(); break;
