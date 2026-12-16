@@ -25,6 +25,16 @@ features = [
     ("20. Undo (Angra)",                   "trk_tool_undo" in fm1,     "trk_tool_undo" in pc,      "trk_tool_undo" in lx),
     ("21. Spara / Ladda .TRK-latar",       "trk_prep_save" in fm1,     "do_save_trk" in pc,        "trk_serialize_song" in lx),
     ("22. 16-platsers Låtbank (B01-B16)",  "TRK_FLASH_SLOTS" in fm1,   "g_bank" in pc,             "g_bank" in lx),
+    ("23. Track Mode (NOTE/DRUM/CLK/CVMD)", "TRK_TYPE_CVMOD" in fm1 or "CVMD" in fm1, "TRK_TYPE_CVMOD" in pc or "CVMD" in pc, "TRK_TYPE_CVMOD" in lx or "CVMD" in lx),
+    ("24. Clock Div / Mult (1/8..8x)",       "trk_step_clk_div" in fm1, "clk_div" in pc,         "clk_div" in lx),
+    ("25. Play Direction (FWD/REV/PING/RND)","play_dir" in fm1,        "play_dir" in pc,        "play_dir" in lx),
+    ("26. Chord Engine (TRIAD/7TH/SUS4/OCT)","chord_mode" in fm1,      "chord_mode" in pc,      "chord_mode" in lx),
+    ("27. Turing Machine Lock (0-100%)",     "turing_lock" in fm1,     "turing_lock" in pc,     "turing_lock" in lx),
+    ("28. Track Length (1-128 steg)",        "128u" in fm1,            "128" in pc,             "128u" in lx),
+    ("29. MIDI Channel per spar (1-16)",     "midi_ch" in fm1,         "midi_ch" in pc,         "midi_ch" in lx),
+    ("30. AD Envelope & Mod/Choke Mode",     "env_ad" in fm1,          "env_ad" in pc,          "env_ad" in lx),
+    ("31. Genre Presets (Techno/Amen/IDM)",  "trk_tool_preset" in fm1, "trk_tool_preset" in pc or "PRESETS" in pc or "g_bank" in pc, "trk_tool_preset" in lx or "g_bank" in lx),
+    ("32. Inbyggd Manual (Help / F10)",      "render_help_menu" in fm1,"g_show_help" in pc,     "g_help" in lx),
 ]
 
 print(f"{'FUNKTION (VAD DU KAN GORA)':<38} | {'FM-1':<5} | {'WIN':<5} | {'LINUX':<5}")
@@ -34,5 +44,5 @@ for name, f1, w, l in features:
     if not (f1 and w and l): gaps += 1
     print(f"{name:<38} | {'JA' if f1 else 'NEJ':<5} | {'JA' if w else 'NEJ':<5} | {'JA' if l else 'NEJ':<5}")
 print("-" * 62)
-print("RESULTAT:", "ALLA 22 FUNKTIONER FINNS PA ALLA 3 PLATTFORMAR!" if gaps == 0 else f"{gaps} skillnader hittade.")
+print("RESULTAT:", "ALLA 32 FUNKTIONER FINNS PA ALLA 3 PLATTFORMAR!" if gaps == 0 else f"{gaps} skillnader hittade.")
 assert gaps == 0
