@@ -397,7 +397,7 @@ int main(void) {
                         if (semi >= 0) {
                             trk_save_undo(); int nn = (g_trk.octave + 4) * 12 + semi;
                             if (nn < 0) nn = 0; if (nn > 127) nn = 127;
-                            st->active = 1; st->tie = 0; st->note = trk_snap_to_scale((uint8_t)nn, s->root_note, tr->scale); st->prob_2pct = 50;
+                            st->active = 1; st->tie = 0; st->note = trk_snap_to_scale((uint8_t)nn, 0, tr->scale); st->prob_2pct = 50;
                             if (g_preview) trk_hw_midi_send((uint8_t)(0x90u | tr->midi_ch), (uint8_t)nn, 100);
                             g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
                         }
