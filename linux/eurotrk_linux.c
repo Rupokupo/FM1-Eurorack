@@ -319,6 +319,7 @@ int main(void) {
                     else if (ks == XK_i) file_action(2);
                     else if (ks == XK_z) { trk_tool_undo(); strcpy(g_status, "Undo"); }
                     else if (ks == XK_n) { trk_init(); strcpy(g_status, "New Song"); }
+                    else if (ks >= XK_1 && ks <= XK_8) { uint8_t sc = (uint8_t)(ks - XK_1); if (ev.xkey.state & ShiftMask) { trk_mute_scene_save(sc); snprintf(g_status, sizeof(g_status), "Saved Mute Scene %u", sc + 1u); } else { trk_mute_scene_load(sc); snprintf(g_status, sizeof(g_status), "Loaded Mute Scene %u", sc + 1u); } }
                     else if (ks == XK_c) { if (ev.xkey.state & ShiftMask) { trk_copy_pattern(); strcpy(g_status, "Copied Pattern"); } else { trk_copy_track(); strcpy(g_status, "Copied Track"); } }
                     else if (ks == XK_v) { trk_save_undo(); if (ev.xkey.state & ShiftMask) { trk_paste_pattern(); strcpy(g_status, "Pasted Pattern"); } else { trk_paste_track(); strcpy(g_status, "Pasted Track"); } }
                     else if (ks == XK_Delete) { trk_tool_clear((ev.xkey.state & ShiftMask) ? 1 : 0); strcpy(g_status, (ev.xkey.state & ShiftMask) ? "Cleared Pattern" : "Cleared Track"); }
