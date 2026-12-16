@@ -1,6 +1,6 @@
 ================================================================================
   EUROTRK v2.4.6 // MASTER-HANDBOK, FILKARTA & ARBETSRUTINER
-  GitHub Repo : https://github.com
+  GitHub Repo : https://github.com (Private Dev: FM1-Eurorack-dev)
   Active Branch: eurorack-tracker | Latest Release: v2.4.6 (2026-12-16)
 ================================================================================
 
@@ -38,7 +38,7 @@
 - tests/test_all_features.sh     : Automatiskt motortest (Slot A/B, Block, Queue, CVMOD)
 - tests/verify_all.sh            : Huvudskript som kör alla 4 tester & byggen i ett svep
 - tools/make_release.sh          : Samlat release-, paketerings- och SHA256-skript
-- EuroTRK-PC-v2.4.5-Manual*.txt  : Desktop-manualer (Engelska & Svenska)
+- EuroTRK-Desktop-v2.4.6-Manual-*.txt  : Desktop-manualer (Engelska & Svenska)
 - FM1-Eurorack_MANUAL_*.txt      : FM-1 hårdvarumanualer (Engelska & Svenska)
 
 [ 3. DATORER & SNABBKOMMANDON ]
