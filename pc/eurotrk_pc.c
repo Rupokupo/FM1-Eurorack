@@ -644,6 +644,7 @@ static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
                 case 'A': trk_tool_arp_dir(0,0); break; case 'L': trk_tool_auto_lfo(0); break;
                 case 'O': trk_tool_octavize(0); break; case 'R': trk_tool_reverse(); break;
                 case 'I': trk_tool_invert(); break;
+                case 'U': trk_tool_humanize(2); snprintf(g_status,sizeof(g_status),"Humanized track"); break;
                 case 'Z': g_zoom_mode = (uint8_t)((g_zoom_mode + 1) & 3); break;
                 case 'Q': { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%TRK_PATTERNS_MAX); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued Pattern P%u (bar boundary)", nq+1); } break;
                 case '1': case VK_OEM_4: trk_set_active_tracks(s->active_tracks > 1 ? s->active_tracks - 1 : 1); break;

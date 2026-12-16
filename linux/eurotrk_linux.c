@@ -316,8 +316,8 @@ int main(void) {
                     else if (ks == XK_i) file_action(2);
                     else if (ks == XK_z && g_has_undo) pat->tracks[g_trk.sel_track] = g_undo_pat.tracks[g_trk.sel_track];
                     else if (ks == XK_n) { trk_init(); strcpy(g_status, "New Song"); }
-                    else if (ks == XK_c) { trk_copy_track(); strcpy(g_status, "Copied Track"); }
-                    else if (ks == XK_v) { save_undo(); trk_paste_track(); strcpy(g_status, "Pasted Track"); }
+                    else if (ks == XK_c) { if (ev.xkey.state & ShiftMask) { trk_copy_pattern(); strcpy(g_status, "Copied Pattern"); } else { trk_copy_track(); strcpy(g_status, "Copied Track"); } }
+                    else if (ks == XK_v) { save_undo(); if (ev.xkey.state & ShiftMask) { trk_paste_pattern(); strcpy(g_status, "Pasted Pattern"); } else { trk_paste_track(); strcpy(g_status, "Pasted Track"); } }
                     else if (ks == XK_Delete) { save_undo(); memset(tr->steps, 0, sizeof(tr->steps)); strcpy(g_status, "Cleared Track"); }
                     else if (ks >= XK_1 && ks <= XK_8) {
                         int sc = (int)(ks - XK_1);
@@ -366,7 +366,7 @@ int main(void) {
                     if (ks == XK_F10) g_help = 1;
                     else if (ks == XK_space) { g_trk.playing ? trk_stop(0) : trk_play(); }
                     else if (ks == XK_Escape) trk_midi_panic();
-                    else if (ks == XK_Tab) g_trk.sel_pattern = (uint8_t)((g_trk.sel_pattern + 1u) % 2u);
+                    else if (ks == XK_Tab || ks == XK_ISO_Left_Tab) { if (ev.xkey.state & ShiftMask) { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%2u); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued P%u",nq+1); } else g_trk.sel_pattern=(uint8_t)((g_trk.sel_pattern+1u)%2u); }
                     else if (ks == XK_Up) g_trk.sel_step = (uint8_t)((g_trk.sel_step + (tr->length ? tr->length : 16) - 1) % (tr->length ? tr->length : 16));
                     else if (ks == XK_Down) g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1) % (tr->length ? tr->length : 16));
                     else if (ks == XK_Left) g_trk.sel_track = (uint8_t)((g_trk.sel_track + 15u) % 16u);
