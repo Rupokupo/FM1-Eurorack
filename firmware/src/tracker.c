@@ -203,10 +203,12 @@ void trk_stop(uint32_t now_ms)
     g_trk.last_stop_ms = now_ms;
     if (is_double_tap) {
         uint32_t ch, n;
+        (void)n;
         for (ch = 0; ch < 16u; ch++) {
+            send_cc((uint8_t)ch, 64u, 0u);
             send_cc((uint8_t)ch, 65u, 0u);
-            for (n = 0; n < 128u; n++)
-                send_note_off((uint8_t)ch, (uint8_t)n);
+            send_cc((uint8_t)ch, 120u, 0u);
+            send_cc((uint8_t)ch, 123u, 0u);
         }
         trk_midi_panic();
         g_trk.playing = 0u;
@@ -298,7 +300,7 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
     }
     if (tr->env_ad > 0u) g_trk.env_val[t_idx] = 127u << 8;
     if (tr->type == TRK_TYPE_CVMOD) {
-        if (!g_trk.active_note[t_idx]) {
+        if (g_trk.active_note[t_idx] == 0xFFu) {
             send_note_on_vel(tr->midi_ch, 48u, 100u);
             g_trk.active_note[t_idx] = 48u;
         }
@@ -457,13 +459,6 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
                         tr = &pat->tracks[t];
                     }
                 }
-            }
-            if (t == 0u && g_trk.cur_step[0] == 0u && g_trk.queued_pattern != 0xFFu) {
-                g_trk.sel_pattern = g_trk.queued_pattern % TRK_PATTERNS_MAX;
-                g_trk.queued_pattern = 0xFFu;
-                trk_emit_pattern_pc();
-                pat = cur_pattern();
-                tr = &pat->tracks[t];
             }
             trk_step_t *dst = &tr->steps[g_trk.cur_step[t]];
             if (dst->active && dst->delay > 0u && dst->delay <= 5u && tr->type != TRK_TYPE_CLK) {
