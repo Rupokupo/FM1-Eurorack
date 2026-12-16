@@ -23,3 +23,13 @@
 - Bygga VCV Rack 2-plugin (vcv/) med 16-kanals polyfoniska V/Oct, Gate & CVMOD-utgångar
   samt .TRK-filimport/export.
 ================================================================================
+
+[ 4. RASPBERRY PI EURORACK-MODUL (ATT GÖRA-LISTA) ]
+- Hårdvara (totalkostnad ~400-700 kr om Pi + trådlöst tgb + CM1A finns):
+  * Raspberry Pi (Pi 3A+ / Pi 4) + 2,4 GHz USB-dongel för trådlöst minitangentbord.
+  * Vanlig USB-kabel rakt in i Behringer CM1A (ALSA MIDI + 14-bitars CVMOD).
+  * 4,3" eller 5" HDMI/DSI-skärm (800x480, ~24-28 HP i 3U Eurorack-rack) + 12V->5V DC-DC.
+- Mjukvara att lägga till i linux/eurotrk_linux.c vid bygge:
+  * Ramlöst helskärmsläge (--fullscreen / F11) & autostart vid strömpåslag.
+  * (Valfritt) GPIO-stöd för fysiska Play/Stop-knappar och analog 3,5 mm Clock In.
+================================================================================
