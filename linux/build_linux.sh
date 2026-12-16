@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-echo "[1/3] Kompilerar Linux-binaren (EuroTRK-Linux-v2.4.5)..."
-gcc -Os -s -Wall -Wno-misleading-indentation -Wno-unused-variable -Wno-format-truncation -Ifirmware/src -I/usr/include/freetype2 linux/eurotrk_linux.c firmware/src/tracker.c -o linux/EuroTRK-Linux-v2.4.5 -lX11 -lXft -lasound -lm
+echo "[1/3] Kompilerar Linux-binaren (EuroTRK-Linux-v2.4.7)..."
+gcc -Os -s -Wall -Wno-misleading-indentation -Wno-unused-variable -Wno-format-truncation -Ifirmware/src -I/usr/include/freetype2 linux/eurotrk_linux.c firmware/src/tracker.c -o linux/EuroTRK-Linux-v2.4.7 -lX11 -lXft -lasound -lm
 
 echo "[2/3] Kor automatiskt motortest (CVMOD, TRK2 & MIDI-logik)..."
 cat << 'TEST' > /tmp/eurotrk_linux_test.c
@@ -30,5 +30,5 @@ gcc -O1 -Ifirmware/src /tmp/eurotrk_linux_test.c firmware/src/tracker.c -o /tmp/
 rm -f /tmp/eurotrk_linux_test.c /tmp/eurotrk_linux_test
 
 echo "[3/3] Kontrollerar lankade bibliotek (X11, Xft, ALSA)..."
-ldd linux/EuroTRK-Linux-v2.4.5 | grep -E "libX11|libXft|libasound"
-echo "Klart! Linux-binar storlek: $(du -h linux/EuroTRK-Linux-v2.4.5 | cut -f1)"
+ldd linux/EuroTRK-Linux-v2.4.7 | grep -E "libX11|libXft|libasound"
+echo "Klart! Linux-binar storlek: $(du -h linux/EuroTRK-Linux-v2.4.7 | cut -f1)"

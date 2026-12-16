@@ -1,7 +1,7 @@
 ================================================================================
-  EUROTRK v2.4.6 // MASTER-HANDBOK, FILKARTA & ARBETSRUTINER
+  EUROTRK v2.4.7 // MASTER-HANDBOK, FILKARTA & ARBETSRUTINER
   GitHub Repo : https://github.com (Private Dev: FM1-Eurorack-dev)
-  Active Branch: eurorack-tracker | Latest Release: v2.4.6 (2026-12-16)
+  Active Branch: eurorack-tracker | Latest Release: v2.4.7 (2026-12-16)
 ================================================================================
 
 [ 1. ARBETSRUTINER & REGLER (FÖR 100 % KONTROLL & NOLL DUBBELARBETE) ]
@@ -30,7 +30,7 @@
 - firmware/src/tracker_ui.c      : M-VAVE FM-1 LCD-gränssnitt & inbyggd 6-sidig manual
 - firmware/src/tracker_hw.c      : M-VAVE FM-1 knappar, vridrattar, USB-MIDI & flash
 - pc/eurotrk_pc.c                : Windows fristående desktop-app (~156 KB, Win32 + GDI + WinMM)
-- pc/test_pc.sh                  : Byggskript & motortest för Windows (EuroTRK-PC-v2.4.5.exe)
+- pc/test_pc.sh                  : Byggskript & motortest för Windows (EuroTRK-PC-v2.4.7.exe)
 - linux/eurotrk_linux.c          : Native Linux X11 + Xft + ALSA MIDI desktop-app (~116 KB)
 - linux/help_lines.h             : Inbyggd F10-manual för Linux
 - linux/build_linux.sh           : Byggskript & CVMOD/TRK2-test för Linux
@@ -38,7 +38,7 @@
 - tests/test_all_features.sh     : Automatiskt motortest (Slot A/B, Block, Queue, CVMOD)
 - tests/verify_all.sh            : Huvudskript som kör alla 4 tester & byggen i ett svep
 - tools/make_release.sh          : Samlat release-, paketerings- och SHA256-skript
-- EuroTRK-Desktop-v2.4.6-Manual-*.txt  : Desktop-manualer (Engelska & Svenska)
+- EuroTRK-Desktop-v2.4.7-Manual-*.txt  : Desktop-manualer (Engelska & Svenska)
 - FM1-Eurorack_MANUAL_*.txt      : FM-1 hårdvarumanualer (Engelska & Svenska)
 
 [ 3. DATORER & SNABBKOMMANDON ]
@@ -46,9 +46,9 @@
     cd ~/fm1-tracker && ./tests/verify_all.sh
 - "think" (Linux-dator hemma: ~/FM1-Eurorack):
     cd ~/FM1-Eurorack && git pull origin eurorack-tracker && ./tests/verify_all.sh
-    ./linux/EuroTRK-Linux-v2.4.5
+    ./linux/EuroTRK-Linux-v2.4.7
 
-[ 4. KLART & VERIFIERAT I v2.4.6 (34/34 FUNKTIONER I 100 % PARITET) ]
+[ 4. KLART & VERIFIERAT I v2.4.7 (34/34 FUNKTIONER I 100 % PARITET) ]
 - Alla 34 funktioner verifierade över M-VAVE FM-1, Windows & Linux:
   * Ctrl+Tab            : RAM Slot A / B (2 kompletta 16-spårslåtar i minnet samtidigt)
   * Shift+Tab / Alt+Q   : Taktsynkad Pattern Queue (PAT: P1*)
@@ -64,10 +64,10 @@
   * Ctrl+I              : Standard MIDI File (.MID) import (Desktop; spara som .TRK för FM-1)
 
 [ 5. KOMMANDE PROJEKT / ATT GÖRA-LISTA ]
-- 1. Ikväll vid "think": Testa på hårdvara/ALSA MIDI & uppdatera ModWiggler-tråden med v2.4.6.
+- 1. Ikväll vid "think": Testa på hårdvara/ALSA MIDI & uppdatera ModWiggler-tråden med v2.4.7.
 - 2. Raspberry Pi Eurorack-modul:
      * Pi 3A+/Pi 4 + 4,3"/5" HDMI/DSI-skärm (~24-28 HP) + trådlöst minitgb + USB till CM1A.
-     * Kör ./linux/EuroTRK-Linux-v2.4.5 --fullscreen (redan inbyggt!) + autostart.
+     * Kör ./linux/EuroTRK-Linux-v2.4.7 --fullscreen (redan inbyggt!) + autostart.
      * (Valfritt) GPIO-stöd för fysiska Play/Stop-knappar och 3,5 mm analog Clock In.
 - 3. VCV Rack 2-plugin (vcv/):
      * Bygga VCV Rack 2-modul ovanpå firmware/src/tracker.c med 16-kanals polyfoniska
