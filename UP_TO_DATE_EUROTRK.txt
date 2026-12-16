@@ -27,3 +27,14 @@
 - Raspberry Pi Eurorack-modul (--fullscreen / F11 + 5" skärm + USB-MIDI till CM1A).
 - VCV Rack 2-plugin (vcv/) med 16-kanals polyfoniska V/Oct, Gate & CVMOD-utgångar.
 ================================================================================
+
+[ 5. ARBETSSÄTT & SKYDD FÖR FULL KONTROLL (ATT GÖRA-LISTA) ]
+- Regel 1 (Aldrig gissa): Kör ALLTID ./tests/verify_all.sh före push/release.
+- Regel 2 (Test först): Lägg alltid till nya funktioner i tests/check_parity.py och
+  tests/test_all_features.sh FÖRST så att C-motor, FM-1, Windows, Linux, F10-hjälp
+  och manualer tvingas vara i 100 % synk innan kod godkänns.
+- Nästa automationssteg (slippa manuell uppladdning):
+  * Installera GitHub CLI (sudo apt install -y gh && gh auth login) ELLER lägg till
+    .github/workflows/release.yml så att git tag vX.Y.Z automatiskt bygger FM-1,
+    Windows, Linux + SHA256SUMS.txt och publicerar GitHub Release utan manuellt klickande.
+================================================================================
