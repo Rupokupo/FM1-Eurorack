@@ -933,3 +933,20 @@ void trk_mute_scene_load(uint8_t sc) {
         if (m && g_trk.active_note[t] != 0xFFu) { send_note_off(pat->tracks[t].midi_ch & 0x0Fu, g_trk.active_note[t]); g_trk.active_note[t] = 0xFFu; }
     }
 }
+
+void trk_copy_block(uint8_t start_step, uint8_t count) {
+    trk_song_file_t *s = cur_song();
+    trk_track_t *tr = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track];
+    uint8_t len = tr->length ? tr->length : 16u;
+    if (count > TRK_MAX_STEPS) count = TRK_MAX_STEPS;
+    for (uint8_t i = 0; i < count; i++) g_trk.clip_steps[i] = tr->steps[(start_step + i) % len];
+    g_trk.clip_step_count = count;
+}
+
+void trk_paste_block(uint8_t target_step) {
+    if (!g_trk.clip_step_count) return;
+    trk_song_file_t *s = cur_song();
+    trk_track_t *tr = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track];
+    uint8_t len = tr->length ? tr->length : 16u;
+    for (uint8_t i = 0; i < g_trk.clip_step_count; i++) tr->steps[(target_step + i) % len] = g_trk.clip_steps[i];
+}

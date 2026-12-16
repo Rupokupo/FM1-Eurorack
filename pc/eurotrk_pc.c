@@ -639,6 +639,7 @@ static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
                 case 'O': trk_tool_octavize(0); break; case 'R': trk_tool_reverse(); break;
                 case 'I': trk_tool_invert(); break;
                 case 'Z': g_zoom_mode = (uint8_t)((g_zoom_mode + 1) & 3); break;
+                case 'Q': { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%TRK_PATTERNS_MAX); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued Pattern P%u (bar boundary)", nq+1); } break;
                 case '1': case VK_OEM_4: trk_set_active_tracks(s->active_tracks > 1 ? s->active_tracks - 1 : 1); break;
                 case '2': case VK_OEM_6: trk_set_active_tracks(s->active_tracks < 16 ? s->active_tracks + 1 : 16); break;
                 case VK_UP: trk_tool_transpose(1); break; case VK_DOWN: trk_tool_transpose(-1); break;
@@ -647,6 +648,8 @@ static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
             InvalidateRect(hw,NULL,FALSE); return 0;
         }
         if (ctrl && wp=='Z') { trk_tool_undo(); InvalidateRect(hw,NULL,FALSE); return 0; }
+        if (ctrl && wp=='K') { static uint8_t bl=4; trk_copy_block(g_trk.sel_step, bl); snprintf(g_status,sizeof(g_status),"Copied %u-step block @ %03u (Ctrl+K cycles 4/8/16)", bl, g_trk.sel_step); bl=(bl==4?8:(bl==8?16:4)); InvalidateRect(hw,NULL,FALSE); return 0; }
+        if (ctrl && wp=='L') { trk_save_undo(); trk_paste_block(g_trk.sel_step); snprintf(g_status,sizeof(g_status),"Pasted block @ %03u", g_trk.sel_step); InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && wp=='S') { do_save_trk(hw); InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && wp=='Q') { g_confirm_quit = 1; InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && wp=='M') { g_show_menu = !g_show_menu; SetMenu(hw, g_show_menu ? g_menu_bar : NULL); DrawMenuBar(hw); return 0; }
@@ -680,7 +683,7 @@ static LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
             case VK_F10: g_show_help = !g_show_help; break; case VK_F11: adj_param(7, -1); break; case VK_F12: adj_param(7, 1); break;
             case VK_TAB:
                 if (GetKeyState(VK_CONTROL) & 0x8000) trk_switch_slot(g_trk.active_slot ^ 1u);
-                else if (GetKeyState(VK_SHIFT) & 0x8000) trk_queue_pattern((uint8_t)((g_trk.sel_pattern + 1) % TRK_PATTERNS_MAX));
+                else if (sh) { uint8_t nq=(uint8_t)((g_trk.sel_pattern + 1) % TRK_PATTERNS_MAX); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued Pattern P%u (bar boundary)", nq+1); }
                 else g_trk.sel_pattern = (uint8_t)((g_trk.sel_pattern + 1) % TRK_PATTERNS_MAX);
                 break;
             default: { int sm = key_semi(wp); if (sm >= 0) { enter_note_step((uint8_t)(48 + g_trk.octave * 12 + sm), 100u); } break; }
