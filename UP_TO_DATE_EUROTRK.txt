@@ -1,47 +1,75 @@
 ================================================================================
-  EUROTRK v2.4.6 // STATUS & CHECKLISTA (UPPDATERAD: 2026-12-16)
-  Repo: Rupokupo/FM1-Eurorack (Branch: eurorack-tracker | Release: v2.4.6 LIVE)
+  EUROTRK v2.4.6 // MASTER-HANDBOK, FILKARTA & ARBETSRUTINER
+  GitHub Repo : https://github.com
+  Active Branch: eurorack-tracker | Latest Release: v2.4.6 (2026-12-16)
 ================================================================================
 
-[ 1. KLART & PUBLICERAT I v2.4.6 (2026-12-16) ]
-- GitHub Release v2.4.6 publicerad med nybyggda binärer, manualer & SHA256SUMS.txt:
-  * EuroTRK-FM1-v2.4.6.fwsc          (M-VAVE FM-1 hårdvarufirmware, 610 KB)
-  * EuroTRK-PC-v2.4.6.exe            (Windows fristående desktop-app, 156 KB)
-  * EuroTRK-Linux-v2.4.6             (Native Linux X11 + Xft + ALSA MIDI, 112 KB)
-  * EuroTRK-FM1-v2.4.6-MANUAL-*.txt & EuroTRK-Desktop-v2.4.6-Manual-*.txt
-- 32/32 verifierade funktioner i 100 % paritet tvärs över FM-1, Windows & Linux:
-  * Ctrl+Tab          : RAM Slot A / B (2 kompletta 16-spårslåtar i minnet)
-  * Shift+Tab / Alt+Q : Taktsynkad Pattern Queue (PAT: P1*)
-  * Ctrl+K / Ctrl+L   : Block Copy (4/8/16 steg) & Block Paste
-  * Alt+W / Alt+3..6  : Full Order List / Pattern Chain-editor
-  * Alt+7 / Alt+8     : Track Clock Div / Mult (1/8..8x)
-  * Alt+U             : Humanize (velocity & micro-timing)
-  * Alt+F3..F6        : Frivillig 16-platsers Live Bank B01-B16 (noll filer om oanvänd)
-- Samlat verifieringsskript: ./tests/verify_all.sh (4-stegs test & 32/32 paritet).
+[ 1. ARBETSRUTINER & REGLER (FÖR 100 % KONTROLL & NOLL DUBBELARBETE) ]
+- REGEL 1 (Kör alltid verifiering före push/release):
+    ./tests/verify_all.sh
+  (Kontrollerar 34/34 funktionsparitet över FM-1 + Windows + Linux, kör hela
+   motortestsviten samt kompilerar och verifierar både Windows .exe och Linux-binär.)
+- REGEL 2 (Single Source of Truth i tracker.h / tracker.c):
+  Alla nya motor- och redigeringsfunktioner byggs först i firmware/src/tracker.c
+  och anropas sedan från FM-1 (tracker_ui/hw.c), Windows (pc/eurotrk_pc.c) och
+  Linux (linux/eurotrk_linux.c). Ingen dubblettlogik i desktop-skalen.
+- REGEL 3 (Test-först & dokumentation i synk):
+  Nya funktioner skrivs in i tests/check_parity.py och tests/test_all_features.sh
+  FÖRST, och uppdateras alltid i F10-hjälpen (pc/eurotrk_pc.c & linux/help_lines.h)
+  samt i manualerna (EN & SWE).
+- REGEL 4 (Automatiserad Release & Checksums):
+  Använd ./tools/make_release.sh vX.Y.Z för att bygga FM-1 (.fwsc), Windows (.exe),
+  Linux-binär, manualer + SHA256SUMS.txt i ett enda kommando.
+- REGEL 5 (Vid ny chatt med AI-assistenten):
+  Öppna https://github.com
+  (eller kör cat UP_TO_DATE_EUROTRK.txt i terminalen) så finns hela lägesbilden direkt.
 
-[ 2. IKVÄLL VID "think" (LINUX) & MODWIGGLER ]
-- På "think": cd ~/FM1-Eurorack && git pull origin eurorack-tracker && ./tests/verify_all.sh
-- Uppdatera ModWiggler-tråden med EuroTRK v2.4.6.
+[ 2. FILKARTA — VAR ALLT FINNS I REPOT ]
+- firmware/src/tracker.h         : Gemensamt C-API, datastrukturer & .TRK2-filformat
+- firmware/src/tracker.c         : Gemensam 16-spårs sekvenser- & MIDI/CVMOD-motor
+- firmware/src/tracker_ui.c      : M-VAVE FM-1 LCD-gränssnitt & inbyggd 6-sidig manual
+- firmware/src/tracker_hw.c      : M-VAVE FM-1 knappar, vridrattar, USB-MIDI & flash
+- pc/eurotrk_pc.c                : Windows fristående desktop-app (~156 KB, Win32 + GDI + WinMM)
+- pc/test_pc.sh                  : Byggskript & motortest för Windows (EuroTRK-PC-v2.4.5.exe)
+- linux/eurotrk_linux.c          : Native Linux X11 + Xft + ALSA MIDI desktop-app (~116 KB)
+- linux/help_lines.h             : Inbyggd F10-manual för Linux
+- linux/build_linux.sh           : Byggskript & CVMOD/TRK2-test för Linux
+- tests/check_parity.py          : 34-punkters paritetskontroll (FM-1 vs Windows vs Linux)
+- tests/test_all_features.sh     : Automatiskt motortest (Slot A/B, Block, Queue, CVMOD)
+- tests/verify_all.sh            : Huvudskript som kör alla 4 tester & byggen i ett svep
+- tools/make_release.sh          : Samlat release-, paketerings- och SHA256-skript
+- EuroTRK-PC-v2.4.5-Manual*.txt  : Desktop-manualer (Engelska & Svenska)
+- FM1-Eurorack_MANUAL_*.txt      : FM-1 hårdvarumanualer (Engelska & Svenska)
 
-[ 3. KOMMANDE PROJEKT (NÄR LUSTEN FALLER PÅ) ]
-- Raspberry Pi Eurorack-modul (--fullscreen / F11 + 5" skärm + USB-MIDI till CM1A).
-- VCV Rack 2-plugin (vcv/) med 16-kanals polyfoniska V/Oct, Gate & CVMOD-utgångar.
-================================================================================
+[ 3. DATORER & SNABBKOMMANDON ]
+- "Nyckelmaster" (Windows + WSL Ubuntu: ~/fm1-tracker):
+    cd ~/fm1-tracker && ./tests/verify_all.sh
+- "think" (Linux-dator hemma: ~/FM1-Eurorack):
+    cd ~/FM1-Eurorack && git pull origin eurorack-tracker && ./tests/verify_all.sh
+    ./linux/EuroTRK-Linux-v2.4.5
 
-[ 5. ARBETSSÄTT & SKYDD FÖR FULL KONTROLL (ATT GÖRA-LISTA) ]
-- Regel 1 (Aldrig gissa): Kör ALLTID ./tests/verify_all.sh före push/release.
-- Regel 2 (Test först): Lägg alltid till nya funktioner i tests/check_parity.py och
-  tests/test_all_features.sh FÖRST så att C-motor, FM-1, Windows, Linux, F10-hjälp
-  och manualer tvingas vara i 100 % synk innan kod godkänns.
-- Nästa automationssteg (slippa manuell uppladdning):
-  * Installera GitHub CLI (sudo apt install -y gh && gh auth login) ELLER lägg till
-    .github/workflows/release.yml så att git tag vX.Y.Z automatiskt bygger FM-1,
-    Windows, Linux + SHA256SUMS.txt och publicerar GitHub Release utan manuellt klickande.
-================================================================================
+[ 4. KLART & VERIFIERAT I v2.4.6 (34/34 FUNKTIONER I 100 % PARITET) ]
+- Alla 34 funktioner verifierade över M-VAVE FM-1, Windows & Linux:
+  * Ctrl+Tab            : RAM Slot A / B (2 kompletta 16-spårslåtar i minnet samtidigt)
+  * Shift+Tab / Alt+Q   : Taktsynkad Pattern Queue (PAT: P1*)
+  * Ctrl+K / Ctrl+L     : Block Copy (4/8/16 steg) & Block Paste
+  * Alt+W / Alt+3..6    : Order List / Pattern Chain-editor (Presets, Pos, Pat, Reps)
+  * Alt+7 / Alt+8       : Track Clock Div / Mult (1/8, 1/4, 1/3, 1/2, 2/3, 1x..8x)
+  * Ctrl+1..8 / Shift   : Mute Scenes 1-8 (Ladda / Spara)
+  * Alt+Y               : Track Mode (NOTE / DRUM / CLK / CVMD 14-bit PitchBend CV)
+  * Alt+Enter / --full  : Ramlöst Helskärmsläge (Windows & Linux)
+  * Alt+- / Alt++       : Extern Clock Offset (-50 ms till +50 ms)
+  * Alt+U               : Humanize (velocity & micro-timing)
+  * Alt+F3..F6          : Frivillig 16-platsers Live Bank B01-B16 (noll filer om oanvänd)
+  * Ctrl+I              : Standard MIDI File (.MID) import (Desktop; spara som .TRK för FM-1)
 
-[ 6. ARKITEKTUR-STÄDNING: 100 % GEMENSAM LOGIK I TRACKER.C ]
-- Flytta kvarvarande direkta fältändringar i Windows & Linux (F3 Probability, F4 Ratchet,
-  F5 Trig Cond, F6 Accent, F7 Glide, F8 Delay, F9 CC74 samt Alt+D/C/T/V/N) till anrop
-  mot respektive trk_tool_*-funktion i firmware/src/tracker.c — så att desktop-apparna
-  fungerar som rena skärm/tangentbordsskal över exakt samma C-motor som FM-1.
+[ 5. KOMMANDE PROJEKT / ATT GÖRA-LISTA ]
+- 1. Ikväll vid "think": Testa på hårdvara/ALSA MIDI & uppdatera ModWiggler-tråden med v2.4.6.
+- 2. Raspberry Pi Eurorack-modul:
+     * Pi 3A+/Pi 4 + 4,3"/5" HDMI/DSI-skärm (~24-28 HP) + trådlöst minitgb + USB till CM1A.
+     * Kör ./linux/EuroTRK-Linux-v2.4.5 --fullscreen (redan inbyggt!) + autostart.
+     * (Valfritt) GPIO-stöd för fysiska Play/Stop-knappar och 3,5 mm analog Clock In.
+- 3. VCV Rack 2-plugin (vcv/):
+     * Bygga VCV Rack 2-modul ovanpå firmware/src/tracker.c med 16-kanals polyfoniska
+       V/Oct, Gate och CVMOD-utgångar samt .TRK-filimport/export.
 ================================================================================
