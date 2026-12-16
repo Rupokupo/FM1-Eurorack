@@ -288,6 +288,12 @@ static int key_to_semi(KeySym ks) {
     }
 }
 
+static void bank_io(int save) {
+    char bf[32]; snprintf(bf, sizeof(bf), "banks/BANK%02d.TRK", g_bank);
+    static uint8_t b[sizeof(trk_song_file_t) + 64];
+    if (save) { mkdir("banks", 0755); uint32_t bl = trk_serialize_song(b, sizeof(b)); FILE *f = fopen(bf, "wb"); if (f && bl > 0) { fwrite(b, 1, bl, f); fclose(f); snprintf(g_status, sizeof(g_status), "Saved %s", bf); } }
+    else { FILE *f = fopen(bf, "rb"); if (f) { size_t rl = fread(b, 1, sizeof(b), f); fclose(f); trk_deserialize_song(b, (uint32_t)rl); snprintf(g_status, sizeof(g_status), "Loaded %s", bf); } else snprintf(g_status, sizeof(g_status), "Empty Bank: %s", bf); }
+}
 int main(int argc, char **argv) { int g_fs = 0;
     trk_init(); init_alsa();
     Display *dpy = XOpenDisplay(NULL);
