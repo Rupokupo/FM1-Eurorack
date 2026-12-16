@@ -311,10 +311,13 @@ int main(void) {
                 else if (g_help) { if (ks == XK_Escape || ks == XK_F10) { g_help = 0; g_hscroll = 0; } else if (ks == XK_Down) g_hscroll++; else if (ks == XK_Up && g_hscroll > 0) g_hscroll--; }
                 else if (ctrl) {
                     if (ks == XK_q) g_quit = 1;
+                    else if (ks == XK_Tab || ks == XK_ISO_Left_Tab) { trk_switch_slot(g_trk.active_slot ^ 1u); snprintf(g_status,sizeof(g_status),"Slot %c",g_trk.active_slot?'B':'A'); }
+                    else if (ks == XK_k) { trk_copy_block(g_trk.sel_step, 4); strcpy(g_status, "Copied Block"); }
+                    else if (ks == XK_l) { trk_save_undo(); trk_paste_block(g_trk.sel_step); strcpy(g_status, "Pasted Block"); }
                     else if (ks == XK_o) file_action(0);
                     else if (ks == XK_s) file_action(1);
                     else if (ks == XK_i) file_action(2);
-                    else if (ks == XK_z && g_has_undo) pat->tracks[g_trk.sel_track] = g_undo_pat.tracks[g_trk.sel_track];
+                    else if (ks == XK_z) { trk_tool_undo(); strcpy(g_status, "Undo"); }
                     else if (ks == XK_n) { trk_init(); strcpy(g_status, "New Song"); }
                     else if (ks == XK_c) { if (ev.xkey.state & ShiftMask) { trk_copy_pattern(); strcpy(g_status, "Copied Pattern"); } else { trk_copy_track(); strcpy(g_status, "Copied Track"); } }
                     else if (ks == XK_v) { trk_save_undo(); if (ev.xkey.state & ShiftMask) { trk_paste_pattern(); strcpy(g_status, "Pasted Pattern"); } else { trk_paste_track(); strcpy(g_status, "Pasted Track"); } }
@@ -354,6 +357,9 @@ int main(void) {
                     else if (ks == XK_h) tr->midi_ch = (uint8_t)((tr->midi_ch + 15u) % 16u);
                     else if (ks == XK_g) tr->midi_ch = (uint8_t)((tr->midi_ch + 1u) % 16u);
                     else if (ks == XK_e) trk_tool_euclidean(5, tr->length ? tr->length : 16, 60);
+                    else if (ks == XK_a) trk_tool_arp_dir(0, 0);
+                    else if (ks == XK_u) { trk_tool_humanize(2); strcpy(g_status, "Humanized"); }
+                    else if (ks == XK_q) { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%2u); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued P%u",nq+1); }
                     else if (ks == XK_l) trk_tool_auto_lfo(2);
                     else if (ks == XK_o) trk_tool_octavize(0);
                     else if (ks == XK_r) trk_tool_reverse();
