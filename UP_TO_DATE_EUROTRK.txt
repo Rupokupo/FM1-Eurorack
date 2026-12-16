@@ -9,6 +9,7 @@
   * Ctrl+Tab          : Song Slot A / B (2 kompletta 16-spårslåtar i RAM samtidigt)
   * Shift+Tab / Alt+Q : Bar-synchronized Queued Pattern (köa P1/P2 vid taktstreck)
   * Ctrl+K / Ctrl+L   : Block Copy (4/8/16 steg) & Block Paste
+  * Alt+F3..F6        : Frivillig 16-platsers Live Bank B01-B16 (noll filer om ej använd)
 - Fullt automatiskt testskript tillagt: ./tests/test_all_features.sh (ALL TESTS PASSED).
 - Inbyggd F10-hjälp, desktop-manualer (EN/SWE) & Linux grafiska fildialoger uppdaterade.
 
