@@ -393,13 +393,13 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_Page_Down || ks == XK_F1) { if (g_trk.octave > -2) g_trk.octave--; }
                     else if (ks == XK_plus || ks == XK_equal) { if (s->bpm < 240) s->bpm++; }
                     else if (ks == XK_minus) { if (s->bpm > 40) s->bpm--; }
-                    else if (ks == XK_F3) st->prob_2pct = (uint8_t)((st->prob_2pct + 5u) % 55u);
-                    else if (ks == XK_F4) st->ratchet = (uint8_t)((st->ratchet % 4u) + 1u);
-                    else if (ks == XK_F5) st->cond = (uint8_t)((st->cond + 1u) % TRK_COND_COUNT);
-                    else if (ks == XK_F6) st->accent = (uint8_t)((st->accent + 1u) % 3u);
-                    else if (ks == XK_F7) st->glide ^= 1u;
-                    else if (ks == XK_F8) st->delay = (uint8_t)((st->delay + 1u) % 6u);
-                    else if (ks == XK_F9) st->cc_mod = (uint8_t)((st->cc_mod + 1u) % 4u);
+                    else if (ks == XK_F3) trk_tool_probability(g_trk.sel_step, (uint8_t)(((st->prob_2pct + 5u) % 55u) * 2u), 0);
+                    else if (ks == XK_F4) trk_tool_ratchet(g_trk.sel_step, (uint8_t)((st->ratchet % 4u) + 1u));
+                    else if (ks == XK_F5) trk_tool_cond(g_trk.sel_step, (uint8_t)((st->cond + 1u) % TRK_COND_COUNT));
+                    else if (ks == XK_F6) trk_tool_accent(g_trk.sel_step, (uint8_t)((st->accent + 1u) % 3u));
+                    else if (ks == XK_F7) trk_tool_glide(g_trk.sel_step, st->glide ^ 1u);
+                    else if (ks == XK_F8) trk_tool_delay(g_trk.sel_step, (uint8_t)((st->delay + 1u) % 6u));
+                    else if (ks == XK_F9) trk_tool_cc_mod(g_trk.sel_step, (uint8_t)((st->cc_mod + 1u) % 4u));
                     else if (ks == XK_F11) tr->length = tr->length > 1u ? tr->length - 1u : 128u;
                     else if (ks == XK_F12) tr->length = tr->length < 128u ? tr->length + 1u : 1u;
                     else if (ks == XK_Delete || ks == XK_BackSpace) { trk_save_undo(); memset(st, 0, sizeof(*st)); st->prob_2pct = 50; }
