@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+echo "=== [1/4] Kontrollerar 100% funktionsparitet (tracker.h <-> C, Windows, Linux) ==="
+python3 tests/check_parity.py
+
+echo "=== [2/4] Kor fullstandigt funktionstest (Slot A/B, Block Copy/Paste, Pattern Queue, CVMOD) ==="
+./tests/test_all_features.sh
+
+echo "=== [3/4] Bygger och testar Windows-binaren (EuroTRK-PC) ==="
+./pc/test_pc.sh
+
+echo "=== [4/4] Bygger och testar Linux-binaren (EuroTRK-Linux) ==="
+./linux/build_linux.sh
+
+echo ""
+echo "========================================================================"
+echo "  ALLA 4 STEG GODKANDA! C-motor, Windows och Linux ar 100% i synk."
+echo "========================================================================"
