@@ -315,7 +315,7 @@ static void toggle_solo(void) {
     for (int t = 0; t < 16; t++) pat->tracks[t].mute = any_other_unmuted ? (t != g_trk.sel_track) : 0;
 }
 
-static int g_show_help = 0, g_help_scroll = 0, g_audition = 0, g_confirm_quit = 0;
+static int g_bank_ui = 0, g_show_help = 0, g_help_scroll = 0, g_audition = 0, g_confirm_quit = 0;
 
 static const char *MANUAL_LINES[] = {
     "=== EuroTRK PC v2.4.5 - COMPLETE MANUAL & SHORTCUTS (Up/Down/Wheel: Scroll | F10/Esc: Close) ===",
@@ -377,6 +377,28 @@ static const char *MANUAL_LINES[] = {
 };
 #define MANUAL_LINE_COUNT ((int)(sizeof(MANUAL_LINES)/sizeof(MANUAL_LINES[0])))
 
+static void render_bank_overlay(HDC mem, int w, int h) {
+    if (!g_bank_ui) return;
+    int bw = 760, bh = 380, x0 = (w - bw)/2, y0 = (h - bh)/2;
+    RECT r = {x0, y0, x0+bw, y0+bh}; HBRUSH bg = CreateSolidBrush(RGB(20,24,34)); FillRect(mem, &r, bg); DeleteObject(bg);
+    FrameRect(mem, &r, (HBRUSH)GetStockObject(WHITE_BRUSH));
+    HFONT hf = CreateFontA(18,0,0,0,FW_BOLD,0,0,0,ANSI_CHARSET,0,0,0,FIXED_PITCH|FF_MODERN,"Consolas"); HFONT old = (HFONT)SelectObject(mem, hf);
+    SetBkMode(mem, TRANSPARENT); SetTextColor(mem, RGB(255,215,80));
+    TextOutA(mem, x0+16, y0+12, "SONG BANK MANAGER (B01-B16) | [UP/DN] Select [S] Save [ENTER/L] Load [DEL] Clear [ESC]", 86);
+    for (int i = 0; i < 16; i++) {
+        char fn[64], row[128], nm[16] = "<EMPTY>"; uint16_t bpm = 0;
+        snprintf(fn, sizeof(fn), "banks/BANK%02d.TRK", i+1);
+        FILE *fp = fopen(fn, "rb");
+        if (fp) { uint8_t hdr[32]; if (fread(hdr,1,32,fp)==32 && hdr[0]=='T' && hdr[1]=='R' && hdr[2]=='K') { memcpy(nm,hdr+6,8); nm[8]=0; bpm=(uint16_t)(hdr[14]|(hdr[15]<<8)); } fclose(fp); }
+        int sel = (i == (g_bank - 1));
+        if (sel) { RECT rr = {x0+14, y0+38+i*20, x0+bw-14, y0+57+i*20}; HBRUSH sb = CreateSolidBrush(RGB(55,115,205)); FillRect(mem, &rr, sb); DeleteObject(sb); }
+        SetTextColor(mem, sel ? RGB(255,255,255) : (bpm ? RGB(140,240,170) : RGB(150,160,175)));
+        if (bpm) snprintf(row, sizeof(row), " BANK %02d : %-10s (%u BPM)   [banks/BANK%02d.TRK]", i+1, nm, bpm, i+1);
+        else snprintf(row, sizeof(row), " BANK %02d : <EMPTY>               [banks/BANK%02d.TRK]", i+1, i+1);
+        TextOutA(mem, x0+18, y0+40+i*20, row, (int)strlen(row));
+    }
+    SelectObject(mem, old); DeleteObject(hf);
+}
 static void render_help_overlay(HDC mem, int w, int h) {
     if (!g_show_help) return;
     int bw = 920, bh = 500, x0 = (w - bw) / 2, y0 = (h - bh) / 2;
@@ -496,7 +518,7 @@ static void render_tracker(HDC hdc, RECT *rc) {
     }
     RECT ftr = {0, h - bot_h, w, h}; HBRUSH fb = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(28,32,42))); FillRect(mem, &ftr, fb); DeleteObject(fb);
     SetTextColor(mem, RGB(185,195,215)); TextOutA(mem, 8, h - bot_h + 5, g_status, (int)strlen(g_status));
-    render_help_overlay(mem, w, h);
+    render_help_overlay(mem, w, h); render_bank_overlay(mem, w, h);
     if (g_confirm_quit) {
         int bw = 540, bh = 130, x0 = (w - bw) / 2, y0 = (h - bh) / 2;
         RECT box = {x0, y0, x0 + bw, y0 + bh};
@@ -626,6 +648,15 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     }
     if (msg == WM_CLOSE) { g_confirm_quit = 1; InvalidateRect(hw, NULL, FALSE); return 0; }
     if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && wp == VK_F10) { g_show_help = !g_show_help; InvalidateRect(hw, NULL, FALSE); return 0; }
+    if (g_bank_ui && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)) {
+        if (wp == VK_ESCAPE || wp == VK_F2) g_bank_ui = 0;
+        else if (wp == VK_UP) g_bank = g_bank > 1 ? g_bank - 1 : 16;
+        else if (wp == VK_DOWN) g_bank = g_bank < 16 ? g_bank + 1 : 1;
+        else if (wp == 'S') bank_io(1);
+        else if (wp == VK_RETURN || wp == 'L') { bank_io(0); g_bank_ui = 0; }
+        else if (wp == VK_DELETE) { char fn[64]; snprintf(fn,sizeof(fn),"banks/BANK%02d.TRK",g_bank); remove(fn); snprintf(g_status,sizeof(g_status),"Cleared Bank B%02d",g_bank); }
+        InvalidateRect(hw, NULL, FALSE); return 0;
+    }
     if (g_show_help && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)) {
         if (wp == VK_F10 || wp == VK_ESCAPE) { g_show_help = 0; InvalidateRect(hw, NULL, FALSE); return 0; }
         if (wp == VK_UP) { g_help_scroll--; InvalidateRect(hw, NULL, FALSE); return 0; }
@@ -661,7 +692,7 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
                 case 'P': g_audition = !g_audition; snprintf(g_status,sizeof(g_status),g_audition?"Note Preview: ON":"Note Preview: OFF (Silent)"); break;  case 'S': toggle_solo(); break;  case 'D': adj_param(10, 1); break;
                 case 'C': adj_param(11, 1); break; case 'T': adj_param(12, 1); break;
                 case 'K': adj_param(13, 1); break;
-                case VK_F1: cycle_midi_out(); break; case VK_F2: cycle_midi_in(); break;
+                case VK_F1: cycle_midi_out(); break; case VK_F2: if (alt) { g_bank_ui ^= 1; break; } cycle_midi_in(); break;
                 case VK_F3: g_bank = (g_bank == 1 ? 16 : g_bank - 1); snprintf(g_status,sizeof(g_status),"Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)",g_bank); break;
                 case VK_F4: g_bank = (g_bank == 16 ? 1 : g_bank + 1); snprintf(g_status,sizeof(g_status),"Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)",g_bank); break;
                 case VK_F5: { _mkdir("banks"); char bf[32]; snprintf(bf,sizeof(bf),"banks\\BANK%02d.TRK",g_bank); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t bl=trk_serialize_song(b,sizeof(b)); FILE *f=fopen(bf,"wb"); if(f&&bl>0){fwrite(b,1,bl,f);fclose(f);snprintf(g_status,sizeof(g_status),"Saved %s",bf);} } break;
@@ -707,7 +738,7 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
             case VK_OEM_PLUS: case VK_ADD: if (s->bpm < 240) s->bpm++; break;
             case VK_OEM_MINUS: case VK_SUBTRACT: if (s->bpm > 40) s->bpm--; break;
             case VK_F1: case VK_NEXT: if (g_trk.octave > -2) g_trk.octave--; break;
-            case VK_F2: case VK_PRIOR: if (g_trk.octave < 3) g_trk.octave++; break;
+            case VK_F2: if (alt) { g_bank_ui ^= 1; break; } case VK_PRIOR: if (g_trk.octave < 3) g_trk.octave++; break;
             case VK_F3: adj_param(0, 1); break; case VK_F4: adj_param(1, 1); break;
             case VK_F5: adj_param(2, 1); break; case VK_F6: adj_param(3, 1); break;
             case VK_F7: adj_param(4, 1); break; case VK_F8: adj_param(5, 1); break;

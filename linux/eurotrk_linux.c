@@ -17,7 +17,7 @@ static snd_seq_t *g_seq = NULL;
 static int g_out_port = -1, g_in_port = -1, g_dest_c = -1, g_dest_p = -1, g_dest_idx = 0;
 static char g_midi_name[48] = "ALSA Virtual Port";
 static char g_status[112] = "EuroTRK Linux v2.4.5 | Space:Play | Alt+Y:CVMOD | F10:Help";
-static int g_preview = 0, g_help = 0, g_hscroll = 0, g_zoom = 0, g_theme = 1, g_quit = 0;
+static int g_preview = 0, g_help = 0, g_bank_ui = 0, g_hscroll = 0, g_zoom = 0, g_theme = 1, g_quit = 0;
 
 static void alsa_connect(int target) {
     if (!g_seq) return;
@@ -240,6 +240,22 @@ static void render_ui(Display *dpy, Window win, Pixmap pix, GC gc, int w, int h)
     g_cur_col = fg_txt; xft_txt(dpy, 10, h - 30, b1, (int)strlen(b1));
     xft_txt(dpy, 10, h - 10, b2, (int)strlen(b2));
 
+    if (g_bank_ui) {
+        XSetForeground(dpy, gc, rgb(20,24,34)); XFillRectangle(dpy, win, gc, 40, 40, w - 80, 380);
+        XSetForeground(dpy, gc, fg_txt); g_cur_col = fg_txt; XDrawRectangle(dpy, win, gc, 40, 40, w - 80, 380);
+        xft_txt(dpy, 56, 60, "SONG BANK MANAGER (B01-B16) | [UP/DN] Select [S] Save [ENTER/L] Load [DEL] Clear [ESC]", 86);
+        for (int i = 0; i < 16; i++) {
+            char fn[64], row[128], nm[16] = "<EMPTY>"; uint16_t bpm = 0;
+            snprintf(fn, sizeof(fn), "banks/BANK%02d.TRK", i+1);
+            FILE *fp = fopen(fn, "rb");
+            if (fp) { uint8_t hdr[32]; if (fread(hdr,1,32,fp)==32 && hdr[0]=='T' && hdr[1]=='R' && hdr[2]=='K') { memcpy(nm,hdr+6,8); nm[8]=0; bpm=(uint16_t)(hdr[14]|(hdr[15]<<8)); } fclose(fp); }
+            int sel = (i == (g_bank - 1));
+            if (sel) { XSetForeground(dpy, gc, rgb(55,115,205)); XFillRectangle(dpy, win, gc, 54, 70 + i * 20, w - 108, 19); }
+            if (bpm) snprintf(row, sizeof(row), " BANK %02d : %-10s (%u BPM)   [banks/BANK%02d.TRK]", i+1, nm, bpm, i+1);
+            else snprintf(row, sizeof(row), " BANK %02d : <EMPTY>               [banks/BANK%02d.TRK]", i+1, i+1);
+            g_cur_col = sel ? rgb(255,255,255) : fg_txt; xft_txt(dpy, 58, 84 + i * 20, row, (int)strlen(row));
+        }
+    }
     if (g_help) {
         XSetForeground(dpy, gc, thm(rgb(48,43,35), rgb(52,52,52), rgb(22,26,34)));
         XFillRectangle(dpy, win, gc, 30, 40, w - 60, h - 80);
@@ -309,7 +325,15 @@ int main(int argc, char **argv) { int g_fs = 0;
                 trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % 2];
                 trk_track_t *tr = &pat->tracks[g_trk.sel_track];
                 trk_step_t *st = &tr->steps[g_trk.sel_step];
-                if (g_quit) { if (ks == XK_y || ks == XK_Y) run = 0; else if (ks == XK_n || ks == XK_N || ks == XK_Escape) g_quit = 0; }
+                if (g_bank_ui) {
+                    if (ks == XK_Escape || ks == XK_F2) g_bank_ui = 0;
+                    else if (ks == XK_Up) g_bank = g_bank > 1 ? g_bank - 1 : 16;
+                    else if (ks == XK_Down) g_bank = g_bank < 16 ? g_bank + 1 : 1;
+                    else if (ks == XK_s || ks == XK_S) bank_io(1);
+                    else if (ks == XK_Return || ks == XK_l || ks == XK_L) { bank_io(0); g_bank_ui = 0; }
+                    else if (ks == XK_Delete) { char fn[64]; snprintf(fn,sizeof(fn),"banks/BANK%02d.TRK",g_bank); remove(fn); snprintf(g_status,sizeof(g_status),"Cleared Bank B%02d",g_bank); }
+                }
+                else if (g_quit) { if (ks == XK_y || ks == XK_Y) run = 0; else if (ks == XK_n || ks == XK_N || ks == XK_Escape) g_quit = 0; }
                 else if (g_help) { if (ks == XK_Escape || ks == XK_F10) { g_help = 0; g_hscroll = 0; } else if (ks == XK_Down) g_hscroll++; else if (ks == XK_Up && g_hscroll > 0) g_hscroll--; }
                 else if (ctrl) {
                     if (ks == XK_q) g_quit = 1;
@@ -333,6 +357,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                 } else if (alt) {
                     trk_save_undo();
                     if (ks == XK_F1) alsa_connect(g_dest_idx + 1);
+                    else if (ks == XK_F2) g_bank_ui ^= 1;
                     else if (ks == XK_F3) { g_bank = (g_bank == 1 ? 16 : g_bank - 1); snprintf(g_status, sizeof(g_status), "Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)", g_bank); }
                     else if (ks == XK_F4) { g_bank = (g_bank == 16 ? 1 : g_bank + 1); snprintf(g_status, sizeof(g_status), "Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)", g_bank); }
                     else if (ks == XK_F5) { mkdir("banks", 0755); char bf[32]; snprintf(bf, sizeof(bf), "banks/BANK%02d.TRK", g_bank); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t bl=trk_serialize_song(b,sizeof(b)); FILE *f=fopen(bf,"wb"); if(f&&bl>0){fwrite(b,1,bl,f);fclose(f);snprintf(g_status,sizeof(g_status),"Saved %s",bf);} }
@@ -393,6 +418,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_Page_Down || ks == XK_F1) { if (g_trk.octave > -2) g_trk.octave--; }
                     else if (ks == XK_plus || ks == XK_equal) { if (s->bpm < 240) s->bpm++; }
                     else if (ks == XK_minus) { if (s->bpm > 40) s->bpm--; }
+                    else if (ks == XK_F2) g_bank_ui ^= 1;
                     else if (ks == XK_F3) trk_tool_probability(g_trk.sel_step, (uint8_t)(((st->prob_2pct + 5u) % 55u) * 2u), 0);
                     else if (ks == XK_F4) trk_tool_ratchet(g_trk.sel_step, (uint8_t)((st->ratchet % 4u) + 1u));
                     else if (ks == XK_F5) trk_tool_cond(g_trk.sel_step, (uint8_t)((st->cond + 1u) % TRK_COND_COUNT));

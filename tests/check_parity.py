@@ -24,7 +24,7 @@ features = [
     ("19. Transpose & Rotate",             "trk_tool_transpose" in fm1,"trk_tool_transpose" in pc, "trk_tool_transpose" in lx),
     ("20. Undo (Angra)",                   "trk_tool_undo" in fm1,     "trk_tool_undo" in pc,      "trk_tool_undo" in lx),
     ("21. Spara / Ladda .TRK-latar",       "trk_prep_save" in fm1,     "do_save_trk" in pc,        "trk_serialize_song" in lx),
-    ("22. 16-platsers Låtbank (B01-B16)",  "TRK_FLASH_SLOTS" in fm1,   "g_bank" in pc,             "g_bank" in lx),
+    ("22. 16-platsers Låtbank UI (Alt+F2)", "TRK_FLASH_SLOTS" in fm1,   "g_bank_ui" in pc,          "g_bank_ui" in lx),
     ("23. Track Mode (NOTE/DRUM/CLK/CVMD)", "TRK_TYPE_CVMOD" in fm1 or "CVMD" in fm1, "TRK_TYPE_CVMOD" in pc or "CVMD" in pc, "TRK_TYPE_CVMOD" in lx or "CVMD" in lx),
     ("24. Clock Div / Mult (1/8..8x)",       "trk_step_clk_div" in fm1, "clk_div" in pc,         "clk_div" in lx),
     ("25. Play Direction (FWD/REV/PING/RND)","play_dir" in fm1,        "play_dir" in pc,        "play_dir" in lx),
