@@ -1,35 +1,29 @@
 ================================================================================
-  EUROTRK v2.4.5+ // STATUS & CHECKLISTA (UPPDATERAD: 2026-12-16)
-  Repo: Rupokupo/FM1-Eurorack (Branch: eurorack-tracker | Release: v2.4.5)
+  EUROTRK v2.4.6 // STATUS & CHECKLISTA (UPPDATERAD: 2026-12-16)
+  Repo: Rupokupo/FM1-Eurorack (Branch: eurorack-tracker | Release: v2.4.6 LIVE)
 ================================================================================
 
-[ 1. KLART & PUSHAT (2026-12-16) ]
-- Alla plattformar synkade (M-VAVE FM-1, Windows 156 KB, Linux X11/ALSA 112 KB).
-- Aktiverat & testat de 3 nya RAM-funktionerna i både Windows och Linux:
-  * Ctrl+Tab          : Song Slot A / B (2 kompletta 16-spårslåtar i RAM samtidigt)
-  * Shift+Tab / Alt+Q : Bar-synchronized Queued Pattern (köa P1/P2 vid taktstreck)
+[ 1. KLART & PUBLICERAT I v2.4.6 (2026-12-16) ]
+- GitHub Release v2.4.6 publicerad med nybyggda binärer, manualer & SHA256SUMS.txt:
+  * EuroTRK-FM1-v2.4.6.fwsc          (M-VAVE FM-1 hårdvarufirmware, 610 KB)
+  * EuroTRK-PC-v2.4.6.exe            (Windows fristående desktop-app, 156 KB)
+  * EuroTRK-Linux-v2.4.6             (Native Linux X11 + Xft + ALSA MIDI, 112 KB)
+  * EuroTRK-FM1-v2.4.6-MANUAL-*.txt & EuroTRK-Desktop-v2.4.6-Manual-*.txt
+- 32/32 verifierade funktioner i 100 % paritet tvärs över FM-1, Windows & Linux:
+  * Ctrl+Tab          : RAM Slot A / B (2 kompletta 16-spårslåtar i minnet)
+  * Shift+Tab / Alt+Q : Taktsynkad Pattern Queue (PAT: P1*)
   * Ctrl+K / Ctrl+L   : Block Copy (4/8/16 steg) & Block Paste
-  * Alt+F3..F6        : Frivillig 16-platsers Live Bank B01-B16 (noll filer om ej använd)
-- Fullt automatiskt testskript tillagt: ./tests/test_all_features.sh (ALL TESTS PASSED).
-- Inbyggd F10-hjälp, desktop-manualer (EN/SWE) & Linux grafiska fildialoger uppdaterade.
+  * Alt+W / Alt+3..6  : Full Order List / Pattern Chain-editor
+  * Alt+7 / Alt+8     : Track Clock Div / Mult (1/8..8x)
+  * Alt+U             : Humanize (velocity & micro-timing)
+  * Alt+F3..F6        : Frivillig 16-platsers Live Bank B01-B16 (noll filer om oanvänd)
+- Samlat verifieringsskript: ./tests/verify_all.sh (4-stegs test & 32/32 paritet).
 
-[ 2. NÄR DU SITTER VID "think" (LINUX-DATORN HEMMA) ]
-  cd ~/FM1-Eurorack
-  git pull origin eurorack-tracker
-  ./tests/test_all_features.sh && ./linux/build_linux.sh
-  ./linux/EuroTRK-Linux-v2.4.5
+[ 2. IKVÄLL VID "think" (LINUX) & MODWIGGLER ]
+- På "think": cd ~/FM1-Eurorack && git pull origin eurorack-tracker && ./tests/verify_all.sh
+- Uppdatera ModWiggler-tråden med EuroTRK v2.4.6.
 
-[ 3. NÄSTA MÖJLIGA STEG ]
-- Bygga VCV Rack 2-plugin (vcv/) med 16-kanals polyfoniska V/Oct, Gate & CVMOD-utgångar
-  samt .TRK-filimport/export.
-================================================================================
-
-[ 4. RASPBERRY PI EURORACK-MODUL (ATT GÖRA-LISTA) ]
-- Hårdvara (totalkostnad ~400-700 kr om Pi + trådlöst tgb + CM1A finns):
-  * Raspberry Pi (Pi 3A+ / Pi 4) + 2,4 GHz USB-dongel för trådlöst minitangentbord.
-  * Vanlig USB-kabel rakt in i Behringer CM1A (ALSA MIDI + 14-bitars CVMOD).
-  * 4,3" eller 5" HDMI/DSI-skärm (800x480, ~24-28 HP i 3U Eurorack-rack) + 12V->5V DC-DC.
-- Mjukvara att lägga till i linux/eurotrk_linux.c vid bygge:
-  * Ramlöst helskärmsläge (--fullscreen / F11) & autostart vid strömpåslag.
-  * (Valfritt) GPIO-stöd för fysiska Play/Stop-knappar och analog 3,5 mm Clock In.
+[ 3. KOMMANDE PROJEKT (NÄR LUSTEN FALLER PÅ) ]
+- Raspberry Pi Eurorack-modul (--fullscreen / F11 + 5" skärm + USB-MIDI till CM1A).
+- VCV Rack 2-plugin (vcv/) med 16-kanals polyfoniska V/Oct, Gate & CVMOD-utgångar.
 ================================================================================
