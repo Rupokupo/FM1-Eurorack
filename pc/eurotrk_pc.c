@@ -591,7 +591,12 @@ static int key_semi(WPARAM vk) {
     }
 }
 
-static void bank_io(int save);
+static void bank_io(int save) {
+    char bf[32]; snprintf(bf, sizeof(bf), "banks/BANK%02d.TRK", g_bank);
+    static uint8_t b[sizeof(trk_song_file_t) + 64];
+    if (save) { _mkdir("banks"); uint32_t bl = trk_serialize_song(b, sizeof(b)); FILE *f = fopen(bf, "wb"); if (f && bl > 0) { fwrite(b, 1, bl, f); fclose(f); snprintf(g_status, sizeof(g_status), "Saved %s", bf); } }
+    else { FILE *f = fopen(bf, "rb"); if (f) { size_t rl = fread(b, 1, sizeof(b), f); fclose(f); trk_deserialize_song(b, (uint32_t)rl); snprintf(g_status, sizeof(g_status), "Loaded %s", bf); } else snprintf(g_status, sizeof(g_status), "Empty Bank: %s", bf); }
+}
 static void toggle_fs(HWND hw) {
     DWORD st = GetWindowLong(hw, GWL_STYLE);
     if (!g_fs) {
