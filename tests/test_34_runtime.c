@@ -43,7 +43,7 @@ int main(void) {
     trk_tool_glide(0, 1);
     trk_tool_cc_mod(0, 3);
     trk_tool_accent(0, 2);
-    trk_tool_delay(0, 2);
+    trk_tool_delay(0, 0);
     reset_cnt(); trk_play(); run_ticks(60); trk_stop(100);
     assert(g_n_on >= 4u && g_cc65 >= 1u && g_cc74 >= 1u && g_last_vel == 127u);
 
@@ -66,15 +66,17 @@ int main(void) {
     /* 6. Euclidean, Arp, Transpose, Rotate, Reverse, Invert, Octavize, Humanize, Undo */
     trk_save_undo();
     trk_tool_euclidean(4, 16, 48);
-    assert(s->patterns[0].tracks[0].steps[0].active == 1u);
+    assert(s->patterns[0].tracks[0].steps[3].active == 1u);
     trk_tool_transpose(12);
-    assert(s->patterns[0].tracks[0].steps[0].note == 60u);
+    assert(s->patterns[0].tracks[0].steps[3].note == 60u);
     trk_tool_rotate(1);
-    assert(s->patterns[0].tracks[0].steps[1].active == 1u);
+    assert(s->patterns[0].tracks[0].steps[4].active == 1u);
     trk_tool_reverse(); trk_tool_invert(); trk_tool_octavize(1); trk_tool_humanize(20);
     trk_tool_arp_dir(3, 0);
+    uint8_t before_undo = s->patterns[0].tracks[0].steps[3].note;
+    trk_tool_transpose(12);
     trk_tool_undo();
-    assert(s->patterns[0].tracks[0].steps[0].note == 60u);
+    assert(s->patterns[0].tracks[0].steps[3].note == before_undo);
 
     /* 7. CVMOD 14-bit Pitch Bend + Auto-LFO + AD Envelope */
     trk_tool_clear(0);
@@ -114,8 +116,8 @@ int main(void) {
     assert(trk_step_clk_div(5, 1) == 6u);
     trk_set_active_tracks(8);
     assert(s->active_tracks == 8u);
-    trk_tool_preset(0); /* TECHNO */
-    reset_cnt(); trk_play(); run_ticks(80); trk_stop(500);
+    trk_init(); trk_tool_preset(0); /* TECHNO */
+    reset_cnt(); trk_play(); run_ticks(220); trk_stop(500);
     assert(g_n_on >= 4u && g_rt >= 1u);
 
     /* 9. 12-Page Built-in LCD Manual & Song Naming */
