@@ -94,6 +94,9 @@
 - Alt + Enter         : Toggle borderless Fullscreen (or launch with --fullscreen).
 - --embedded (Linux)  : Hardware Kiosk Mode: locks fullscreen, disables OS file
                         dialogs (uses AAA001.TRK / Alt+F2 bank), requires Ctrl+Shift+Q.
+- Raspberry Pi (1-5)  : Use EuroTRK-Pi-armhf-v2.4.7 (Pi 1/Zero/2/3/4/5) or
+                        EuroTRK-Pi-arm64-v2.4.7 (64-bit Pi 3/4/5). Run ./linux/install_pi_kiosk.sh
+                        for 1-minute autostart hardware kiosk setup.
 - Alt + B / Alt + Z   : Switch Color Theme / Zoom visible tracks (16 -> Active -> 8 -> 4).
 - Ctrl + PgUp / PgDn  : [Windows Exclusive] Increase / Decrease UI & grid font
                         size live to fit any screen (Ctrl + 0 resets to default).

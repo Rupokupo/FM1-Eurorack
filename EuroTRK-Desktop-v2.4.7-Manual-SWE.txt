@@ -94,6 +94,9 @@
 - Alt + Enter         : Växla ramlöst Helskärmsläge (eller starta med --fullscreen).
 - --embedded (Linux)  : Hårdvaru-/Kioskläge: låser helskärm, stänger av externa
                         fildialoger (kör AAA001.TRK / Alt+F2), kräver Ctrl+Shift+Q.
+- Raspberry Pi (1-5)  : Kör EuroTRK-Pi-armhf-v2.4.7 (Pi 1/Zero/2/3/4/5) eller
+                        EuroTRK-Pi-arm64-v2.4.7 (64-bitars Pi 3/4/5). Kör ./linux/install_pi_kiosk.sh
+                        för 1-minuts autostart som dedikerad hårdvarumodul.
 - Alt + B / Alt + Z   : Switch Color Theme / Zoom visible tracks (16 -> Active -> 8 -> 4).
 - Ctrl + PgUp / PgDn  : [Exklusivt for Windows] Increase / Decrease UI & grid font
                         size live to fit any screen (Ctrl + 0 resets to default).
