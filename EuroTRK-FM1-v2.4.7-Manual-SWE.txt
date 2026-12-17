@@ -104,3 +104,15 @@
 - CM1A Duophonic-tips : Ställ CM1A Pitch Bend på +/-12 halvtoner. Koppla Spår 1 (NOTE)
                         till CV1/TRIG1 (Ton+Gate) och Spår 2 (CVMD) till CV2 (Filter/VCA).
 ================================================================================
+
+[ FILNAMNSKONVENTION (AAA001.TRK) & EMBEDDED-ARBETSFLÖDE ]
+- Hårdvaruformat        : FM-1 och Linux/Pi --embedded-läge använder 8.3-namn som
+                        AAA001.TRK (AAA = Låt-ID, 001 = Version). Ny version räknar
+                        upp automatiskt till AAA002.TRK; ny låt -> AAB001.TRK.
+- Fördelar i Embedded   : Slipper skärmtangentbord och externa OS-fildialoger på
+                        FM-1 och Raspberry Pi-kiosk, och ger blixtsnabba 1-knapps
+                        versionssparningar under live-jam.
+- Valfritt på Desktop   : På Windows och Linux är AAA001.TRK helt VALFRITT — använd
+                        Ctrl+S / Ctrl+O för att spara och ladda valfria filnamn,
+                        med bibehållen 100 % kompatibilitet med FM-1.
+================================================================================

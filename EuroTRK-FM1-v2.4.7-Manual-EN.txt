@@ -101,3 +101,15 @@
 - CM1A Duophonic Tip  : Set CM1A Pitch Bend to +/-12 semi. Patch Track 1 (NOTE) to
                         CV1/TRIG1 (Pitch+Gate) and Track 2 (CVMD) to CV2 (Filter/VCA).
 ================================================================================
+
+[ FILE NAMING CONVENTION (AAA001.TRK) & EMBEDDED WORKFLOW ]
+- Hardware Format       : FM-1 and Linux/Pi --embedded mode use 8.3 names like
+                        AAA001.TRK (AAA = Song ID, 001 = Version). Saving a new
+                        version auto-increments to AAA002.TRK; new song -> AAB001.TRK.
+- Why It Helps          : Eliminates slow on-screen keyboards and external OS file
+                        popups on FM-1 and Raspberry Pi kiosk setups, giving instant
+                        1-button version backups during live jams.
+- Optional on Desktop   : On Windows and Linux desktop, AAA001.TRK is completely
+                        OPTIONAL — use Ctrl+S / Ctrl+O to save or load any custom
+                        filename you like, while staying 100% compatible with FM-1.
+================================================================================
