@@ -7,6 +7,7 @@ python3 tests/check_parity.py
 
 echo "=== [2/4] Kor fullstandigt funktionstest (Slot A/B, Block Copy/Paste, Pattern Queue, CVMOD) ==="
 ./tests/test_all_features.sh
+gcc -O2 -I. -Ifirmware/src tests/test_34_runtime.c firmware/src/tracker.c firmware/src/tracker_ui.c -lm -o /tmp/test_34_runtime && /tmp/test_34_runtime
 
 echo "=== [3/4] Bygger och testar Windows-binaren (EuroTRK-PC) ==="
 ./pc/test_pc.sh

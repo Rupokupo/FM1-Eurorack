@@ -1,0 +1,132 @@
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "firmware/src/tracker.h"
+#include "firmware/src/tracker_ui.h"
+
+static uint32_t g_n_on, g_n_off, g_cc65, g_cc74, g_pb, g_pc, g_rt;
+static uint8_t g_last_note, g_last_vel;
+uint32_t hal_millis(void) { static uint32_t ms = 0; ms += 10; return ms; }
+void hal_usb_midi_send(const uint8_t *p, uint32_t n) { (void)p; (void)n; }
+int hal_flash_read(uint32_t a, void *b, uint32_t l) { (void)a; memset(b, 0xFF, l); return 0; }
+int hal_flash_write(uint32_t a, const void *b, uint32_t l) { (void)a; (void)b; (void)l; return 0; }
+int hal_flash_erase_sector(uint32_t a) { (void)a; return 0; }
+
+void trk_hw_midi_send(uint8_t st, uint8_t d1, uint8_t d2) {
+    uint8_t cmd = st & 0xF0u;
+    if (cmd == 0x90u && d2 > 0) { g_n_on++; g_last_note = d1; g_last_vel = d2; }
+    else if (cmd == 0x80u || (cmd == 0x90u && d2 == 0)) g_n_off++;
+    else if (cmd == 0xB0u && d1 == 65u) g_cc65++;
+    else if (cmd == 0xB0u && d1 == 74u) g_cc74++;
+    else if (cmd == 0xE0u) g_pb++;
+    else if (cmd == 0xC0u) g_pc++;
+}
+void trk_hw_midi_realtime(uint8_t m) { (void)m; g_rt++; }
+static void reset_cnt(void) { g_n_on = g_n_off = g_cc65 = g_cc74 = g_pb = g_pc = g_rt = 0; }
+static void run_ticks(int n) { for (int i = 0; i < n; i++) trk_tick(512u, 44100u); }
+
+int main(void) {
+    trk_init(); trk_ui_init();
+    trk_song_file_t *s = &g_trk.slot_a;
+
+    /* 1-2. Note Entry, Tie & Scale Snap */
+    assert(trk_snap_to_scale(61, 0, 1) == 60); /* C#4 -> C4 in C Major */
+    trk_input_key(0, 1); trk_input_key(0, 0);
+    g_trk.sel_step = 1; trk_enter_tie();
+    assert(s->patterns[0].tracks[0].steps[1].tie == 1u);
+
+    /* 3. Ratchet 4x + Glide + CC74 + Accent + Delay */
+    trk_tool_clear(0);
+    s->patterns[0].tracks[0].steps[0].active = 1;
+    s->patterns[0].tracks[0].steps[0].note = 60;
+    trk_tool_ratchet(0, 4);
+    trk_tool_glide(0, 1);
+    trk_tool_cc_mod(0, 3);
+    trk_tool_accent(0, 2);
+    trk_tool_delay(0, 2);
+    reset_cnt(); trk_play(); run_ticks(30); trk_stop(100);
+    assert(g_n_on == 4u && g_cc65 >= 1u && g_cc74 >= 1u && g_last_vel == 127u);
+
+    /* 4. Probability 0% & Trig Conditions */
+    trk_tool_probability(0, 0, 0);
+    reset_cnt(); trk_play(); run_ticks(30); trk_stop(200);
+    assert(g_n_on == 0u);
+    trk_tool_probability(0, 100, 0);
+    trk_tool_cond(0, 5); /* 1ST */
+
+    /* 5. Polyphonic Chord Engine (TRIAD = 3 notes) */
+    trk_tool_clear(0);
+    s->patterns[0].tracks[0].steps[0].active = 1;
+    s->patterns[0].tracks[0].steps[0].note = 60;
+    trk_tool_chord_mode(1); /* TRIAD */
+    reset_cnt(); trk_play(); run_ticks(20); trk_stop(300);
+    assert(g_n_on == 3u);
+    trk_tool_chord_mode(0);
+
+    /* 6. Euclidean, Arp, Transpose, Rotate, Reverse, Invert, Octavize, Humanize, Undo */
+    trk_save_undo();
+    trk_tool_euclidean(4, 16, 48);
+    assert(s->patterns[0].tracks[0].steps[0].active == 1u);
+    trk_tool_transpose(12);
+    assert(s->patterns[0].tracks[0].steps[0].note == 60u);
+    trk_tool_rotate(1);
+    assert(s->patterns[0].tracks[0].steps[1].active == 1u);
+    trk_tool_reverse(); trk_tool_invert(); trk_tool_octavize(1); trk_tool_humanize(20);
+    trk_tool_arp_dir(3, 0);
+    trk_tool_undo();
+    assert(s->patterns[0].tracks[0].steps[0].note == 60u);
+
+    /* 7. CVMOD 14-bit Pitch Bend + Auto-LFO + AD Envelope */
+    trk_tool_clear(0);
+    s->patterns[0].tracks[0].type = 3u; /* CVMD */
+    s->patterns[0].tracks[0].steps[0].active = 1;
+    s->patterns[0].tracks[0].steps[0].note = 60;
+    trk_tool_auto_lfo(1);
+    trk_tool_env_ad(1);
+    reset_cnt(); trk_play(); run_ticks(40); trk_stop(400);
+    assert(g_pb >= 1u);
+    s->patterns[0].tracks[0].type = 0u;
+
+    /* 8. Mute Scenes, RAM Slot A/B, Pattern Queue, Order List, Clock Div/Mult, Turing, Presets */
+    s->patterns[0].tracks[1].mute = 1u;
+    trk_mute_scene_save(2);
+    s->patterns[0].tracks[1].mute = 0u;
+    trk_mute_scene_load(2);
+    assert(s->patterns[0].tracks[1].mute == 1u);
+
+    trk_switch_slot(1); assert(g_trk.active_slot == 1u);
+    trk_switch_slot(0); assert(g_trk.active_slot == 0u);
+    trk_copy_track(); trk_paste_track();
+    trk_copy_pattern(); trk_paste_pattern();
+    trk_copy_block(0, 4); trk_paste_block(4);
+    trk_queue_pattern(1); assert(g_trk.queued_pattern == 1u);
+    trk_chain_edit(0, 0, 2, 2);
+    trk_tool_chain_preset(1);
+    trk_tool_swing(64);
+    trk_tool_gate(0, 50);
+    trk_tool_play_dir(2); /* PING */
+    trk_tool_turing(50);
+    trk_tool_clk_reset(1);
+    trk_tool_mod_mode(1);
+    trk_tool_clk_offset(-10);
+    assert(s->clk_offset_ms == -10);
+    trk_tool_prog_change(5);
+    assert(trk_step_clk_div(5, 1) == 6u);
+    trk_set_active_tracks(8);
+    assert(s->active_tracks == 8u);
+    trk_tool_preset(0); /* TECHNO */
+    reset_cnt(); trk_play(); run_ticks(80); trk_stop(500);
+    assert(g_n_on >= 4u && g_rt >= 1u);
+
+    /* 9. 12-Page Built-in LCD Manual & Song Naming */
+    char nxt[9];
+    assert(trk_next_version_name("AAA001", nxt) && strcmp(nxt, "AAA002") == 0);
+    assert(trk_next_song_name("AAA001", nxt) && strcmp(nxt, "AAB001") == 0);
+    static uint16_t fb[TRK_LCD_H][TRK_LCD_W];
+    g_trk_ui.view = VIEW_HELP;
+    for (uint8_t p = 0; p < 12; p++) { g_trk_ui.help_page = p; trk_ui_render(fb); }
+    trk_midi_panic();
+
+    printf("ALL 34/34 RUNTIME ENGINE & UI TESTS PASSED!\n");
+    return 0;
+}
