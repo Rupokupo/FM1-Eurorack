@@ -32,7 +32,7 @@ int main(void) {
     /* 1-2. Note Entry, Tie & Scale Snap */
     assert(trk_snap_to_scale(61, 0, 1) == 60); /* C#4 -> C4 in C Major */
     trk_input_key(0, 1); trk_input_key(0, 0);
-    g_trk.sel_step = 1; trk_enter_tie();
+    g_trk.sel_step = 1; trk_enter_tie(); g_trk.sel_step = 0;
     assert(s->patterns[0].tracks[0].steps[1].tie == 1u);
 
     /* 3. Ratchet 4x + Glide + CC74 + Accent + Delay */
