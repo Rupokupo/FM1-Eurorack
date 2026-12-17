@@ -345,7 +345,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                 else if (g_quit) { if (ks == XK_y || ks == XK_Y) run = 0; else if (ks == XK_n || ks == XK_N || ks == XK_Escape) g_quit = 0; }
                 else if (g_help) { if (ks == XK_Escape || ks == XK_F10) { g_help = 0; g_hscroll = 0; } else if (ks == XK_Down) g_hscroll++; else if (ks == XK_Up && g_hscroll > 0) g_hscroll--; }
                 else if (ctrl) {
-                    if (ks == XK_q) { if (g_emb && !shift) strcpy(g_status, "Embedded: Ctrl+Shift+Q to quit"); else g_quit = 1; }
+                    if (ks == XK_q) { if (g_emb && !(ev.xkey.state & ShiftMask)) strcpy(g_status, "Embedded: Ctrl+Shift+Q to quit"); else g_quit = 1; }
                     else if (ks == XK_Tab || ks == XK_ISO_Left_Tab) { trk_switch_slot(g_trk.active_slot ^ 1u); snprintf(g_status,sizeof(g_status),"Slot %c",g_trk.active_slot?'B':'A'); }
                     else if (ks == XK_k) { trk_copy_block(g_trk.sel_step, 4); strcpy(g_status, "Copied Block"); }
                     else if (ks == XK_l) { trk_save_undo(); trk_paste_block(g_trk.sel_step); strcpy(g_status, "Pasted Block"); }
