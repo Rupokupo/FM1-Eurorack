@@ -1,0 +1,61 @@
+================================================================================
+  EUROTRK FM-1 v2.4.7 // HARDWARE USER MANUAL (M-VAVE FM-1 EURORACK TRACKER)
+================================================================================
+  Firmware: EuroTRK-FM1-v2.4.7.fwsc | File Format: TRK2 (.TRK) | License: GPL-3.0
+================================================================================
+
+[ 1. HARDWARE KNOBS & NAVIGATION ]
+- Knob 1 (K1)         : Select Active Track (1 - 16). Hold FX + K1: Set visible tracks.
+- Knob 2 (K2)         : Move Row cursor (1 - 128). Hold FX + K2: Jump 16 rows.
+- Knob 3 (K3)         : Track Mode (NOTE / TRIG / CLK / CVMD). Hold FX + K3: Div/Mult or Drum note.
+- Knob 4 (K4)         : Tempo BPM (40 - 240). Hold FX + K4: Fast BPM +/-5.
+- OCT- / OCT+         : Shift Octave (-2 to +4). Hold FX + OCT-/+: Track Length (1 - 128).
+- SEQ                 : Open / Close 32 SEQ Tools menu.
+- FX + SEQ            : Open / Close 13-item FILES & Edit menu (scrolls smoothly 1-13).
+
+[ 2. NOTE ENTRY & LIVE PERFORMANCE ]
+- Keys 1 - 16         : Enter scale-quantized note at cursor + live MIDI preview.
+- OCT- + OCT+         : Enter Gapless Tie (===) to sustain note into next step.
+- REC (Hold)          : Clear / Rest active step (---).
+- FX + Key 1 - 16     : Mute / Unmute Track 1 - 16 live.
+- REC + Key 1 - 16    : Solo Track 1 - 16 live (press again to exit Solo).
+- PLAY                : Start / Stop playback (auto-locks to incoming USB MIDI Clock).
+- FX + PLAY (Hold)    : Live Fill mode (activates FILL trig conditions while held).
+- 2x REC (<450 ms)    : Hardware MIDI Panic (sends CC 64/65/120/123 across all 16 ch).
+
+[ 3. RAM SLOTS, PATTERN QUEUE & ORDER LIST ]
+- SAVE                : Toggle between RAM Slot A and Slot B (2 full songs in RAM).
+- FX + SAVE + 2x OCT+ : Save numbered song variant (AAA001 -> AAA002) to SPI Flash.
+- Pattern Queue       : Open FX + SEQ -> item 10 (QUEUE NEXT PATTERN P1/P2). Queues
+                        pattern with * and switches cleanly on beat 1 of next bar.
+- Order List          : Open SEQ -> tool 9 (ORDER) to chain P1/P2 with repeats (1x-8x).
+
+[ 4. TRACK MODES & 14-BIT CVMOD (BEHRINGER CM1A) ]
+- NOTE                : Standard melodic MIDI notes + gate + per-step CC 74.
+- TRIG                : Fixed percussive trigger note (set note with FX + K3).
+- CLK                 : Sends clock trigger pulses on every active step.
+- CVMD                : 14-bit Pitch Bend CV Modulator — holds a silent gate (C-3) and
+                        converts Auto-LFO, CC 74, Velocity Accents & AD Envelope into
+                        smooth analog CV via Behringer CM1A (set Pitch Bend +/-12 semi,
+                        or use CM1A Duophonic Mode: T1 = Pitch/Gate, T2 CVMD = CV2 mod).
+
+[ 5. FLASH FILE SYSTEM & COPY/PASTE (FX + SEQ) ]
+- 32 Song Slots in 512 KB SPI Flash (confirm writes with 2x OCT+):
+  1. LOAD FROM SELECTED SLOT      8. COPY ACTIVE PATTERN
+  2. SAVE (OVERWRITE CURRENT)     9. PASTE PATTERN TO ACTIVE
+  3. SAVE VARIANT (AAA001->002)  10. QUEUE NEXT PATTERN (P1/P2)
+  4. SAVE AS NEW (AAA001->AAB001)11. COPY 4-STEP BLOCK
+  5. SWITCH RAM SLOT A / B       12. PASTE 4-STEP BLOCK
+  6. COPY ACTIVE TRACK           13. BUILT-IN MANUAL (1-12)
+  7. PASTE TRACK TO ACTIVE
+- Boot + REC          : Mounts FM-1 SPI Flash over USB as a Mass Storage drive to
+                        drag-and-drop .TRK songs directly to/from Windows or Linux.
+
+[ 6. ALL 32 SEQ TOOLS & BUILT-IN 12-PAGE LCD MANUAL ]
+- 1-8   : 1.TRSP 2.ROT 3.EUCL 4.FILL 5.PROB 6.SCALE 7.RATCH 8.SWING
+- 9-16  : 9.ORDER 10.UNDO 11.GLIDE 12.GATE 13.HUMAN 14.CC74 15.ARP 16.CHAN
+- 17-24 : 17.CLEAR 18.DELAY 19.OCTAV 20.LFO 21.PC 22.COND 23.ACC 24.DIR
+- 25-32 : 25.TURING 26.SCENES 27.CHORD 28.RESET 29.MOD/CHK 30.CC ENV 31.PRESET 32.CLK OFF
+- Built-in LCD Guide  : Open FX + SEQ -> item 13 to browse all 12 manual pages (1/12-12/12)
+                        on the FM-1 screen using Knob 2 or OCT- / OCT+.
+================================================================================

@@ -39,7 +39,7 @@
 - tests/verify_all.sh            : Huvudskript som kör alla 4 tester & byggen i ett svep
 - tools/make_release.sh          : Samlat release-, paketerings- och SHA256-skript
 - EuroTRK-Desktop-v2.4.7-Manual-*.txt  : Desktop-manualer (Engelska & Svenska)
-- FM1-Eurorack_MANUAL_*.txt      : FM-1 hårdvarumanualer (Engelska & Svenska)
+- EuroTRK-FM1-v2.4.7-Manual-*.txt      : FM-1 hårdvarumanualer (Engelska & Svenska)
 
 [ 3. DATORER & SNABBKOMMANDON ]
 - "Nyckelmaster" (Windows + WSL Ubuntu: ~/fm1-tracker):
