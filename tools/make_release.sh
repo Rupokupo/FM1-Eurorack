@@ -18,7 +18,7 @@ FW=$(find . -maxdepth 3 -name "*.fwsc" ! -path "./release-*/*" | head -n 1)
 [ -n "$FW" ] && cp "$FW" "$DIR/EuroTRK-FM1-${VER}.fwsc"
 (cd "$DIR" && rm -f SHA256SUMS.txt && sha256sum * > SHA256SUMS.txt)
 
-git tag -f "$VER" && git push -f origin "$VER"
+git tag -f "$VER" && git push -f dev "$VER"
 if command -v gh >/dev/null 2>&1; then
   gh release delete "$VER" -y 2>/dev/null || true
   gh release create "$VER" "$DIR"/* --title "EuroTRK $VER — M-VAVE FM-1 + Windows & Linux Desktop" --generate-notes
