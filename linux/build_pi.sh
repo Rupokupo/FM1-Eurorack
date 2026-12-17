@@ -3,11 +3,11 @@ set -e
 cd "$(dirname "$0")/.."
 
 if [ "${1:-}" = "--setup" ]; then
-    CODENAME=$(. /etc/os-release && echo "$VERSION_CODENAME")
     sudo dpkg --add-architecture armhf
     sudo dpkg --add-architecture arm64
-    [ -f /etc/apt/sources.list.d/ubuntu.sources ] && sudo sed -i 's/^Suites:/Architectures: amd64\nSuites:/' /etc/apt/sources.list.d/ubuntu.sources || true
-    printf "Types: deb\nURIs: http://ubuntu.com: %s %s-updates %s-security\nComponents: main universe\nArchitectures: armhf arm64\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n" "$CODENAME" "$CODENAME" "$CODENAME" | sudo tee /etc/apt/sources.list.d/pi-ports.sources >/dev/null
+    sudo cp /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list.d/pi-ports.sources
+    sudo sed -i 's/archive\.ubuntu\.com\/ubuntu/https://ubuntu.com\/ubuntu-ports/g; s/security\.ubuntu\.com\/ubuntu/https://ubuntu.com\/ubuntu-ports/g; s/^Suites:/Architectures: armhf arm64\nSuites:/' /etc/apt/sources.list.d/pi-ports.sources
+    sudo sed -i 's/^Suites:/Architectures: amd64\nSuites:/' /etc/apt/sources.list.d/ubuntu.sources
     sudo apt-get update
     sudo apt-get install -y gcc-arm-linux-gnueabihf gcc-aarch64-linux-gnu libx11-dev:armhf libxft-dev:armhf libasound2-dev:armhf libx11-dev:arm64 libxft-dev:arm64 libasound2-dev:arm64
 fi
