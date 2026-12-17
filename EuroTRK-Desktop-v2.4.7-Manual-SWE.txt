@@ -102,6 +102,7 @@
                         size live to fit any screen (Ctrl + 0 resets to default).
 - Ctrl + M            : [Exklusivt for Windows] Show / Hide top Windows menu bar.
 - Genre Presets       : Click preset buttons (Techno / Amen / IDM) in bottom bar.
+================================================================================
 
 [ 7. VARFÖR CVMOD (CVMD) ÄR UNIKT & EURORACK-INKOPPLING ]
 - 14-bitars analog CV : Enkla MIDI-to-CV-moduler (Behringer CM1A, Doepfer MCV4) saknar
