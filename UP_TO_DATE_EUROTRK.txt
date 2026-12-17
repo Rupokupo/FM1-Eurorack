@@ -97,7 +97,9 @@ ATT GÖRA INFÖR v2.4.8 (EFTER HÅRDVARUTEST AV FRYSTA v2.4.7):
    - Fristående modul med 16-kanals polyfoniska 1V/Oct, Gate, Velocity och
      14-bitars CVMOD-utgångar samt direktladdning av .TRK-filer.
 
-6. Variabel blocklängd i Order List (FastTracker II-stil):
+6. Visuell Song / Order List Editor (Alt+O popup + variabel blocklängd i FastTracker II-stil):
+   - Eget popup-fönster (som Alt+F2) med Upp/Ner för rad, Vänster/Höger för P1/P2 & reps,
+     Insert/Delete för att lägga till/ta bort rader samt +/- för egen steglängd (1-128) per block.
    - Låt varje plats/mönster i Order List ha sin egen steglängd (t.ex. P1 = 64 steg
      vers + P2 = 16 steg break/fill) och hoppa vidare exakt när blocket spelat klart,
      med bibehållen polymetrisk spårlängd inuti blocken.
