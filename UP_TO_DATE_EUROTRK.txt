@@ -96,3 +96,12 @@ ATT GÖRA INFÖR v2.4.8 (EFTER HÅRDVARUTEST AV FRYSTA v2.4.7):
 5. VCV Rack 2-plugin (vcv/):
    - Fristående modul med 16-kanals polyfoniska 1V/Oct, Gate, Velocity och
      14-bitars CVMOD-utgångar samt direktladdning av .TRK-filer.
+
+6. Variabel blocklängd i Order List (FastTracker II-stil):
+   - Låt varje plats/mönster i Order List ha sin egen steglängd (t.ex. P1 = 64 steg
+     vers + P2 = 16 steg break/fill) och hoppa vidare exakt när blocket spelat klart,
+     med bibehållen polymetrisk spårlängd inuti blocken.
+7. OBLIGATORISK REGEL — SKRIPTAT MOTORTEST FÖR ALLA FUNKTIONER:
+   - SAMTLIGA funktioner i EuroTRK (både alla 34 befintliga funktioner och varje ny
+     funktion som byggs i v2.4.8+) MÅSTE ha ett automatiserat, skriptat C-motortest
+     i tests/verify_all.sh som verifierar ljud-/MIDI-/CV-logiken innan godkännande.
