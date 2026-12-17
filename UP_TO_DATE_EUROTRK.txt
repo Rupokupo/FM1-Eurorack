@@ -126,3 +126,7 @@ ATT GÖRA INFÖR v2.4.8 (EFTER HÅRDVARUTEST AV FRYSTA v2.4.7):
 10. MIDI-In Step Record (Steginspelning via externt klaviatur):
    - Ta emot toner (och anslag) från en extern MIDI-klaviatur eller USB-MIDI-kontroller
      och skriv in dem steg för steg på det markerade spåret med automatisk stegning.
+11. Påskägg ("If you know, you know"): Permanent upplåsbart C64 / CHIPTRK-tema:
+   - Om man döper en låt till CHIPTRK eller SID6581 (eller slår Konami-koden i F10)
+     låses det hemliga Commodore 64-blå färgtemat upp och sparas permanent så att
+     Alt+B framöver roterar mellan 4 teman istället för 3 (med skriptat test).
