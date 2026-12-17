@@ -107,6 +107,15 @@ ATT GÖRA INFÖR v2.4.8 (EFTER HÅRDVARUTEST AV FRYSTA v2.4.7):
    - SAMTLIGA funktioner i EuroTRK (både alla 34 befintliga funktioner och varje ny
      funktion som byggs i v2.4.8+) MÅSTE ha ett automatiserat, skriptat C-motortest
      i tests/verify_all.sh som verifierar ljud-/MIDI-/CV-logiken innan godkännande.
+   - Utöka testsviten i v2.4.8 med dessa 4 stresstester:
+     a) Note-Off-balans: Verifiera att varje Note-On får motsvarande Note-Off vid
+        Stop, mönsterbyte (Pattern Queue), Tie (===) och Chord Engine (inga hängande toner).
+     b) Korrupta .TRK/.MID-filer: Mata laddare och .MID-import med trasiga/0-byte/felformaterade
+        filer och verifiera att motorn avvisar dem säkert utan krasch.
+     c) Extern MIDI-klockslav (0xFA/0xF8/0xFC): Simulera extern MIDI Clock-sync och
+        verifiera stabil stegframmatning utan drift.
+     d) Långtidskörning (10 000+ takter / ~30 min): Kör 16 spår med ackord, ratchets och
+        CVMOD för att utesluta tajmingdrift eller minnesproblem på FM-1.
 8. .TRK -> .MID Export (Standard MIDI File Export):
    - Exportera hela låten eller aktivt mönster till en vanlig .MID-fil (med spår,
      MIDI-kanaler, tempo och velocity) så att hårdvaru-jams enkelt kan öppnas i
