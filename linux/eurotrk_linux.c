@@ -73,8 +73,10 @@ static void note_name(uint8_t n, char *o) {
     snprintf(o, 6, "%s%d", N[n % 12u], oct < 0 ? 0 : oct);
 }
 
+static int g_emb = 0;
 static void file_action(int mode) {
     char cmd[512], path[256] = {0};
+    if (g_emb) { strcpy(path, mode == 2 ? "import.mid" : "AAA001.TRK"); goto direct_io; }
     if (mode == 0) strcpy(cmd, "zenity --file-selection --title='Open EuroTRK (.trk)' --file-filter='*.trk' 2>/dev/null");
     else if (mode == 1) strcpy(cmd, "zenity --file-selection --save --confirm-overwrite --filename='AAA001.TRK' --title='Save EuroTRK (.trk)' 2>/dev/null");
     else strcpy(cmd, "zenity --file-selection --title='Import MIDI (.mid)' --file-filter='*.mid *.midi' 2>/dev/null");
@@ -82,6 +84,7 @@ static void file_action(int mode) {
     if (p && fgets(path, sizeof(path), p)) { size_t l = strlen(path); while (l > 0 && (path[l-1] == '\n' || path[l-1] == '\r')) path[--l] = 0; }
     if (p) pclose(p);
     if (!path[0]) strcpy(path, mode == 2 ? "import.mid" : "AAA001.TRK");
+direct_io:
     if (mode == 0) {
         FILE *f = fopen(path, "rb");
         if (f) { static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n = fread(b,1,sizeof(b),f); fclose(f);
@@ -305,7 +308,7 @@ int main(int argc, char **argv) { int g_fs = 0;
     Atom wm_del = XInternAtom(dpy, "WM_DELETE_WINDOW", False); XSetWMProtocols(dpy, win, &wm_del, 1);
     XMapWindow(dpy, win);
     Atom wm_st = XInternAtom(dpy, "_NET_WM_STATE", False), wm_fs = XInternAtom(dpy, "_NET_WM_STATE_FULLSCREEN", False);
-    for (int a = 1; a < argc; a++) if (!strcmp(argv[a], "--fullscreen")) { g_fs = 1; XEvent xev = {0}; xev.type = ClientMessage; xev.xclient.window = win; xev.xclient.message_type = wm_st; xev.xclient.format = 32; xev.xclient.data.l[0] = 1; xev.xclient.data.l[1] = wm_fs; XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask|SubstructureNotifyMask, &xev); }
+    for (int a = 1; a < argc; a++) if (!strcmp(argv[a], "--fullscreen") || !strcmp(argv[a], "--embedded")) { if (!strcmp(argv[a], "--embedded")) g_emb = 1; g_fs = 1; XEvent xev = {0}; xev.type = ClientMessage; xev.xclient.window = win; xev.xclient.message_type = wm_st; xev.xclient.format = 32; xev.xclient.data.l[0] = 1; xev.xclient.data.l[1] = wm_fs; XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask|SubstructureNotifyMask, &xev); } }
     Pixmap pix = XCreatePixmap(dpy, win, (unsigned)w, (unsigned)h, (unsigned)DefaultDepth(dpy, scr)); dirty = 1;
     GC gc = XCreateGC(dpy, win, 0, NULL);
     g_xft = XftDrawCreate(dpy, win, DefaultVisual(dpy, scr), DefaultColormap(dpy, scr));
@@ -342,7 +345,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                 else if (g_quit) { if (ks == XK_y || ks == XK_Y) run = 0; else if (ks == XK_n || ks == XK_N || ks == XK_Escape) g_quit = 0; }
                 else if (g_help) { if (ks == XK_Escape || ks == XK_F10) { g_help = 0; g_hscroll = 0; } else if (ks == XK_Down) g_hscroll++; else if (ks == XK_Up && g_hscroll > 0) g_hscroll--; }
                 else if (ctrl) {
-                    if (ks == XK_q) g_quit = 1;
+                    if (ks == XK_q) { if (g_emb && !shift) strcpy(g_status, "Embedded: Ctrl+Shift+Q to quit"); else g_quit = 1; }
                     else if (ks == XK_Tab || ks == XK_ISO_Left_Tab) { trk_switch_slot(g_trk.active_slot ^ 1u); snprintf(g_status,sizeof(g_status),"Slot %c",g_trk.active_slot?'B':'A'); }
                     else if (ks == XK_k) { trk_copy_block(g_trk.sel_step, 4); strcpy(g_status, "Copied Block"); }
                     else if (ks == XK_l) { trk_save_undo(); trk_paste_block(g_trk.sel_step); strcpy(g_status, "Pasted Block"); }
@@ -388,7 +391,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_4 && s->chain_len) { g_cpos = (g_cpos + 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); }
                     else if (ks == XK_5 && s->chain_len) { uint8_t np = (s->chain[g_cpos].pattern_idx ^ 1u) & 1u; trk_chain_edit((uint8_t)g_cpos, np, s->chain[g_cpos].repeats, s->chain_len); snprintf(g_status,sizeof(g_status),"Order Pos %d -> P%u x%u",g_cpos+1,np+1,s->chain[g_cpos].repeats); }
                     else if (ks == XK_7) { static const char *CD[12]={"1/8","1/4","1/3","1/2","2/3","1x","3/2","2x","3x","4x","6x","8x"}; uint8_t nd=trk_step_clk_div(pat->tracks[g_trk.sel_track].clk_div,-1); pat->tracks[g_trk.sel_track].clk_div=nd; snprintf(g_status,sizeof(g_status),"Track %u Clock: %s",g_trk.sel_track+1u,CD[nd%12u]); }
-                    else if (ks == XK_Return || ks == XK_KP_Enter) { g_fs ^= 1; XEvent xev = {0}; xev.type = ClientMessage; xev.xclient.window = win; xev.xclient.message_type = wm_st; xev.xclient.format = 32; xev.xclient.data.l[0] = g_fs; xev.xclient.data.l[1] = wm_fs; XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask|SubstructureNotifyMask, &xev); }
+                    else if (ks == XK_Return || ks == XK_KP_Enter) { if (g_emb) { strcpy(g_status, "Embedded: Fullscreen locked"); } else { g_fs ^= 1; XEvent xev = {0}; xev.type = ClientMessage; xev.xclient.window = win; xev.xclient.message_type = wm_st; xev.xclient.format = 32; xev.xclient.data.l[0] = g_fs; xev.xclient.data.l[1] = wm_fs; XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask|SubstructureNotifyMask, &xev); }
                     else if (ks == XK_minus) { trk_tool_clk_offset(-1); snprintf(g_status,sizeof(g_status),"Clock Offset: %+d ms",s->clk_offset_ms); }
                     else if (ks == XK_plus || ks == XK_equal) { trk_tool_clk_offset(1); snprintf(g_status,sizeof(g_status),"Clock Offset: %+d ms",s->clk_offset_ms); }
                     else if (ks == XK_8) { static const char *CD[12]={"1/8","1/4","1/3","1/2","2/3","1x","3/2","2x","3x","4x","6x","8x"}; uint8_t nd=trk_step_clk_div(pat->tracks[g_trk.sel_track].clk_div,1); pat->tracks[g_trk.sel_track].clk_div=nd; snprintf(g_status,sizeof(g_status),"Track %u Clock: %s",g_trk.sel_track+1u,CD[nd%12u]); }
