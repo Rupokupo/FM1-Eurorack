@@ -78,3 +78,21 @@
 - [KLART] Standardfilnamnet vid Spara/Ladda i Windows & Linux + manualer är nu
   uppdaterat till FM-1-standardens AAA001.TRK (3 bokstäver + 3 siffror + .TRK).
 ================================================================================
+
+================================================================================
+ATT GÖRA INFÖR v2.4.8 (EFTER HÅRDVARUTEST AV FRYSTA v2.4.7):
+================================================================================
+1. CVMOD (CVMD) Unipolärt läge (0V till +2V):
+   - Lägg till val mellan Bipolärt (-1V..+1V) och Unipolärt (0V..+2V) för VCA:er
+     och filter som klipper bort negativ spänning under 0V.
+2. CVMOD Invertering (Analog Sidechain / Ducking):
+   - Vänd kurvan (16383 - värde) så att AD-Envelope och Accents sänker CV-nivån
+     vid varje taktslag.
+3. CVMOD Slew Limiter (OFF / FAST / MED / SLOW):
+   - Mjuk 1-pols lågpassutjämning mellan stegvisa CC 74-värden och Accents.
+4. Smart USB/DIN-MIDI Deadband:
+   - Skicka bara nytt 14-bitars Pitch Bend-värde vid ändring >= 16 steg för att
+     spara bandbredd på långsammare MIDI-adaptrar.
+5. VCV Rack 2-plugin (vcv/):
+   - Fristående modul med 16-kanals polyfoniska 1V/Oct, Gate, Velocity och
+     14-bitars CVMOD-utgångar samt direktladdning av .TRK-filer.
