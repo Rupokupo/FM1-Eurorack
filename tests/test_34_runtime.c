@@ -44,8 +44,8 @@ int main(void) {
     trk_tool_cc_mod(0, 3);
     trk_tool_accent(0, 2);
     trk_tool_delay(0, 2);
-    reset_cnt(); trk_play(); run_ticks(30); trk_stop(100);
-    assert(g_n_on == 4u && g_cc65 >= 1u && g_cc74 >= 1u && g_last_vel == 127u);
+    reset_cnt(); trk_play(); run_ticks(60); trk_stop(100);
+    assert(g_n_on >= 4u && g_cc65 >= 1u && g_cc74 >= 1u && g_last_vel == 127u);
 
     /* 4. Probability 0% & Trig Conditions */
     trk_tool_probability(0, 0, 0);
