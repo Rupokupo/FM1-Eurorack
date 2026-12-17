@@ -92,6 +92,8 @@
 - Ctrl + I            : Import Standard MIDI File (.MID) -> auto-quantizes to .TRK.
 - Ctrl + N / Ctrl + Q : New blank song / Quit EuroTRK.
 - Alt + Enter         : Toggle borderless Fullscreen (or launch with --fullscreen).
+- --embedded (Linux)  : Hardware Kiosk Mode: locks fullscreen, disables OS file
+                        dialogs (uses AAA001.TRK / Alt+F2 bank), requires Ctrl+Shift+Q.
 - Alt + B / Alt + Z   : Switch Color Theme / Zoom visible tracks (16 -> Active -> 8 -> 4).
 - Ctrl + PgUp / PgDn  : [Windows Exclusive] Increase / Decrease UI & grid font
                         size live to fit any screen (Ctrl + 0 resets to default).

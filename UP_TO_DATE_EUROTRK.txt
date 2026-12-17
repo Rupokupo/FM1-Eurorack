@@ -67,7 +67,7 @@
 - 1. Ikväll vid "think": Testa på hårdvara/ALSA MIDI & uppdatera ModWiggler-tråden med v2.4.7.
 - 2. Raspberry Pi Eurorack-modul:
      * Pi 3A+/Pi 4 + 4,3"/5" HDMI/DSI-skärm (~24-28 HP) + trådlöst minitgb + USB till CM1A.
-     * Kör ./linux/EuroTRK-Linux-v2.4.7 --fullscreen (redan inbyggt!) + autostart.
+     * Kör ./linux/EuroTRK-Linux-v2.4.7 --fullscreen eller --embedded (låst helskärm, noll fildialoger, Ctrl+Shift+Q) + autostart.
      * (Valfritt) GPIO-stöd för fysiska Play/Stop-knappar och 3,5 mm analog Clock In.
 - 3. VCV Rack 2-plugin (vcv/):
      * Bygga VCV Rack 2-modul ovanpå firmware/src/tracker.c med 16-kanals polyfoniska
