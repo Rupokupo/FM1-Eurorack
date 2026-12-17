@@ -6,7 +6,7 @@ if [ "${1:-}" = "--setup" ]; then
     sudo dpkg --add-architecture armhf
     sudo dpkg --add-architecture arm64
     sudo cp /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list.d/pi-ports.sources
-    sudo sed -i 's/archive\.ubuntu\.com\/ubuntu/https://ubuntu.com\/ubuntu-ports/g; s/security\.ubuntu\.com\/ubuntu/https://ubuntu.com\/ubuntu-ports/g; s/^Suites:/Architectures: armhf arm64\nSuites:/' /etc/apt/sources.list.d/pi-ports.sources
+    sudo python3 -c 't=open("/etc/apt/sources.list.d/ubuntu.sources").read().replace("https://ubuntu.com","https://ubuntu.com").replace("https://ubuntu.com","https://ubuntu.com").replace("Suites:","Architectures: armhf arm64\nSuites:"); open("/etc/apt/sources.list.d/pi-ports.sources","w").write(t)' 
     sudo sed -i 's/^Suites:/Architectures: amd64\nSuites:/' /etc/apt/sources.list.d/ubuntu.sources
     sudo apt-get update
     sudo apt-get install -y gcc-arm-linux-gnueabihf gcc-aarch64-linux-gnu libx11-dev:armhf libxft-dev:armhf libasound2-dev:armhf libx11-dev:arm64 libxft-dev:arm64 libasound2-dev:arm64
