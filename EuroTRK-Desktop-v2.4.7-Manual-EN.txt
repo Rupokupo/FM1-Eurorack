@@ -102,4 +102,12 @@
                         size live to fit any screen (Ctrl + 0 resets to default).
 - Ctrl + M            : [Windows Exclusive] Show / Hide top Windows menu bar.
 - Genre Presets       : Click preset buttons (Techno / Amen / IDM) in bottom bar.
+
+[ 7. WHY CVMOD (CVMD) IS UNIQUE & EURORACK PATCHING ]
+- 14-Bit Analog CV      : Basic MIDI-to-CV boxes (Behringer CM1A, Doepfer MCV4) ignore
+                        7-bit MIDI CC (128 steps). CVMD converts Auto-LFO, CC 74,
+                        Accents & AD Envelope into 14-bit Pitch Bend (16,384 steps)
+                        around a silent C-3 gate for stair-step-free analog CV.
+- CM1A Duophonic Tip  : Set CM1A Pitch Bend to +/-12 semi. Patch Track 1 (NOTE) to
+                        CV1/TRIG1 (Pitch+Gate) and Track 2 (CVMD) to CV2 (Filter/VCA).
 ================================================================================
