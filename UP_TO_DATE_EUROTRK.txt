@@ -105,3 +105,13 @@ ATT GÖRA INFÖR v2.4.8 (EFTER HÅRDVARUTEST AV FRYSTA v2.4.7):
    - SAMTLIGA funktioner i EuroTRK (både alla 34 befintliga funktioner och varje ny
      funktion som byggs i v2.4.8+) MÅSTE ha ett automatiserat, skriptat C-motortest
      i tests/verify_all.sh som verifierar ljud-/MIDI-/CV-logiken innan godkännande.
+8. .TRK -> .MID Export (Standard MIDI File Export):
+   - Exportera hela låten eller aktivt mönster till en vanlig .MID-fil (med spår,
+     MIDI-kanaler, tempo och velocity) så att hårdvaru-jams enkelt kan öppnas i
+     Ableton, Bitwig, Reaper eller Cubase.
+9. Live Pattern Reload (Elektron-style Revert):
+   - Återställ ett mönster eller spår till senaste sparade utgångsläge med ett enda
+     snabbkommando efter att ha skruvat sönder det live (Transpose, Fill, Euclid m.m.).
+10. MIDI-In Step Record (Steginspelning via externt klaviatur):
+   - Ta emot toner (och anslag) från en extern MIDI-klaviatur eller USB-MIDI-kontroller
+     och skriv in dem steg för steg på det markerade spåret med automatisk stegning.
