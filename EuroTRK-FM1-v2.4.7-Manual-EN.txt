@@ -51,11 +51,44 @@
 - Boot + REC          : Mounts FM-1 SPI Flash over USB as a Mass Storage drive to
                         drag-and-drop .TRK songs directly to/from Windows or Linux.
 
-[ 6. ALL 32 SEQ TOOLS & BUILT-IN 12-PAGE LCD MANUAL ]
-- 1-8   : 1.TRSP 2.ROT 3.EUCL 4.FILL 5.PROB 6.SCALE 7.RATCH 8.SWING
-- 9-16  : 9.ORDER 10.UNDO 11.GLIDE 12.GATE 13.HUMAN 14.CC74 15.ARP 16.CHAN
-- 17-24 : 17.CLEAR 18.DELAY 19.OCTAV 20.LFO 21.PC 22.COND 23.ACC 24.DIR
-- 25-32 : 25.TURING 26.SCENES 27.CHORD 28.RESET 29.MOD/CHK 30.CC ENV 31.PRESET 32.CLK OFF
-- Built-in LCD Guide  : Open FX + SEQ -> item 13 to browse all 12 manual pages (1/12-12/12)
+[ 6. STEP MARKERS ON THE FM-1 LCD ]
+- C-4 / C-4? / C-42..4: Clean note / Probability (<100%) / Ratchet x2..x4 per step.
+- C-4~ / C-4^ / C-4*  : Glide (CC 65) / Filter-Mod (CC 74) / Multiple FX active.
+- ===                 : Gapless Tie (sustains previous note into next step).
+
+[ 7. ALL 32 SEQ TOOLS EXPLAINED (PRESS [SEQ] -> KNOB 2 / OCT+ TO APPLY) ]
+- 1.  TRSP (Transpose): Shifts all notes on active track +/- semitones in scale.
+- 2.  ROT  (Rotate)   : Shifts all steps on active track left or right by 1 step.
+- 3.  EUCL (Euclidean): Generates evenly spaced Euclidean techno/electro rhythms.
+- 4.  FILL (Fill %)   : Fills active track with notes at chosen density (0-100%).
+- 5.  PROB (Prob %)   : Sets trigger probability (0-100%) for organic variation.
+- 6.  SCALE           : Sets track scale (CHROM, MAJ, MIN, PENT, DOR, MIX, PHRYG).
+- 7.  RATCH (Ratchet) : Repeats note 1x-4x inside a single step for rolls/trills.
+- 8.  SWING           : Adjusts groove swing from 50% (straight) up to 75% (shuffle).
+- 9.  ORDER           : Opens Pattern Chain / Order List editor (P1/P2, 1x-8x reps).
+- 10. UNDO            : Reverts your last edit on the active song.
+- 11. GLIDE           : Toggles MIDI CC 65 portamento slide on the active step.
+- 12. GATE            : Sets note gate duration for the active track.
+- 13. HUMAN (Humanize): Adds subtle velocity and micro-timing groove variations.
+- 14. CC74            : Sets per-step MIDI CC 74 level (0-3) & shapes CVMD voltage.
+- 15. ARP             : Smart Arpeggiator — turns notes into rising/falling runs.
+- 16. CHAN            : Sets outgoing MIDI Channel (CH 1 - 16) for active track.
+- 17. CLEAR           : Clears all steps on active track (or entire pattern).
+- 18. DELAY           : Micro-timing delay (0..5/6 ticks) behind the beat grid.
+- 19. OCTAV (Octavize): Adds acid-style +/-1 octave jumps in the active scale.
+- 20. LFO (Auto-LFO)  : Writes smooth LFO wave (TRI/RMP/RND) to CC 74 & CVMD CV.
+- 21. PC (Prog Change): Sends MIDI Bank / Program Change on pattern start.
+- 22. COND (Trig Cond): Sets Elektron-style step conditions (1/2, 1ST, FILL, PRE).
+- 23. ACC (Accent)    : Sets velocity accent (NORM, SOFT, ACC!, MUTE) + CVMD boost.
+- 24. DIR (Play Dir)  : Sets track playback direction (FWD, REV, PING, RND).
+- 25. TURING          : Turing Machine Lock (0-100%): mutates notes inside scale.
+- 26. SCENES          : Loads or saves Mute Scenes S1-S8 for instant live muting.
+- 27. CHORD           : Polyphonic Chord Engine (OFF, TRIAD, 7TH, SUS4, 5+OCT).
+- 28. RESET           : Resets all polymetric tracks back to step 1 on next bar.
+- 29. MOD/CHK         : Cross-track routing: Track 1 modulates pitch or chokes track.
+- 30. CC ENV          : Snappy AD Envelope (OFF, FAST, MED, SLOW) for CC 74 / CVMD.
+- 31. PRESETS         : Instant genre pattern generators (TECHNO, AMEN, ELECTRO, IDM).
+- 32. CLK OFFSET      : Shifts external clock timing (-50 ms to +50 ms) for tight sync.
+- Built-in LCD Guide  : Open FX + SEQ -> item 13 to browse all 12 pages (1/12-12/12)
                         on the FM-1 screen using Knob 2 or OCT- / OCT+.
 ================================================================================

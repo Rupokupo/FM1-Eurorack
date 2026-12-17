@@ -51,11 +51,47 @@
 - Boot + REC          : Monterar FM-1:ans SPI Flash som USB-minne så att du kan dra
                         och släppa .TRK-låtar direkt mellan FM-1, Windows och Linux.
 
-[ 6. ALLA 32 SEQ-VERKTYG & INBYGGD 12-SIDORS LCD-MANUAL ]
-- 1-8   : 1.TRSP 2.ROT 3.EUCL 4.FILL 5.PROB 6.SCALE 7.RATCH 8.SWING
-- 9-16  : 9.ORDER 10.UNDO 11.GLIDE 12.GATE 13.HUMAN 14.CC74 15.ARP 16.CHAN
-- 17-24 : 17.CLEAR 18.DELAY 19.OCTAV 20.LFO 21.PC 22.COND 23.ACC 24.DIR
-- 25-32 : 25.TURING 26.SCENES 27.CHORD 28.RESET 29.MOD/CHK 30.CC ENV 31.PRESET 32.CLK OFF
-- Inbyggd LCD-manual  : Öppna FX + SEQ -> val 13 för att bläddra genom alla 12 sidor
-                        (1/12-12/12) direkt på FM-1-skärmen med Ratt 2 eller OCT-/OCT+.
+[ 6. STEGMARKÖRER PÅ FM-1-SKÄRMEN ]
+- C-4                 : Ren tonhändelse utan extra effekt.
+- C-4?                : Sannolikhet aktiv (<100 % chans att steget triggas).
+- C-42..4             : Ratchet x2, x3 eller x4 snabba omtriggningar inom samma steg.
+- C-4~                : Glide / Portamento aktiv (skickar MIDI CC 65 för mjuka slides).
+- C-4^                : Stegvis Filter / Mod aktiv (skickar MIDI CC 74).
+- C-4*                : Flera stegeffekter aktiva samtidigt på detta steg.
+- ===                 : Gapless Tie (håller kvar föregående ton in i nästa steg).
+
+[ 7. ALLA 32 SEQ-VERKTYG FÖRKLARADE (TRYCK [SEQ] -> RATT 2 / OCT+ FÖR ATT VÄLJA) ]
+- 1.  TRSP (Transpose): Flyttar alla toner på aktivt spår upp/ner i halvtoner (i skala).
+- 2.  ROT  (Rotate)   : Roterar alla steg på aktivt spår 1 steg åt vänster eller höger.
+- 3.  EUCL (Euclidean): Euklidisk rytmgenerator — fördelar pulser jämnt över spåret.
+- 4.  FILL (Fill %)   : Fyller aktivt spår med toner enligt vald täthet (0-100 %).
+- 5.  PROB (Prob %)   : Ställer in sannolikhet (0-100 %) för att ett steg ska triggas.
+- 6.  SCALE           : Väljer spårets skala (CHROM, MAJ, MIN, PENT, DOR, MIX, PHRYG).
+- 7.  RATCH (Ratchet) : Omtriggar tonen 1x-4x inom samma steg för virvlar och trillar.
+- 8.  SWING           : Ställer in sväng/shuffle från 50 % (rakt) upp till 75 % (tungt).
+- 9.  ORDER           : Öppnar Pattern Chain / Order List-editorn (P1/P2, 1x-8x).
+- 10. UNDO            : Ångrar din senaste ändring på den aktiva låten.
+- 11. GLIDE           : Slår på/av MIDI CC 65 portamento-slide på det markerade steget.
+- 12. GATE            : Ställer in tonernas gate-längd på spåret (kort till full längd).
+- 13. HUMAN (Humanize): Lägger till subtil variation i anslag (velocity) och timing.
+- 14. CC74            : Ställer in stegvis MIDI CC 74 (0-3) och formar CVMD-spänningen.
+- 15. ARP             : Smart Arpeggiator — bygger automatiskt ut toner till arpeggion.
+- 16. CHAN            : Väljer utgående MIDI-kanal (CH 1 - 16) för det aktiva spåret.
+- 17. CLEAR           : Rensar alla steg på det aktiva spåret (eller hela mönstret).
+- 18. DELAY           : Micro-timing delay (0..5/6 ticks) bakom taktslaget utan BPM-ändring.
+- 19. OCTAV (Octavize): Skapar acid-liknande +/-1 oktavhopp låsta till aktiv skala.
+- 20. LFO (Auto-LFO)  : Skriver mjuk LFO-vågform (TRI, RMP UP, RMP DN, RND) till CC74/CVMD.
+- 21. PC (Prog Change): Skickar MIDI Bank / Program Change vid mönsterstart.
+- 22. COND (Trig Cond): Stegvillkor (ALL, 1/2, 2/2, 1/4, 4/4, 1ST, !1ST, FILL, PRE).
+- 23. ACC (Accent)    : Anslagsaccent (NORM=100, SOFT=64, ACC!=127, MUTE) + CV-topp.
+- 24. DIR (Play Dir)  : Uppspelningsriktning: FWD, REV, PING (ping-pong) eller RND.
+- 25. TURING          : Turing Machine Lock (0-100 %); <100 % muterar toner i skalan.
+- 26. SCENES          : Laddar/sparar Mute Scenes S1-S8 för live-muting av spårgrupper.
+- 27. CHORD           : Polyfonisk Chord Engine (OFF, TRIAD, 7TH, SUS4, 5+OCT).
+- 28. RESET           : Nollställer alla polymetriska spår till steg 1 vid nästa takt.
+- 29. MOD/CHK         : Spår-till-spår-modulering: Spår 1 modulerar tonhöjd eller chokar.
+- 30. CC ENV          : Snärtig AD-Envelope (OFF, FAST, MED, SLOW) för CC 74 eller CVMD.
+- 31. PRESETS         : Omedelbara genremönster (TECHNO, AMEN, ELECTRO, IDM).
+- 32. CLK OFFSET      : Justerar extern klocksynk (-50 ms till +50 ms) för tajt synk.
+- Inbyggd LCD-manual  : Öppna FX + SEQ -> val 13 för att bläddra genom alla 12 sidor (1/12-12/12).
 ================================================================================
