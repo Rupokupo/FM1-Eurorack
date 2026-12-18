@@ -280,7 +280,8 @@ static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             case 28: { static const char *MD[3]={"OFF","T1->PITCH","T1->CHOKE"}; trk_fmt(line, 35, "29. MOD/CHOKE <%s>", MD[(v+30)%3]); break; }
             case 29: { static const char *EV[4]={"OFF","FAST","MED","SLOW"}; trk_fmt(line, 35, "30. CC ENV AD <%s>", EV[(v+40)%4]); break; }
             case 30: { static const char *PR[4]={"TECHNO","AMEN","ELECTRO","IDM"}; trk_fmt(line, 35, "31. PRESETS   <%s>", PR[(v+40)%4]); break; }
-            default: trk_fmt(line, 35, "32. CLK OFFSET<%+d MS>", v); break;
+            case 31: trk_fmt(line, 35, "32. CLK OFFSET<%+d MS>", v); break;
+            default: { static const char *VG[4]={"4/4 PUSH","3/4 WALTZ","TRI LFO","POLY 5"}; trk_fmt(line, 35, "33. VEL GROOVE<%s>", VG[(v+40)%4]); break; }
         }
         fill_rect(fb, 4, y, TRK_LCD_W - 8, 16, bg);
         draw_str(fb, 8, y + 4, line, fg, bg);
@@ -431,14 +432,14 @@ static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             "22. COND | 23. ACC | 24. DIR"
         },
         {
-            "11/12: SEQ TOOLS 25 - 32",
+            "11/12: SEQ TOOLS 25 - 33",
             "25. TURING: Scale lock 0-100%",
             "26. SCENES: Mute Scenes S1-8",
             "27. CHORD : Poly Triad/7th",
             "28. RESET : Bar clock reset",
             "29. MOD/CHK: Trk1 mod/choke",
             "30. CC ENV: Snappy AD env",
-            "31. PRESET | 32. CLK OFFSET"
+            "31.PRST | 32.OFST | 33.VGRV"
         },
         {
             "12/12: EURORACK & CM1A TIP",

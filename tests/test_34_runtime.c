@@ -129,6 +129,18 @@ int main(void) {
     for (uint8_t p = 0; p < 12; p++) { g_trk_ui.help_page = p; trk_ui_render(fb); }
     trk_midi_panic();
 
-    printf("ALL 34/34 RUNTIME ENGINE & UI TESTS PASSED!\n");
+    /* 10. Velocity Groove Curves (4/4 Off-Beat, 3/4 Waltz, Triangle LFO, Polyrhythm 5) */
+    trk_init();
+    for (int i = 0; i < 4; i++) { s->patterns[0].tracks[0].steps[i].active = 1u; s->patterns[0].tracks[0].steps[i].note = 42u; s->patterns[0].tracks[0].steps[i].prob_2pct = 50u; }
+    trk_tool_vel_groove(0); /* 4/4 Off-Beat: step 0=100, step 1=1, step 2=127, step 3=64 */
+    assert(s->patterns[0].tracks[0].steps[0].accent == 0u && s->patterns[0].tracks[0].steps[1].accent == 3u && s->patterns[0].tracks[0].steps[2].accent == 2u);
+    trk_tool_vel_groove(1); /* 3/4 Waltz */
+    assert(s->patterns[0].tracks[0].steps[0].accent == 2u && s->patterns[0].tracks[0].steps[1].accent == 1u && s->patterns[0].tracks[0].steps[2].accent == 3u);
+    trk_tool_vel_groove(2); /* Triangle LFO */
+    trk_tool_vel_groove(3); /* Polyrhythm 5 */
+    reset_cnt(); trk_play(); run_ticks(30); trk_stop(600);
+    assert(g_n_on >= 1u && g_last_vel == 127u);
+
+    printf("ALL 35/35 RUNTIME ENGINE & UI TESTS PASSED!\n");
     return 0;
 }

@@ -934,6 +934,23 @@ void trk_tool_preset(uint8_t id) {
     }
 }
 void trk_tool_clk_offset(int8_t ms) { cur_song()->clk_offset_ms = ms < -20 ? -20 : (ms > 20 ? 20 : ms); }
+void trk_tool_vel_groove(uint8_t style) {
+    trk_track_t *tr = cur_track();
+    uint8_t len = tr->length ? tr->length : 16u, st = style & 3u;
+    static const uint8_t G44[4] = {0u, 3u, 2u, 1u}; /* 100, 1, 127, 64 */
+    static const uint8_t G34[3] = {2u, 1u, 3u};     /* 127, 64, 1 */
+    static const uint8_t GP5[5] = {2u, 1u, 0u, 3u, 1u};
+    static const uint8_t TRI[6] = {3u, 1u, 0u, 2u, 0u, 1u};
+    trk_save_undo();
+    for (uint32_t i = 0; i < len && i < TRK_MAX_STEPS; i++) {
+        uint8_t a = 0u;
+        if (st == 0u) a = G44[i & 3u];
+        else if (st == 1u) a = G34[i % 3u];
+        else if (st == 2u) a = TRI[((i * 6u) / len) % 6u];
+        else a = GP5[i % 5u];
+        tr->steps[i].accent = a;
+    }
+}
 void trk_mute_scene_load(uint8_t sc) {
     trk_song_file_t *s = cur_song(); trk_pattern_t *pat = cur_pattern(); uint16_t mask = s->mute_scenes[sc & 7u];
     for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) {

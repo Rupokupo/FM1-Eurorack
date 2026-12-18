@@ -407,6 +407,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_u) { trk_tool_humanize(2); strcpy(g_status, "Humanized"); }
                     else if (ks == XK_q) { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%2u); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued P%u",nq+1); }
                     else if (ks == XK_l) trk_tool_auto_lfo(2);
+                    else if (ks == XK_j) { static uint8_t vgm=0; static const char *VN[4]={"4/4 Off-Beat","3/4 Waltz","Triangle LFO","Polyrhythm 5"}; trk_tool_vel_groove(vgm); snprintf(g_status,sizeof(g_status),"Velocity Groove: %s",VN[vgm]); vgm=(uint8_t)((vgm+1u)&3u); }
                     else if (ks == XK_o) trk_tool_octavize(0);
                     else if (ks == XK_r) trk_tool_reverse();
                     else if (ks == XK_i) trk_tool_invert();

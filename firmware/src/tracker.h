@@ -200,4 +200,5 @@ void trk_tool_mod_mode(uint8_t m);
 void trk_tool_env_ad(uint8_t m);
 void trk_tool_preset(uint8_t id);
 void trk_tool_clk_offset(int8_t ms);
+void trk_tool_vel_groove(uint8_t style);
 #endif /* FM1_TRACKER_H */
