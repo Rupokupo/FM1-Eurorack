@@ -135,3 +135,9 @@ ATT GÖRA INFÖR v2.4.8 (EFTER HÅRDVARUTEST AV FRYSTA v2.4.7):
      a) Free-Running LFO (polyrhythmiskt sväng som glider organiskt över takterna),
      b) Loop-Synced LFO (1x / 0.5x mönsterlängd för exakt 4/4- eller 3/4-anslagsmelodi),
      c) Cross-Track Velocity (spårets anslag styrs binärt/dynamiskt av ett annat spår).
+12. Velocity LFO & Groove Accent-kurvor (taktmedveten hi-hat/slagverksdynamik i EuroTRK):
+    - Låt spårets Auto-LFO modulera MIDI Velocity (1-127) vid varje triggat slag,
+      antingen taktlåst (1x/2x per spårlängd) eller polyrytmiskt (udda längd).
+    - Lägg till 1-knapps Groove Accent-kurvor i SEQ-menyn som anpassar sig efter
+      taktart/spårlängd (4/4 Off-Beat Push, 3/4 Waltz/Triplet och Triangle Swell)
+      för levande ghost-note-melodier utan manuell hex-knappning (med skriptat test).
