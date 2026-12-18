@@ -130,3 +130,8 @@ ATT GÖRA INFÖR v2.4.8 (EFTER HÅRDVARUTEST AV FRYSTA v2.4.7):
    - Om man döper en låt till CHIPTRK eller SID6581 (eller slår Konami-koden i F10)
      låses det hemliga Commodore 64-blå färgtemat upp och sparas permanent så att
      Alt+B framöver roterar mellan 4 teman istället för 3 (med skriptat test).
+12. Smart Velocity LFO (Moritz Klein-stil för levande hi-hats & ghost notes):
+   - Låt Auto-LFO styra anslaget (Velocity 1..127) vid varje trig-ögonblick i tre lägen:
+     a) Free-Running LFO (polyrhythmiskt sväng som glider organiskt över takterna),
+     b) Loop-Synced LFO (1x / 0.5x mönsterlängd för exakt 4/4- eller 3/4-anslagsmelodi),
+     c) Cross-Track Velocity (spårets anslag styrs binärt/dynamiskt av ett annat spår).
