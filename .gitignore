@@ -8,3 +8,4 @@ __pycache__/
 *.o
 release-v*/
 banks/
+UP_TO_DATE_EUROTRK.txt
