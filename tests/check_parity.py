@@ -52,5 +52,5 @@ for name, f1, w, l in features:
     if not (f1 and w and l): gaps += 1
     print(f"{name:<38} | {'JA' if f1 else 'NEJ':<5} | {'JA' if w else 'NEJ':<5} | {'JA' if l else 'NEJ':<5}")
 print("-" * 62)
-print("RESULTAT:", "ALLA 40 FUNKTIONER FINNS PA ALLA 3 PLATTFORMAR!" if gaps == 0 else f"{gaps} skillnader hittade.")
+print("RESULTAT:", "ALLA 41 FUNKTIONER FINNS PA ALLA 3 PLATTFORMAR!" if gaps == 0 else f"{gaps} skillnader hittade.")
 assert gaps == 0

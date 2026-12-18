@@ -65,7 +65,9 @@ static void save_undo(void) {
 }
 
 static unsigned long rgb(uint8_t r, uint8_t g, uint8_t b) { return ((unsigned long)r << 16) | ((unsigned long)g << 8) | b; }
-static unsigned long thm(unsigned long bnk, unsigned long gry, unsigned long drk) { return g_theme == 0 ? bnk : (g_theme == 1 ? gry : drk); }
+static void save_c64_cfg(void) { FILE *f=fopen(".eurotrk_c64","wb"); if(f){fwrite("1",1,1,f);fclose(f);} }
+static void load_c64_cfg(void) { FILE *f=fopen(".eurotrk_c64","rb"); if(f){fclose(f);g_trk.c64_unlocked=1u;} }
+static unsigned long thm(unsigned long bnk, unsigned long gry, unsigned long drk) { if(g_theme==3) return rgb(53,40,121); return g_theme == 0 ? bnk : (g_theme == 1 ? gry : drk); }
 
 static void note_name(uint8_t n, char *o) {
     static const char *N[12] = {"C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"};
@@ -312,7 +314,7 @@ static void bank_io(int save) {
     else { FILE *f = fopen(bf, "rb"); if (f) { size_t rl = fread(b, 1, sizeof(b), f); fclose(f); trk_deserialize_song(b, (uint32_t)rl); snprintf(g_status, sizeof(g_status), "Loaded %s", bf); } else snprintf(g_status, sizeof(g_status), "Empty Bank: %s", bf); }
 }
 int main(int argc, char **argv) { int g_fs = 0;
-    trk_init(); init_alsa();
+    trk_init(); load_c64_cfg(); init_alsa();
     Display *dpy = XOpenDisplay(NULL);
     if (!dpy) { fprintf(stderr, "Cannot open X11 display\n"); return 1; }
     int scr = DefaultScreen(dpy), w = 1360, h = 760, dirty = 1, run = 1;
@@ -368,7 +370,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_Delete) { char fn[64]; snprintf(fn,sizeof(fn),"banks/BANK%02d.TRK",g_bank); remove(fn); snprintf(g_status,sizeof(g_status),"Cleared Bank B%02d",g_bank); }
                 }
                 else if (g_quit) { if (ks == XK_y || ks == XK_Y) run = 0; else if (ks == XK_n || ks == XK_N || ks == XK_Escape) g_quit = 0; }
-                else if (g_help) { if (ks == XK_Escape || ks == XK_F10) { g_help = 0; g_hscroll = 0; } else if (ks == XK_Down) g_hscroll++; else if (ks == XK_Up && g_hscroll > 0) g_hscroll--; }
+                else if (g_help) { if (ks == XK_Escape || ks == XK_F10) { g_help = 0; g_hscroll = 0; } else if (ks == XK_Down) { g_hscroll++; if(trk_easter_egg_konami(1)){g_theme=3;save_c64_cfg();strcpy(g_status,"SECRET UNLOCKED: C64 SID6581 THEME!");} } else if (ks == XK_Up) { if(g_hscroll>0) g_hscroll--; if(trk_easter_egg_konami(0)){g_theme=3;save_c64_cfg();strcpy(g_status,"SECRET UNLOCKED: C64 SID6581 THEME!");} } else if (ks == XK_Left || ks == XK_Right) { if(trk_easter_egg_konami(ks==XK_Left?2:3)){g_theme=3;save_c64_cfg();strcpy(g_status,"SECRET UNLOCKED: C64 SID6581 THEME!");} } }
                 else if (ctrl) {
                     if (ks == XK_q) { if (g_emb && !(ev.xkey.state & ShiftMask)) strcpy(g_status, "Embedded: Ctrl+Shift+Q to quit"); else g_quit = 1; }
                     else if (ks == XK_Tab || ks == XK_ISO_Left_Tab) { trk_switch_slot(g_trk.active_slot ^ 1u); snprintf(g_status,sizeof(g_status),"Slot %c",g_trk.active_slot?'B':'A'); }
@@ -398,7 +400,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_F4) { g_bank = (g_bank == 16 ? 1 : g_bank + 1); snprintf(g_status, sizeof(g_status), "Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)", g_bank); }
                     else if (ks == XK_F5) { mkdir("banks", 0755); char bf[32]; snprintf(bf, sizeof(bf), "banks/BANK%02d.TRK", g_bank); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t bl=trk_serialize_song(b,sizeof(b)); FILE *f=fopen(bf,"wb"); if(f&&bl>0){fwrite(b,1,bl,f);fclose(f);snprintf(g_status,sizeof(g_status),"Saved %s",bf);} }
                     else if (ks == XK_F6) { char bf[32]; snprintf(bf, sizeof(bf), "banks/BANK%02d.TRK", g_bank); FILE *f=fopen(bf,"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t rl=fread(b,1,sizeof(b),f); fclose(f); trk_deserialize_song(b,(uint32_t)rl); snprintf(g_status,sizeof(g_status),"Loaded %s",bf);} else snprintf(g_status,sizeof(g_status),"Empty Bank: %s",bf); }
-                    else if (ks == XK_b) g_theme = (g_theme + 1) % 3;
+                    else if (ks == XK_b) { int m=g_trk.c64_unlocked?4:3; g_theme=(g_theme+1)%m; snprintf(g_status,sizeof(g_status),g_theme==3?"Theme: C64 SID6581":"Theme #%d",g_theme+1); }
                     else if (ks == XK_z) g_zoom = (g_zoom + 1) % 4;
                     else if (ks == XK_p) { g_preview ^= 1; snprintf(g_status, sizeof(g_status), "Note Preview: %s", g_preview ? "ON" : "OFF"); }
                     else if (ks == XK_y) tr->type = (uint8_t)((tr->type + 1u) % 4u);

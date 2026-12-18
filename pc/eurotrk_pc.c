@@ -82,7 +82,9 @@ static void handle_midi_in_msg(DWORD msg) {
 }
 
 static int g_theme_mode = 1; /* 0=Bunker, 1=Grey, 2=Dark */
-static COLORREF thm(COLORREF bnk, COLORREF gry, COLORREF drk) { return g_theme_mode==0 ? bnk : (g_theme_mode==1 ? gry : drk); }
+static void save_c64_cfg(void) { FILE *f=fopen(".eurotrk_c64","wb"); if(f){fwrite("1",1,1,f);fclose(f);} }
+static void load_c64_cfg(void) { FILE *f=fopen(".eurotrk_c64","rb"); if(f){fclose(f);g_trk.c64_unlocked=1u;} }
+static COLORREF thm(COLORREF bnk, COLORREF gry, COLORREF drk) { if(g_theme_mode==3) return RGB(53,40,121); return g_theme_mode==0 ? bnk : (g_theme_mode==1 ? gry : drk); }
 static RECT g_chain_rc[17];
 static int handle_chain_click(int x, int y, int dir) {
     POINT pt = {x, y};
@@ -235,7 +237,7 @@ static void do_save_trk(HWND hwnd) {
         uint8_t *buf = (uint8_t *)malloc(sizeof(trk_song_file_t));
         size_t len = trk_serialize_song(buf, sizeof(trk_song_file_t));
         FILE *f = fopen(file, "wb");
-        if (f && len > 0) { fwrite(buf, 1, len, f); fclose(f); snprintf(g_status, sizeof(g_status), "Saved: %s", file); }
+        if (f && len > 0) { fwrite(buf, 1, len, f); fclose(f); if(trk_easter_egg_name(file)){g_theme_mode=3;save_c64_cfg();snprintf(g_status,sizeof(g_status),"SECRET UNLOCKED: C64 SID6581 THEME!");}else snprintf(g_status, sizeof(g_status), "Saved: %s", file); }
         free(buf);
     }
 }
@@ -649,7 +651,7 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_RBUTTONDOWN) { handle_click((int)(short)LOWORD(lp), (int)(short)HIWORD(lp), -1); InvalidateRect(hw, NULL, FALSE); return 0; }
     if (msg == WM_COMMAND) {
         switch (LOWORD(wp)) {
-            case IDM_FILE_NEW: trk_init(); break; case IDM_FILE_OPEN: do_open_trk(hw); break;
+            case IDM_FILE_NEW: trk_init(); load_c64_cfg(); break; case IDM_FILE_OPEN: do_open_trk(hw); break;
             case IDM_FILE_SAVE: do_save_trk(hw); break; case IDM_FILE_IMPORT_MID: do_import_mid(hw); break;
             case IDM_FILE_EXIT: PostQuitMessage(0); break; case IDM_EDIT_UNDO: trk_tool_undo(); break;
             case IDM_EDIT_COPY_TRK: trk_copy_track(); break; case IDM_EDIT_PASTE_TRK: trk_paste_track(); break;
@@ -698,8 +700,9 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     }
     if (g_show_help && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)) {
         if (wp == VK_F10 || wp == VK_ESCAPE) { g_show_help = 0; InvalidateRect(hw, NULL, FALSE); return 0; }
-        if (wp == VK_UP) { g_help_scroll--; InvalidateRect(hw, NULL, FALSE); return 0; }
-        if (wp == VK_DOWN) { g_help_scroll++; InvalidateRect(hw, NULL, FALSE); return 0; }
+        if (wp == VK_UP) { g_help_scroll--; if(trk_easter_egg_konami(0)){g_theme_mode=3;save_c64_cfg();snprintf(g_status,sizeof(g_status),"SECRET UNLOCKED: C64 SID6581 THEME!");} InvalidateRect(hw, NULL, FALSE); return 0; }
+        if (wp == VK_LEFT || wp == VK_RIGHT) { if(trk_easter_egg_konami(wp==VK_LEFT?2:3)){g_theme_mode=3;save_c64_cfg();snprintf(g_status,sizeof(g_status),"SECRET UNLOCKED: C64 SID6581 THEME!");} InvalidateRect(hw, NULL, FALSE); return 0; }
+        if (wp == VK_DOWN) { g_help_scroll++; if(trk_easter_egg_konami(1)){g_theme_mode=3;save_c64_cfg();snprintf(g_status,sizeof(g_status),"SECRET UNLOCKED: C64 SID6581 THEME!");} InvalidateRect(hw, NULL, FALSE); return 0; }
         if (wp == VK_PRIOR) { g_help_scroll -= 8; InvalidateRect(hw, NULL, FALSE); return 0; }
         if (wp == VK_NEXT) { g_help_scroll += 8; InvalidateRect(hw, NULL, FALSE); return 0; }
         return 0;
@@ -714,7 +717,7 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
         if (ctrl && wp=='I') { do_import_mid(hw); InvalidateRect(hw,NULL,FALSE); return 0; }
         if (alt) {
             switch (wp) {
-                case 'M': adj_param(9, 1); break;  case 'B': g_theme_mode = (g_theme_mode + 1) % 3; break;
+                case 'M': adj_param(9, 1); break;  case 'B': { int m=g_trk.c64_unlocked?4:3; g_theme_mode=(g_theme_mode+1)%m; snprintf(g_status,sizeof(g_status),g_theme_mode==3?"Theme: C64 SID6581":"Theme #%d",g_theme_mode+1); } break;
                 case 'Y': { static const char *TN[4]={"NOTE","DRUM","CLK","CVMD (14-bit CV)"}; trk_song_file_t *cs = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a; trk_track_t *ct = &cs->patterns[g_trk.sel_pattern%2].tracks[g_trk.sel_track]; ct->type = (uint8_t)((ct->type + 1u) % 4u); snprintf(g_status,sizeof(g_status),"Track %d Mode: %s",g_trk.sel_track+1,TN[ct->type]); } break;
                 case 'H': adj_param(8, -1); break; case 'G': adj_param(8, 1); break;
                 case 'W': g_cpre = (g_cpre + 1) % 5; trk_tool_chain_preset((uint8_t)g_cpre); snprintf(g_status,sizeof(g_status),"Chain Preset #%d (len=%u)",g_cpre,s->chain_len); break;

@@ -133,6 +133,9 @@ typedef struct {
     trk_pattern_t pat_snap[TRK_PATTERNS_MAX];
     uint8_t has_pat_snap[TRK_PATTERNS_MAX];
     uint8_t step_rec;
+    uint8_t c64_unlocked;
+    uint8_t ui_theme;
+    uint8_t konami_pos;
 } trk_engine_t;
 
 extern trk_engine_t g_trk;
@@ -219,4 +222,6 @@ void trk_pattern_reload(void);
 void trk_tool_step_rec(uint8_t en);
 void trk_midi_rx_note(uint8_t note, uint8_t vel);
 uint32_t trk_export_mid(uint8_t *dst, uint32_t max_len);
+uint8_t trk_easter_egg_name(const char *name);
+uint8_t trk_easter_egg_konami(uint8_t dir);
 #endif /* FM1_TRACKER_H */

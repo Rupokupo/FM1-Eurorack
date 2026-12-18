@@ -969,6 +969,32 @@ void trk_tool_preset(uint8_t id) {
     }
 }
 void trk_tool_clk_offset(int8_t ms) { cur_song()->clk_offset_ms = ms < -20 ? -20 : (ms > 20 ? 20 : ms); }
+static int ci_has(const char *h, const char *n) {
+    if (!h || !n) return 0;
+    for (; *h; h++) {
+        const char *a = h, *b = n;
+        while (*a && *b) {
+            char ca = (*a >= 'a' && *a <= 'z') ? (char)(*a - 32) : *a;
+            char cb = (*b >= 'a' && *b <= 'z') ? (char)(*b - 32) : *b;
+            if (ca != cb) break;
+            a++; b++;
+        }
+        if (!*b) return 1;
+    }
+    return 0;
+}
+uint8_t trk_easter_egg_name(const char *name) {
+    if (ci_has(name, "CHIPTRK") || ci_has(name, "SID6581")) { g_trk.c64_unlocked = 1u; g_trk.ui_theme = 3u; return 1u; }
+    return 0u;
+}
+uint8_t trk_easter_egg_konami(uint8_t dir) {
+    static const uint8_t SEQ[8] = {0u, 0u, 1u, 1u, 2u, 3u, 2u, 3u};
+    if (dir == SEQ[g_trk.konami_pos & 7u]) {
+        g_trk.konami_pos++;
+        if (g_trk.konami_pos >= 8u) { g_trk.konami_pos = 0u; g_trk.c64_unlocked = 1u; g_trk.ui_theme = 3u; return 1u; }
+    } else g_trk.konami_pos = (dir == 0u) ? 1u : 0u;
+    return 0u;
+}
 void trk_pattern_snapshot(void) { uint8_t p=g_trk.sel_pattern%TRK_PATTERNS_MAX; g_trk.pat_snap[p]=cur_song()->patterns[p]; g_trk.has_pat_snap[p]=1u; }
 void trk_pattern_reload(void) { uint8_t p=g_trk.sel_pattern%TRK_PATTERNS_MAX; if (g_trk.has_pat_snap[p]) { trk_save_undo(); cur_song()->patterns[p]=g_trk.pat_snap[p]; } }
 void trk_tool_step_rec(uint8_t en) { g_trk.step_rec = en ? 1u : 0u; }

@@ -177,6 +177,28 @@ int main(void) {
     assert(s->patterns[0].tracks[0].steps[0].active == 1u && s->patterns[0].tracks[0].steps[0].note == 60u && g_trk.sel_step == 1u);
     trk_tool_step_rec(0);
 
-    printf("ALL 40/40 RUNTIME ENGINE & UI TESTS PASSED!\n");
+    /* 16. Secret C64 / CHIPTRK Easter Egg (Name + Konami Code) */
+    trk_init(); assert(g_trk.c64_unlocked == 0u);
+    assert(trk_easter_egg_name("CHIPTRK.TRK") == 1u && g_trk.c64_unlocked == 1u && g_trk.ui_theme == 3u);
+    g_trk.c64_unlocked = 0u; g_trk.ui_theme = 1u;
+    uint8_t kseq[8] = {0,0,1,1,2,3,2,3};
+    for (int i = 0; i < 8; i++) trk_easter_egg_konami(kseq[i]);
+    assert(g_trk.c64_unlocked == 1u && g_trk.ui_theme == 3u);
+
+    /* 17. Stress Tests: Note-Off Balance, Corrupt File Guard, Ext Clock Slave & Endurance */
+    trk_init();
+    s->patterns[0].tracks[0].steps[0].active = 1u; s->patterns[0].tracks[0].steps[0].note = 60u; s->patterns[0].tracks[0].steps[0].prob_2pct = 50u;
+    s->patterns[0].tracks[0].steps[1].active = 1u; s->patterns[0].tracks[0].steps[1].tie = 1u;
+    reset_cnt(); trk_play(); run_ticks(40); trk_stop(900);
+    assert(g_n_on == g_n_off && g_n_on >= 1u);
+    uint8_t bad[8] = {0xFF, 0x00, 0x13, 0x37, 0, 0, 0, 0};
+    assert(trk_deserialize_song(bad, sizeof(bad)) == 0 && trk_deserialize_song(NULL, 0) == 0);
+    trk_init(); trk_play();
+    for (uint32_t p = 0; p < 24u; p++) trk_midi_rx_realtime(0xF8u, 1000u + p * 20u);
+    assert(g_trk.ext_clk_active == 1u && g_trk.ext_clk_pulses == 24u);
+    for (uint32_t tk = 0; tk < 2000u; tk++) trk_tick(512u, 44100u);
+    trk_stop(50000); assert(g_trk.playing == 0u);
+
+    printf("ALL 41/41 RUNTIME ENGINE, EASTER EGG & STRESS TESTS PASSED!\n");
     return 0;
 }

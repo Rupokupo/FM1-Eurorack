@@ -246,7 +246,7 @@ static void trk_hw_poll_inputs(void)
         }
         else if (g_trk_ui.view == VIEW_FILES)
             g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + (k2 > 0 ? 1 : 10)) % 11u);
-        else if (g_trk_ui.view == VIEW_HELP) g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + (k2 > 0 ? 1 : 5)) % 6u);
+        else if (g_trk_ui.view == VIEW_HELP) { g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + (k2 > 0 ? 1 : 5)) % 6u); if (trk_easter_egg_konami(k2 > 0 ? 1u : 0u)) trk_fmt(g_trk_ui.status_msg, 31, "C64 SID6581 THEME UNLOCKED!"); }
         else {
             int32_t step_jump = shift_held ? 16 : 1;
             int32_t next_row = (int32_t)g_trk.sel_step + (k2 > 0 ? step_jump : -step_jump);
@@ -327,7 +327,7 @@ static void trk_hw_poll_inputs(void)
         g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
         trk_fmt(g_trk_ui.status_msg, 31, "TIE (===) SET");
     } else if ((b_edge >> panel.btn[B_OCTDN]) & 1u) {
-        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 36u) % 37u);
+        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 37u) % 38u);
         else if (g_trk_ui.view == VIEW_FILES) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 10u) % 11u);
         else if (g_trk_ui.view == VIEW_HELP) g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + 5u) % 6u);
         else if (shift_held) { tr->length = tr->length > 1u ? tr->length - 1u : 128u; trk_fmt(g_trk_ui.status_msg, 31, "LEN: %u STEPS", tr->length); }
@@ -374,6 +374,7 @@ static void trk_hw_poll_inputs(void)
                 case 34: trk_tool_cv_slew((uint8_t)v); break;
                 case 35: if (v&1) trk_pattern_reload(); else trk_pattern_snapshot(); break;
                 case 36: trk_tool_step_rec((uint8_t)(v&1)); break;
+                case 37: { uint8_t lim = g_trk.c64_unlocked ? 4u : 3u; g_trk.ui_theme = (uint8_t)((v + 40) % lim); } break;
                 case 35: if (v & 1) trk_pattern_reload(); else trk_pattern_snapshot(); break;
                 case 36: trk_tool_step_rec((uint8_t)(v & 1)); break;
             }
