@@ -781,8 +781,8 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
             case VK_F2: if (alt) { g_bank_ui ^= 1; break; } case VK_PRIOR: if (g_trk.octave < 3) g_trk.octave++; break;
             case VK_F3: adj_param(0, 1); break; case VK_F4: adj_param(1, 1); break;
             case VK_F5: adj_param(2, 1); break; case VK_F6: adj_param(3, 1); break;
-            case VK_F7: if (alt) { g_chain_ui ^= 1; break; } adj_param(4, 1); break; case VK_F8: adj_param(5, 1); break;
-            case VK_F9: adj_param(6, 1); break;
+            case VK_F7: if (alt) { g_chain_ui ^= 1; break; } adj_param(4, 1); break; case VK_F8: if (alt) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS; uint8_t np=(uint8_t)((g_trk.cv_pol[t]+1u)%3u); static const char *PN[3]={"BIPOLAR (-1..+1V)","UNIPOLAR (0..+2V)","INVERT / DUCKING"}; trk_tool_cv_pol(np); snprintf(g_status,sizeof(g_status),"Track %u CVMOD: %s",t+1u,PN[np]); break; } adj_param(5, 1); break;
+            case VK_F9: if (alt) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS; uint8_t ns=(uint8_t)((g_trk.cv_slew[t]+1u)&3u); static const char *SN[4]={"OFF","FAST","MED","SLOW"}; trk_tool_cv_slew(ns); snprintf(g_status,sizeof(g_status),"Track %u CV Slew: %s",t+1u,SN[ns]); break; } adj_param(6, 1); break;
             case VK_F10: g_show_help = !g_show_help; break; case VK_F11: adj_param(7, -1); break; case VK_F12: adj_param(7, 1); break;
             case VK_TAB:
                 if (GetKeyState(VK_CONTROL) & 0x8000) trk_switch_slot(g_trk.active_slot ^ 1u);

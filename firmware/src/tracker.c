@@ -177,6 +177,7 @@ void trk_play(void)
     g_trk.chain_pos = 0;
     g_trk.chain_rep_cnt = 0;
     g_trk.chain_step_cnt = 0;
+    for (t = 0; t < TRK_MAX_TRACKS; t++) { g_trk.cv_target[t] = 8192u; g_trk.cv_cur[t] = 8192u; g_trk.cv_last_tx[t] = 0xFFFFu; }
     if (s->chain_len > 0)
         g_trk.sel_pattern = s->chain[0].pattern_idx % TRK_PATTERNS_MAX;
     for (t = 0; t < TRK_MAX_TRACKS; t++) {
@@ -311,7 +312,18 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
         else if (st->accent == 1u && base >= 1024u) base -= 1024u;
         if (tr->env_ad > 0u) base += (uint32_t)tr->env_ad * 1200u;
         if (base > 16383u) base = 16383u;
-        send_pitch_bend(tr->midi_ch, (uint16_t)base);
+        uint8_t pol = g_trk.cv_pol[t_idx] % 3u;
+        if (pol == 1u) base = 8192u + (base >> 1);
+        else if (pol == 2u) base = 16383u - base;
+        g_trk.cv_target[t_idx] = (uint16_t)base;
+        if (g_trk.cv_slew[t_idx] == 0u) {
+            g_trk.cv_cur[t_idx] = (uint16_t)base;
+            int d = (int)base - (int)g_trk.cv_last_tx[t_idx];
+            if (g_trk.cv_last_tx[t_idx] == 0xFFFFu || d >= 16 || d <= -16 || base == 0u || base == 8192u || base == 16383u) {
+                g_trk.cv_last_tx[t_idx] = (uint16_t)base;
+                send_pitch_bend(tr->midi_ch, (uint16_t)base);
+            }
+        }
         return;
     }
     if (tr->type == TRK_TYPE_TRIG) {
@@ -363,6 +375,21 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
     trk_pattern_t *pat = cur_pattern();
 
     for (t = 0; t < s->active_tracks && t < TRK_MAX_TRACKS; t++) {
+        if (pat->tracks[t].type == TRK_TYPE_CVMOD && g_trk.cv_slew[t] > 0u) {
+            uint8_t sw = g_trk.cv_slew[t] & 3u;
+            int div = (sw == 1u) ? 2 : (sw == 2u ? 5 : 12);
+            int cur = (int)g_trk.cv_cur[t], tgt = (int)g_trk.cv_target[t];
+            if (cur != tgt) {
+                int step = (tgt - cur) / div;
+                if (step == 0) step = (tgt > cur) ? 1 : -1;
+                cur += step; g_trk.cv_cur[t] = (uint16_t)cur;
+                int d = cur - (int)g_trk.cv_last_tx[t];
+                if (g_trk.cv_last_tx[t] == 0xFFFFu || d >= 16 || d <= -16 || cur == tgt) {
+                    g_trk.cv_last_tx[t] = (uint16_t)cur;
+                    send_pitch_bend(pat->tracks[t].midi_ch, (uint16_t)cur);
+                }
+            }
+        }
         if (pat->tracks[t].env_ad > 0u && g_trk.env_val[t] > 0u) {
             static const uint16_t DEC[4] = {0u, 900u, 320u, 110u};
             uint16_t step_d = DEC[pat->tracks[t].env_ad & 3u];
@@ -942,6 +969,8 @@ void trk_tool_preset(uint8_t id) {
     }
 }
 void trk_tool_clk_offset(int8_t ms) { cur_song()->clk_offset_ms = ms < -20 ? -20 : (ms > 20 ? 20 : ms); }
+void trk_tool_cv_pol(uint8_t pol) { g_trk.cv_pol[g_trk.sel_track % TRK_MAX_TRACKS] = pol % 3u; }
+void trk_tool_cv_slew(uint8_t slew) { g_trk.cv_slew[g_trk.sel_track % TRK_MAX_TRACKS] = slew & 3u; }
 void trk_tool_vel_groove(uint8_t style) {
     trk_track_t *tr = cur_track();
     uint8_t len = tr->length ? tr->length : 16u, st = style & 3u;

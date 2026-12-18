@@ -327,7 +327,7 @@ static void trk_hw_poll_inputs(void)
         g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
         trk_fmt(g_trk_ui.status_msg, 31, "TIE (===) SET");
     } else if ((b_edge >> panel.btn[B_OCTDN]) & 1u) {
-        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 32u) % 33u);
+        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 34u) % 35u);
         else if (g_trk_ui.view == VIEW_FILES) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 10u) % 11u);
         else if (g_trk_ui.view == VIEW_HELP) g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + 5u) % 6u);
         else if (shift_held) { tr->length = tr->length > 1u ? tr->length - 1u : 128u; trk_fmt(g_trk_ui.status_msg, 31, "LEN: %u STEPS", tr->length); }
@@ -370,6 +370,8 @@ static void trk_hw_poll_inputs(void)
                 case 30: trk_tool_preset((uint8_t)v); break;
                 case 31: trk_tool_clk_offset((int8_t)v); break;
                 case 32: trk_tool_vel_groove((uint8_t)v); break;
+                case 33: trk_tool_cv_pol((uint8_t)v); break;
+                case 34: trk_tool_cv_slew((uint8_t)v); break;
             }
             g_trk_ui.view = VIEW_TRACKER;
             trk_fmt(g_trk_ui.status_msg, 31, "TOOL %u APPLIED", idx + 1u);

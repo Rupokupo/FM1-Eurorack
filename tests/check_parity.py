@@ -39,6 +39,7 @@ features = [
     ("34. Fullscreen / Dedicated Screen",    "TRK_LCD_W" in fm1,           "toggle_fs" in pc,           "wm_fs" in lx),
     ("35. Velocity Groove Curves (4/4,3/4,LFO)", "trk_tool_vel_groove" in fm1, "trk_tool_vel_groove" in pc, "trk_tool_vel_groove" in lx),
     ("36. Song Order Editor & FT2 Block Len",  "trk_chain_set_len" in fm1,   "g_chain_ui" in pc,          "g_chain_ui" in lx),
+    ("37. CVMOD Unipolar/Ducking/Slew",      "trk_tool_cv_pol" in fm1,     "trk_tool_cv_pol" in pc,     "trk_tool_cv_pol" in lx),
 ]
 
 print(f"{'FUNKTION (VAD DU KAN GORA)':<38} | {'FM-1':<5} | {'WIN':<5} | {'LINUX':<5}")
@@ -48,5 +49,5 @@ for name, f1, w, l in features:
     if not (f1 and w and l): gaps += 1
     print(f"{name:<38} | {'JA' if f1 else 'NEJ':<5} | {'JA' if w else 'NEJ':<5} | {'JA' if l else 'NEJ':<5}")
 print("-" * 62)
-print("RESULTAT:", "ALLA 36 FUNKTIONER FINNS PA ALLA 3 PLATTFORMAR!" if gaps == 0 else f"{gaps} skillnader hittade.")
+print("RESULTAT:", "ALLA 37 FUNKTIONER FINNS PA ALLA 3 PLATTFORMAR!" if gaps == 0 else f"{gaps} skillnader hittade.")
 assert gaps == 0

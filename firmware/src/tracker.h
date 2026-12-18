@@ -125,6 +125,11 @@ typedef struct {
     uint8_t active_chord[TRK_MAX_TRACKS][3];
     uint16_t env_val[TRK_MAX_TRACKS];
     uint8_t env_last_cc[TRK_MAX_TRACKS];
+    uint8_t cv_pol[TRK_MAX_TRACKS];
+    uint8_t cv_slew[TRK_MAX_TRACKS];
+    uint16_t cv_target[TRK_MAX_TRACKS];
+    uint16_t cv_cur[TRK_MAX_TRACKS];
+    uint16_t cv_last_tx[TRK_MAX_TRACKS];
 } trk_engine_t;
 
 extern trk_engine_t g_trk;
@@ -204,4 +209,6 @@ void trk_tool_env_ad(uint8_t m);
 void trk_tool_preset(uint8_t id);
 void trk_tool_clk_offset(int8_t ms);
 void trk_tool_vel_groove(uint8_t style);
+void trk_tool_cv_pol(uint8_t pol);
+void trk_tool_cv_slew(uint8_t slew);
 #endif /* FM1_TRACKER_H */

@@ -377,7 +377,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_s) file_action(1);
                     else if (ks == XK_i) file_action(2);
                     else if (ks == XK_z) { trk_tool_undo(); strcpy(g_status, "Undo"); }
-                    else if (ks == XK_n) { trk_init(); strcpy(g_status, "New Song"); }
+                    else if (ks == XK_F8) { trk_init(); strcpy(g_status, "New Song"); }
                     else if (ks >= XK_1 && ks <= XK_8) { uint8_t sc = (uint8_t)(ks - XK_1); if (ev.xkey.state & ShiftMask) { trk_mute_scene_save(sc); snprintf(g_status, sizeof(g_status), "Saved Mute Scene %u", sc + 1u); } else { trk_mute_scene_load(sc); snprintf(g_status, sizeof(g_status), "Loaded Mute Scene %u", sc + 1u); } }
                     else if (ks == XK_c) { if (ev.xkey.state & ShiftMask) { trk_copy_pattern(); strcpy(g_status, "Copied Pattern"); } else { trk_copy_track(); strcpy(g_status, "Copied Track"); } }
                     else if (ks == XK_v) { trk_save_undo(); if (ev.xkey.state & ShiftMask) { trk_paste_pattern(); strcpy(g_status, "Pasted Pattern"); } else { trk_paste_track(); strcpy(g_status, "Pasted Track"); } }
@@ -400,7 +400,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_z) g_zoom = (g_zoom + 1) % 4;
                     else if (ks == XK_p) { g_preview ^= 1; snprintf(g_status, sizeof(g_status), "Note Preview: %s", g_preview ? "ON" : "OFF"); }
                     else if (ks == XK_y) tr->type = (uint8_t)((tr->type + 1u) % 4u);
-                    else if (ks == XK_m) tr->mute ^= 1u;
+                    else if (ks == XK_F9) tr->mute ^= 1u;
                     else if (ks == XK_s) {
                         uint8_t any = 0; for (int t = 0; t < 16; t++) if (t != g_trk.sel_track && !pat->tracks[t].mute) any = 1;
                         for (int t = 0; t < 16; t++) pat->tracks[t].mute = any ? (t != g_trk.sel_track ? 1u : 0u) : 0u;
@@ -409,7 +409,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_c) trk_tool_chord_mode((uint8_t)((tr->chord_mode + 1u) % 6u));
                     else if (ks == XK_t) trk_tool_turing((uint8_t)(tr->turing_lock == 100u ? 75u : (tr->turing_lock == 75u ? 50u : (tr->turing_lock == 50u ? 0u : 100u))));
                     else if (ks == XK_k) tr->scale = (uint8_t)((tr->scale + 1u) % TRK_SCALE_COUNT);
-                    else if (ks == XK_n) trk_tool_mod_mode((uint8_t)((tr->mod_mode + 1u) % 4u));
+                    else if (ks == XK_F8) trk_tool_mod_mode((uint8_t)((tr->mod_mode + 1u) % 4u));
                     else if (ks == XK_v) trk_tool_env_ad((uint8_t)((tr->env_ad + 1u) % 4u));
                     else if (ks == XK_w) { g_cpre = (g_cpre + 1) % 5; trk_tool_chain_preset((uint8_t)g_cpre); snprintf(g_status,sizeof(g_status),"Chain Preset #%d (len=%u)",g_cpre,s->chain_len); }
                     else if (ks == XK_3 && s->chain_len) { g_cpos = (g_cpos + s->chain_len - 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); }
@@ -432,6 +432,8 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_u) { trk_tool_humanize(2); strcpy(g_status, "Humanized"); }
                     else if (ks == XK_q) { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%2u); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued P%u",nq+1); }
                     else if (ks == XK_l) trk_tool_auto_lfo(2);
+                    else if (ks == XK_F8) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS; uint8_t np=(uint8_t)((g_trk.cv_pol[t]+1u)%3u); static const char *PN[3]={"BIPOLAR (-1..+1V)","UNIPOLAR (0..+2V)","INVERT / DUCKING"}; trk_tool_cv_pol(np); snprintf(g_status,sizeof(g_status),"Track %u CVMOD: %s",t+1u,PN[np]); }
+                    else if (ks == XK_F9) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS; uint8_t ns=(uint8_t)((g_trk.cv_slew[t]+1u)&3u); static const char *SN[4]={"OFF","FAST","MED","SLOW"}; trk_tool_cv_slew(ns); snprintf(g_status,sizeof(g_status),"Track %u CV Slew: %s",t+1u,SN[ns]); }
                     else if (ks == XK_j) { static uint8_t vgm=0; static const char *VN[4]={"4/4 Off-Beat","3/4 Waltz","Triangle LFO","Polyrhythm 5"}; trk_tool_vel_groove(vgm); snprintf(g_status,sizeof(g_status),"Velocity Groove: %s",VN[vgm]); vgm=(uint8_t)((vgm+1u)&3u); }
                     else if (ks == XK_o) trk_tool_octavize(0);
                     else if (ks == XK_r) trk_tool_reverse();

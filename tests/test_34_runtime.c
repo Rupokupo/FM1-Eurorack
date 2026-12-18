@@ -150,6 +150,19 @@ int main(void) {
     assert(g_trk.chain_pos == 1u && g_trk.sel_pattern == 1u);
     trk_stop(700);
 
-    printf("ALL 36/36 RUNTIME ENGINE & UI TESTS PASSED!\n");
+    /* 12. CVMOD Unipolar 0..+2V, Invert/Ducking, Slew Limiter & Deadband */
+    trk_init();
+    s->patterns[0].tracks[0].type = TRK_TYPE_CVMOD;
+    s->patterns[0].tracks[0].steps[0].active = 1u; s->patterns[0].tracks[0].steps[0].prob_2pct = 50u;
+    s->patterns[0].tracks[0].steps[0].cc_mod = 4u; s->patterns[0].tracks[0].steps[0].accent = 2u;
+    trk_tool_cv_pol(1);
+    trk_play(); run_ticks(5); trk_stop(800);
+    assert(g_trk.cv_last_tx[0] >= 12288u && g_trk.cv_last_tx[0] <= 16383u);
+    trk_tool_cv_pol(2);
+    trk_tool_cv_slew(2);
+    trk_play(); run_ticks(20); trk_stop(850);
+    assert(g_trk.cv_last_tx[0] < 8192u);
+
+    printf("ALL 37/37 RUNTIME ENGINE & UI TESTS PASSED!\n");
     return 0;
 }
