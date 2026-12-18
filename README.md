@@ -1,3 +1,5 @@
+> **[DOWNLOAD LATEST STABLE RELEASE: EuroTRK v2.4.7](https://github.com)** — *Recommended for all users (FM-1, Windows, Linux & Raspberry Pi). Older versions are deprecated.*
+
 # EuroTRK v2.4.6 — 16-Track Eurorack & MIDI Tracker (FM-1 Hardware + Windows PC)
 
 **EuroTRK** is a 100% silent, dedicated 16-track Eurorack USB-MIDI tracker ecosystem consisting of:
