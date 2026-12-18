@@ -163,6 +163,20 @@ int main(void) {
     trk_play(); run_ticks(20); trk_stop(850);
     assert(g_trk.cv_last_tx[0] < 8192u);
 
-    printf("ALL 37/37 RUNTIME ENGINE & UI TESTS PASSED!\n");
+    /* 13-15. Live Pattern Reload, .MID Export & MIDI-In Step Record */
+    trk_init();
+    s->patterns[0].tracks[0].steps[0].active = 1u; s->patterns[0].tracks[0].steps[0].note = 60u;
+    trk_pattern_snapshot();
+    trk_tool_transpose(12); assert(s->patterns[0].tracks[0].steps[0].note == 72u);
+    trk_pattern_reload(); assert(s->patterns[0].tracks[0].steps[0].note == 60u);
+    static uint8_t mid_buf[4096];
+    uint32_t mid_len = trk_export_mid(mid_buf, sizeof(mid_buf));
+    assert(mid_len > 30u && mid_buf[0] == 'M' && mid_buf[1] == 'T' && mid_buf[2] == 'h' && mid_buf[3] == 'd');
+    g_trk.sel_step = 0u; s->patterns[0].tracks[0].scale = 1u; trk_tool_step_rec(1);
+    trk_midi_rx_note(61u, 100u); /* C#4 snapped to C4 in C Major, advances sel_step to 1 */
+    assert(s->patterns[0].tracks[0].steps[0].active == 1u && s->patterns[0].tracks[0].steps[0].note == 60u && g_trk.sel_step == 1u);
+    trk_tool_step_rec(0);
+
+    printf("ALL 40/40 RUNTIME ENGINE & UI TESTS PASSED!\n");
     return 0;
 }

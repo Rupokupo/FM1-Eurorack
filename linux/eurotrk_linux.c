@@ -143,6 +143,7 @@ static void poll_alsa_in(int *dirty) {
         if (ev->type == SND_SEQ_EVENT_CLOCK) trk_midi_rx_realtime(0xF8u, 0);
         else if (ev->type == SND_SEQ_EVENT_START) trk_midi_rx_realtime(0xFAu, 0);
         else if (ev->type == SND_SEQ_EVENT_STOP) trk_midi_rx_realtime(0xFCu, 0);
+        else if (ev->type == SND_SEQ_EVENT_NOTEON && ev->data.note.velocity > 0 && g_trk.step_rec) { trk_midi_rx_note(ev->data.note.note, ev->data.note.velocity); *dirty = 1; }
         else if (ev->type == SND_SEQ_EVENT_NOTEON && ev->data.note.velocity > 0) {
             trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
             trk_track_t *tr = &s->patterns[g_trk.sel_pattern % 2].tracks[g_trk.sel_track];
@@ -371,6 +372,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                 else if (ctrl) {
                     if (ks == XK_q) { if (g_emb && !(ev.xkey.state & ShiftMask)) strcpy(g_status, "Embedded: Ctrl+Shift+Q to quit"); else g_quit = 1; }
                     else if (ks == XK_Tab || ks == XK_ISO_Left_Tab) { trk_switch_slot(g_trk.active_slot ^ 1u); snprintf(g_status,sizeof(g_status),"Slot %c",g_trk.active_slot?'B':'A'); }
+                    else if (ks == XK_e) { static uint8_t mb[32768]; uint32_t ml=trk_export_mid(mb,sizeof(mb)); FILE *f=fopen("export.mid","wb"); if(f&&ml>0){fwrite(mb,1,ml,f);fclose(f);snprintf(g_status,sizeof(g_status),"Exported export.mid (%u B)",ml);} }
                     else if (ks == XK_k) { trk_copy_block(g_trk.sel_step, 4); strcpy(g_status, "Copied Block"); }
                     else if (ks == XK_l) { trk_save_undo(); trk_paste_block(g_trk.sel_step); strcpy(g_status, "Pasted Block"); }
                     else if (ks == XK_o) file_action(0);
@@ -433,6 +435,8 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_q) { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%2u); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued P%u",nq+1); }
                     else if (ks == XK_l) trk_tool_auto_lfo(2);
                     else if (ks == XK_F8) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS; uint8_t np=(uint8_t)((g_trk.cv_pol[t]+1u)%3u); static const char *PN[3]={"BIPOLAR (-1..+1V)","UNIPOLAR (0..+2V)","INVERT / DUCKING"}; trk_tool_cv_pol(np); snprintf(g_status,sizeof(g_status),"Track %u CVMOD: %s",t+1u,PN[np]); }
+                    else if (ks == XK_BackSpace) { if (ev.xkey.state & ShiftMask) trk_pattern_snapshot(); else trk_pattern_reload(); strcpy(g_status, (ev.xkey.state & ShiftMask) ? "Pattern Snapshot Saved" : "Pattern Reloaded"); }
+                    else if (ks == XK_F11) { trk_tool_step_rec(!g_trk.step_rec); snprintf(g_status,sizeof(g_status),"MIDI-In Step Rec: %s",g_trk.step_rec?"ON":"OFF"); }
                     else if (ks == XK_F9) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS; uint8_t ns=(uint8_t)((g_trk.cv_slew[t]+1u)&3u); static const char *SN[4]={"OFF","FAST","MED","SLOW"}; trk_tool_cv_slew(ns); snprintf(g_status,sizeof(g_status),"Track %u CV Slew: %s",t+1u,SN[ns]); }
                     else if (ks == XK_j) { static uint8_t vgm=0; static const char *VN[4]={"4/4 Off-Beat","3/4 Waltz","Triangle LFO","Polyrhythm 5"}; trk_tool_vel_groove(vgm); snprintf(g_status,sizeof(g_status),"Velocity Groove: %s",VN[vgm]); vgm=(uint8_t)((vgm+1u)&3u); }
                     else if (ks == XK_o) trk_tool_octavize(0);

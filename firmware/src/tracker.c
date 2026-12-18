@@ -969,6 +969,45 @@ void trk_tool_preset(uint8_t id) {
     }
 }
 void trk_tool_clk_offset(int8_t ms) { cur_song()->clk_offset_ms = ms < -20 ? -20 : (ms > 20 ? 20 : ms); }
+void trk_pattern_snapshot(void) { uint8_t p=g_trk.sel_pattern%TRK_PATTERNS_MAX; g_trk.pat_snap[p]=cur_song()->patterns[p]; g_trk.has_pat_snap[p]=1u; }
+void trk_pattern_reload(void) { uint8_t p=g_trk.sel_pattern%TRK_PATTERNS_MAX; if (g_trk.has_pat_snap[p]) { trk_save_undo(); cur_song()->patterns[p]=g_trk.pat_snap[p]; } }
+void trk_tool_step_rec(uint8_t en) { g_trk.step_rec = en ? 1u : 0u; }
+void trk_midi_rx_note(uint8_t note, uint8_t vel) {
+    if (!g_trk.step_rec || vel == 0u) return;
+    trk_track_t *tr = cur_track(); uint8_t len = tr->length ? tr->length : 16u;
+    uint8_t st = g_trk.sel_step % len; trk_save_undo();
+    tr->steps[st].active = 1u; tr->steps[st].tie = 0u; tr->steps[st].prob_2pct = 50u;
+    tr->steps[st].note = trk_snap_to_scale(note & 0x7Fu, tr->root_note, tr->scale);
+    g_trk.sel_step = (uint8_t)((st + 1u) % len);
+}
+uint32_t trk_export_mid(uint8_t *dst, uint32_t max_len) {
+    if (!dst || max_len < 64u) return 0u;
+    trk_song_file_t *s = cur_song(); trk_pattern_t *pat = cur_pattern();
+    static const uint8_t HDR[22] = {'M','T','h','d',0,0,0,6,0,0,0,1,0,96,'M','T','r','k',0,0,0,0};
+    memcpy(dst, HDR, 22u); uint32_t pos = 22u, last_tick = 0u;
+    uint32_t us_beat = 60000000u / (s->bpm >= 40u ? s->bpm : 120u);
+    dst[pos++]=0; dst[pos++]=0xFF; dst[pos++]=0x51; dst[pos++]=3;
+    dst[pos++]=(uint8_t)(us_beat>>16); dst[pos++]=(uint8_t)(us_beat>>8); dst[pos++]=(uint8_t)us_beat;
+    for (uint32_t step = 0; step < 16u && pos + 32u < max_len; step++) {
+        uint32_t tk = step * 24u;
+        for (uint8_t t = 0; t < s->active_tracks && t < TRK_MAX_TRACKS; t++) {
+            trk_track_t *tr = &pat->tracks[t];
+            if (!tr->mute && step < tr->length && tr->steps[step].active && tr->type != TRK_TYPE_CVMOD) {
+                uint32_t dt = tk - last_tick; last_tick = tk;
+                if (dt >= 128u) dst[pos++] = (uint8_t)(0x80u | ((dt >> 7) & 0x7Fu));
+                dst[pos++] = (uint8_t)(dt & 0x7Fu);
+                uint8_t n = tr->type == TRK_TYPE_TRIG ? (tr->clk_note & 0x7Fu) : (tr->steps[step].note & 0x7Fu);
+                dst[pos++] = (uint8_t)(0x90u | (tr->midi_ch & 0x0Fu)); dst[pos++] = n; dst[pos++] = 110u;
+                dst[pos++] = 12u; last_tick += 12u;
+                dst[pos++] = (uint8_t)(0x80u | (tr->midi_ch & 0x0Fu)); dst[pos++] = n; dst[pos++] = 0u;
+            }
+        }
+    }
+    dst[pos++]=0; dst[pos++]=0xFF; dst[pos++]=0x2F; dst[pos++]=0;
+    uint32_t tlen = pos - 22u;
+    dst[18]=(uint8_t)(tlen>>24); dst[19]=(uint8_t)(tlen>>16); dst[20]=(uint8_t)(tlen>>8); dst[21]=(uint8_t)tlen;
+    return pos;
+}
 void trk_tool_cv_pol(uint8_t pol) { g_trk.cv_pol[g_trk.sel_track % TRK_MAX_TRACKS] = pol % 3u; }
 void trk_tool_cv_slew(uint8_t slew) { g_trk.cv_slew[g_trk.sel_track % TRK_MAX_TRACKS] = slew & 3u; }
 void trk_tool_vel_groove(uint8_t style) {

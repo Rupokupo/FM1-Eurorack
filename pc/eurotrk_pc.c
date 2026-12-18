@@ -637,7 +637,7 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
     trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
     if (msg == WM_CREATE) { QueryPerformanceFrequency(&g_qpc_freq); QueryPerformanceCounter(&g_qpc_last); SetTimer(hw, 1, 2, NULL); return 0; }
-    if (msg == WM_APP + 1) { handle_midi_in_msg((DWORD)wp); InvalidateRect(hw, NULL, FALSE); return 0; }
+    if (msg == WM_APP + 1) { if (g_trk.step_rec && (((DWORD)wp & 0xF0u) == 0x90u) && ((((DWORD)wp >> 16) & 0x7Fu) > 0u)) trk_midi_rx_note((uint8_t)(((DWORD)wp >> 8) & 0x7Fu), (uint8_t)(((DWORD)wp >> 16) & 0x7Fu)); else handle_midi_in_msg((DWORD)wp); InvalidateRect(hw, NULL, FALSE); return 0; }
     if (msg == WM_TIMER) {
         LARGE_INTEGER now; QueryPerformanceCounter(&now);
         uint32_t smp = (uint32_t)(((double)(now.QuadPart - g_qpc_last.QuadPart) / g_qpc_freq.QuadPart) * 44100.0);
@@ -760,6 +760,8 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
         if (ctrl && wp=='O') { do_open_trk(hw); InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && wp==VK_DELETE) { trk_tool_clear(sh); snprintf(g_status,sizeof(g_status),sh?"Cleared Pattern":"Cleared Track"); InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && wp=='C') { if (sh) trk_copy_pattern(); else trk_copy_track(); snprintf(g_status,sizeof(g_status),sh?"Copied Pattern":"Copied Track"); InvalidateRect(hw,NULL,FALSE); return 0; }
+        if (ctrl && wp=='E') { static uint8_t mb[32768]; uint32_t ml=trk_export_mid(mb,sizeof(mb)); FILE *f=fopen("export.mid","wb"); if(f&&ml>0){fwrite(mb,1,ml,f);fclose(f);snprintf(g_status,sizeof(g_status),"Exported export.mid (%u B)",ml);} InvalidateRect(hw,NULL,FALSE); return 0; }
+        if (alt && wp==VK_BACK) { if(sh) trk_pattern_snapshot(); else trk_pattern_reload(); snprintf(g_status,sizeof(g_status),sh?"Pattern Snapshot Saved":"Pattern Reloaded"); InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && wp=='V') { if (sh) trk_paste_pattern(); else trk_paste_track(); snprintf(g_status,sizeof(g_status),sh?"Pasted Pattern":"Pasted Track"); InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && (wp==VK_OEM_PLUS || wp==VK_ADD || wp==VK_PRIOR)) { if (g_font_adj < 16) g_font_adj += 2; InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && (wp==VK_OEM_MINUS || wp==VK_SUBTRACT || wp==VK_NEXT)) { if (g_font_adj > -6) g_font_adj -= 2; InvalidateRect(hw,NULL,FALSE); return 0; }
@@ -783,7 +785,7 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
             case VK_F5: adj_param(2, 1); break; case VK_F6: adj_param(3, 1); break;
             case VK_F7: if (alt) { g_chain_ui ^= 1; break; } adj_param(4, 1); break; case VK_F8: if (alt) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS; uint8_t np=(uint8_t)((g_trk.cv_pol[t]+1u)%3u); static const char *PN[3]={"BIPOLAR (-1..+1V)","UNIPOLAR (0..+2V)","INVERT / DUCKING"}; trk_tool_cv_pol(np); snprintf(g_status,sizeof(g_status),"Track %u CVMOD: %s",t+1u,PN[np]); break; } adj_param(5, 1); break;
             case VK_F9: if (alt) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS; uint8_t ns=(uint8_t)((g_trk.cv_slew[t]+1u)&3u); static const char *SN[4]={"OFF","FAST","MED","SLOW"}; trk_tool_cv_slew(ns); snprintf(g_status,sizeof(g_status),"Track %u CV Slew: %s",t+1u,SN[ns]); break; } adj_param(6, 1); break;
-            case VK_F10: g_show_help = !g_show_help; break; case VK_F11: adj_param(7, -1); break; case VK_F12: adj_param(7, 1); break;
+            case VK_F10: g_show_help = !g_show_help; break; case VK_F11: if (alt) { trk_tool_step_rec(!g_trk.step_rec); snprintf(g_status,sizeof(g_status),"MIDI-In Step Rec: %s",g_trk.step_rec?"ON":"OFF"); break; } adj_param(7, -1); break; case VK_F12: adj_param(7, 1); break;
             case VK_TAB:
                 if (GetKeyState(VK_CONTROL) & 0x8000) trk_switch_slot(g_trk.active_slot ^ 1u);
                 else if (sh) { uint8_t nq=(uint8_t)((g_trk.sel_pattern + 1) % TRK_PATTERNS_MAX); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued Pattern P%u (bar boundary)", nq+1); }

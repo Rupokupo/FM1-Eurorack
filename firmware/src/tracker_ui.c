@@ -283,7 +283,9 @@ static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             case 31: trk_fmt(line, 35, "32. CLK OFFSET<%+d MS>", v); break;
             case 32: { static const char *VG[4]={"4/4 PUSH","3/4 WALTZ","TRI LFO","POLY 5"}; trk_fmt(line, 35, "33. VEL GROOVE<%s>", VG[(v+40)%4]); break; }
             case 33: { static const char *CP[3]={"BIPOLAR","UNIPOLAR","DUCKING"}; trk_fmt(line, 35, "34. CV POLAR  <%s>", CP[(v+30)%3]); break; }
-            default: { static const char *CS[4]={"OFF","FAST","MED","SLOW"}; trk_fmt(line, 35, "35. CV SLEW   <%s>", CS[(v+40)%4]); break; }
+            case 34: { static const char *CS[4]={"OFF","FAST","MED","SLOW"}; trk_fmt(line, 35, "35. CV SLEW   <%s>", CS[(v+40)%4]); break; }
+            case 35: trk_fmt(line, 35, "36. PAT RELOAD<%s>", (v&1)?"RELOAD!":"SNAP"); break;
+            default: trk_fmt(line, 35, "37. STEP REC  <%s>", (v&1)?"ON":"OFF"); break;
         }
         fill_rect(fb, 4, y, TRK_LCD_W - 8, 16, bg);
         draw_str(fb, 8, y + 4, line, fg, bg);
