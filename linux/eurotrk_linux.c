@@ -17,7 +17,7 @@ static snd_seq_t *g_seq = NULL;
 static int g_out_port = -1, g_in_port = -1, g_dest_c = -1, g_dest_p = -1, g_dest_idx = 0;
 static char g_midi_name[48] = "ALSA Virtual Port";
 static char g_status[112] = "EuroTRK Linux v2.4.7 | Space:Play | Alt+Y:CVMOD | F10:Help";
-static int g_preview = 0, g_help = 0, g_bank_ui = 0, g_hscroll = 0, g_zoom = 0, g_theme = 1, g_quit = 0;
+static int g_preview = 0, g_help = 0, g_bank_ui = 0, g_chain_ui = 0, g_hscroll = 0, g_zoom = 0, g_theme = 1, g_quit = 0;
 
 static void alsa_connect(int target) {
     if (!g_seq) return;
@@ -243,6 +243,19 @@ static void render_ui(Display *dpy, Window win, Pixmap pix, GC gc, int w, int h)
     g_cur_col = fg_txt; xft_txt(dpy, 10, h - 30, b1, (int)strlen(b1));
     xft_txt(dpy, 10, h - 10, b2, (int)strlen(b2));
 
+    if (g_chain_ui) {
+        if (s->chain_len == 0) trk_chain_edit(0, 0, 1, 1);
+        XSetForeground(dpy, gc, rgb(18,26,38)); XFillRectangle(dpy, win, gc, 40, 40, w - 80, 380);
+        XSetForeground(dpy, gc, fg_txt); g_cur_col = fg_txt; XDrawRectangle(dpy, win, gc, 40, 40, w - 80, 380);
+        xft_txt(dpy, 56, 60, "SONG ORDER LIST (FT2 BLOCKS) | [UP/DN] Row [L/R] Pat [R] Reps [+/-] Steps [INS/DEL] [ESC]", 89);
+        int start = g_cpos > 11 ? g_cpos - 11 : 0;
+        for (int i = 0; i < 14 && (start + i) < s->chain_len; i++) {
+            int idx = start + i; char row[128], bl[16]; uint8_t stp = g_trk.chain_block_len[idx];
+            if (stp == 0) strcpy(bl, "AUTO"); else snprintf(bl, sizeof(bl), "%u steps", stp);
+            snprintf(row, sizeof(row), "%s Pos %02d : Pattern P%u | Reps: x%u | Block: %-10s %s", idx==g_cpos?">>":"  ", idx+1, s->chain[idx].pattern_idx+1, s->chain[idx].repeats, bl, (g_trk.playing && idx==g_trk.chain_pos)?"[PLAY]":"");
+            xft_txt(dpy, 56, 86 + i*20, row, (int)strlen(row));
+        }
+    }
     if (g_bank_ui) {
         XSetForeground(dpy, gc, rgb(20,24,34)); XFillRectangle(dpy, win, gc, 40, 40, w - 80, 380);
         XSetForeground(dpy, gc, fg_txt); g_cur_col = fg_txt; XDrawRectangle(dpy, win, gc, 40, 40, w - 80, 380);
@@ -334,7 +347,18 @@ int main(int argc, char **argv) { int g_fs = 0;
                 trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % 2];
                 trk_track_t *tr = &pat->tracks[g_trk.sel_track];
                 trk_step_t *st = &tr->steps[g_trk.sel_step];
-                if (g_bank_ui) {
+                if (g_chain_ui) {
+                    if (ks == XK_Escape || ks == XK_F7) g_chain_ui = 0;
+                    else if (ks == XK_Up) g_cpos = g_cpos > 0 ? g_cpos - 1 : (s->chain_len > 0 ? s->chain_len - 1 : 0);
+                    else if (ks == XK_Down) g_cpos = (s->chain_len > 0) ? (g_cpos + 1) % s->chain_len : 0;
+                    else if (ks == XK_Left || ks == XK_Right) trk_chain_edit((uint8_t)g_cpos, s->chain[g_cpos].pattern_idx ^ 1u, s->chain[g_cpos].repeats, s->chain_len);
+                    else if (ks == XK_r || ks == XK_R) trk_chain_edit((uint8_t)g_cpos, s->chain[g_cpos].pattern_idx, (uint8_t)((s->chain[g_cpos].repeats % 8u) + 1u), s->chain_len);
+                    else if (ks == XK_plus || ks == XK_equal || ks == XK_KP_Add) { uint8_t cur = g_trk.chain_block_len[g_cpos]; trk_chain_set_len((uint8_t)g_cpos, cur >= 128 ? 0 : (uint8_t)(cur + 4)); }
+                    else if (ks == XK_minus || ks == XK_KP_Subtract) { uint8_t cur = g_trk.chain_block_len[g_cpos]; trk_chain_set_len((uint8_t)g_cpos, cur == 0 ? 128 : (uint8_t)(cur - 4)); }
+                    else if (ks == XK_Insert && s->chain_len < TRK_CHAIN_MAX) { trk_chain_edit(s->chain_len, 0, 1, (uint8_t)(s->chain_len + 1)); g_cpos = s->chain_len - 1; }
+                    else if (ks == XK_Delete && s->chain_len > 1) { for (int j = g_cpos; j + 1 < s->chain_len; j++) { s->chain[j] = s->chain[j+1]; g_trk.chain_block_len[j] = g_trk.chain_block_len[j+1]; } s->chain_len--; if (g_cpos >= s->chain_len) g_cpos = s->chain_len - 1; }
+                }
+                else if (g_bank_ui) {
                     if (ks == XK_Escape || ks == XK_F2) g_bank_ui = 0;
                     else if (ks == XK_Up) g_bank = g_bank > 1 ? g_bank - 1 : 16;
                     else if (ks == XK_Down) g_bank = g_bank < 16 ? g_bank + 1 : 1;
@@ -367,6 +391,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     trk_save_undo();
                     if (ks == XK_F1) alsa_connect(g_dest_idx + 1);
                     else if (ks == XK_F2) g_bank_ui ^= 1;
+                    else if (ks == XK_F7) g_chain_ui ^= 1;
                     else if (ks == XK_F3) { g_bank = (g_bank == 1 ? 16 : g_bank - 1); snprintf(g_status, sizeof(g_status), "Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)", g_bank); }
                     else if (ks == XK_F4) { g_bank = (g_bank == 16 ? 1 : g_bank + 1); snprintf(g_status, sizeof(g_status), "Live Bank B%02d (Alt+F5 Save / Alt+F6 Load)", g_bank); }
                     else if (ks == XK_F5) { mkdir("banks", 0755); char bf[32]; snprintf(bf, sizeof(bf), "banks/BANK%02d.TRK", g_bank); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t bl=trk_serialize_song(b,sizeof(b)); FILE *f=fopen(bf,"wb"); if(f&&bl>0){fwrite(b,1,bl,f);fclose(f);snprintf(g_status,sizeof(g_status),"Saved %s",bf);} }

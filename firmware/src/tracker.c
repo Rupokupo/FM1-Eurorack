@@ -176,6 +176,7 @@ void trk_play(void)
     trk_midi_panic();
     g_trk.chain_pos = 0;
     g_trk.chain_rep_cnt = 0;
+    g_trk.chain_step_cnt = 0;
     if (s->chain_len > 0)
         g_trk.sel_pattern = s->chain[0].pattern_idx % TRK_PATTERNS_MAX;
     for (t = 0; t < TRK_MAX_TRACKS; t++) {
@@ -448,15 +449,21 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
                     }
                 }
                 g_trk.cur_step[t] = next_s;
-                if (t == 0 && g_trk.cur_step[0] == 0 && g_trk.queued_pattern != 0xFFu) { g_trk.sel_pattern = g_trk.queued_pattern % TRK_PATTERNS_MAX; g_trk.queued_pattern = 0xFFu; trk_emit_pattern_pc(); pat = cur_pattern(); tr = &pat->tracks[t]; } else if (t == 0 && g_trk.cur_step[0] == 0 && s->chain_len > 0) {
-                    g_trk.chain_rep_cnt++;
-                    if (g_trk.chain_rep_cnt >= s->chain[g_trk.chain_pos].repeats) {
-                        g_trk.chain_rep_cnt = 0;
-                        g_trk.chain_pos = (uint8_t)((g_trk.chain_pos + 1u) % s->chain_len);
-                        g_trk.sel_pattern = s->chain[g_trk.chain_pos].pattern_idx % TRK_PATTERNS_MAX;
-                        trk_emit_pattern_pc();
-                        pat = cur_pattern();
-                        tr = &pat->tracks[t];
+                if (t == 0u) {
+                    uint8_t blen = (s->chain_len > 0u) ? g_trk.chain_block_len[g_trk.chain_pos % TRK_CHAIN_MAX] : 0u;
+                    g_trk.chain_step_cnt++;
+                    int blk_done = (blen > 0u) ? (g_trk.chain_step_cnt >= blen) : (g_trk.cur_step[0] == 0u);
+                    if (g_trk.cur_step[0] == 0u && g_trk.queued_pattern != 0xFFu) {
+                        g_trk.sel_pattern = g_trk.queued_pattern % TRK_PATTERNS_MAX; g_trk.queued_pattern = 0xFFu; g_trk.chain_step_cnt = 0u;
+                        trk_emit_pattern_pc(); pat = cur_pattern(); tr = &pat->tracks[t];
+                    } else if (s->chain_len > 0u && blk_done) {
+                        g_trk.chain_step_cnt = 0u; g_trk.chain_rep_cnt++;
+                        if (g_trk.chain_rep_cnt >= s->chain[g_trk.chain_pos].repeats) {
+                            g_trk.chain_rep_cnt = 0u; g_trk.chain_pos = (uint8_t)((g_trk.chain_pos + 1u) % s->chain_len);
+                            g_trk.sel_pattern = s->chain[g_trk.chain_pos].pattern_idx % TRK_PATTERNS_MAX;
+                            for (uint32_t k = 0; k < TRK_MAX_TRACKS; k++) g_trk.cur_step[k] = 0u;
+                            trk_emit_pattern_pc(); pat = cur_pattern(); tr = &pat->tracks[t];
+                        }
                     }
                 }
             }
@@ -886,6 +893,7 @@ void trk_tool_prog_change(int16_t pc)
     trk_emit_pattern_pc();
 }
 
+void trk_chain_set_len(uint8_t pos, uint8_t steps) { g_trk.chain_block_len[pos % TRK_CHAIN_MAX] = steps > TRK_MAX_STEPS ? TRK_MAX_STEPS : steps; }
 void trk_chain_edit(uint8_t pos, uint8_t pat_idx, uint8_t reps, uint8_t new_len)
 {
     trk_song_file_t *s = cur_song();

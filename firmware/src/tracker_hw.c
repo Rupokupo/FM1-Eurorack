@@ -259,7 +259,7 @@ static void trk_hw_poll_inputs(void)
         g_trk.ext_clk_active = 0u;
 
     int32_t k3 = panel_enc(EN_K3);
-    if (k3 != 0) {
+    if (k3 != 0 && g_trk_ui.view == VIEW_CHAIN) { uint8_t idx = g_trk_ui.chain_sel % TRK_CHAIN_MAX; int32_t nl = (int32_t)g_trk.chain_block_len[idx] + (k3 > 0 ? 4 : -4); if (nl < 0) nl = 128; if (nl > 128) nl = 0; trk_chain_set_len(idx, (uint8_t)nl); trk_fmt(g_trk_ui.status_msg, 31, nl ? "BLK LEN: %d" : "BLK LEN: AUTO", (int)nl); } else if (k3 != 0) {
         if (shift_held) {
             if (tr->type == TRK_TYPE_TRIG) {
                 int32_t nn = (int32_t)tr->clk_note + (k3 > 0 ? 1 : -1);

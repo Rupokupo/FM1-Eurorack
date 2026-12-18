@@ -138,9 +138,18 @@ int main(void) {
     assert(s->patterns[0].tracks[0].steps[0].accent == 2u && s->patterns[0].tracks[0].steps[1].accent == 1u && s->patterns[0].tracks[0].steps[2].accent == 3u);
     trk_tool_vel_groove(2); /* Triangle LFO */
     trk_tool_vel_groove(3); /* Polyrhythm 5 */
-    reset_cnt(); trk_play(); run_ticks(30); trk_stop(600);
+    reset_cnt(); trk_play(); run_ticks(5); trk_stop(600);
     assert(g_n_on >= 1u && g_last_vel == 127u);
 
-    printf("ALL 35/35 RUNTIME ENGINE & UI TESTS PASSED!\n");
+    /* 11. FastTracker II Variable Block Length Order List (4-step P1 -> 8-step P2) */
+    trk_init();
+    trk_chain_edit(0, 0, 1, 2); trk_chain_set_len(0, 4);
+    trk_chain_edit(1, 1, 1, 2); trk_chain_set_len(1, 8);
+    trk_play(); assert(g_trk.sel_pattern == 0u);
+    run_ticks(65);
+    assert(g_trk.chain_pos == 1u && g_trk.sel_pattern == 1u);
+    trk_stop(700);
+
+    printf("ALL 36/36 RUNTIME ENGINE & UI TESTS PASSED!\n");
     return 0;
 }

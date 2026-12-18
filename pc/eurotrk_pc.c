@@ -315,7 +315,7 @@ static void toggle_solo(void) {
     for (int t = 0; t < 16; t++) pat->tracks[t].mute = any_other_unmuted ? (t != g_trk.sel_track) : 0;
 }
 
-static int g_bank_ui = 0, g_show_help = 0, g_help_scroll = 0, g_audition = 0, g_confirm_quit = 0;
+static int g_bank_ui = 0, g_chain_ui = 0, g_show_help = 0, g_help_scroll = 0, g_audition = 0, g_confirm_quit = 0;
 
 static const char *MANUAL_LINES[] = {
     "=== EuroTRK PC v2.4.7 - COMPLETE MANUAL & SHORTCUTS (Up/Down/Wheel: Scroll | F10/Esc: Close) ===",
@@ -377,6 +377,26 @@ static const char *MANUAL_LINES[] = {
 };
 #define MANUAL_LINE_COUNT ((int)(sizeof(MANUAL_LINES)/sizeof(MANUAL_LINES[0])))
 
+static void render_chain_overlay(HDC mem, int w, int h) {
+    if (!g_chain_ui) return;
+    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    if (s->chain_len == 0) trk_chain_edit(0, 0, 1, 1);
+    int bw = 760, bh = 380, x0 = (w - bw)/2, y0 = (h - bh)/2;
+    RECT r = {x0, y0, x0+bw, y0+bh}; HBRUSH bg = CreateSolidBrush(RGB(18,26,38)); FillRect(mem, &r, bg); DeleteObject(bg);
+    FrameRect(mem, &r, (HBRUSH)GetStockObject(WHITE_BRUSH));
+    HFONT hf = CreateFontA(18,0,0,0,FW_BOLD,0,0,0,ANSI_CHARSET,0,0,0,FIXED_PITCH|FF_MODERN,"Consolas"); HFONT old = (HFONT)SelectObject(mem, hf);
+    SetBkMode(mem, TRANSPARENT); SetTextColor(mem, RGB(120,235,255));
+    TextOutA(mem, x0+16, y0+12, "SONG ORDER LIST (FT2 BLOCKS) | [UP/DN] Row [L/R] Pat [R] Reps [+/-] Steps [INS/DEL] [ESC]", 89);
+    int start = g_cpos > 11 ? g_cpos - 11 : 0;
+    for (int i = 0; i < 14 && (start + i) < s->chain_len; i++) {
+        int idx = start + i; char row[128], bl[16]; uint8_t stp = g_trk.chain_block_len[idx];
+        if (stp == 0) strcpy(bl, "AUTO"); else snprintf(bl, sizeof(bl), "%u steps", stp);
+        snprintf(row, sizeof(row), "%s Pos %02d : Pattern P%u | Reps: x%u | Block: %-10s %s", idx==g_cpos?">>":"  ", idx+1, s->chain[idx].pattern_idx+1, s->chain[idx].repeats, bl, (g_trk.playing && idx==g_trk.chain_pos)?"[PLAY]":"");
+        SetTextColor(mem, idx == g_cpos ? RGB(255,255,255) : RGB(180,200,220));
+        TextOutA(mem, x0+20, y0+44 + i*22, row, (int)strlen(row));
+    }
+    SelectObject(mem, old); DeleteObject(hf);
+}
 static void render_bank_overlay(HDC mem, int w, int h) {
     if (!g_bank_ui) return;
     int bw = 760, bh = 380, x0 = (w - bw)/2, y0 = (h - bh)/2;
@@ -518,7 +538,7 @@ static void render_tracker(HDC hdc, RECT *rc) {
     }
     RECT ftr = {0, h - bot_h, w, h}; HBRUSH fb = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(28,32,42))); FillRect(mem, &ftr, fb); DeleteObject(fb);
     SetTextColor(mem, RGB(185,195,215)); TextOutA(mem, 8, h - bot_h + 5, g_status, (int)strlen(g_status));
-    render_help_overlay(mem, w, h); render_bank_overlay(mem, w, h);
+    render_help_overlay(mem, w, h); render_bank_overlay(mem, w, h); render_chain_overlay(mem, w, h);
     if (g_confirm_quit) {
         int bw = 540, bh = 130, x0 = (w - bw) / 2, y0 = (h - bh) / 2;
         RECT box = {x0, y0, x0 + bw, y0 + bh};
@@ -654,6 +674,19 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     }
     if (msg == WM_CLOSE) { g_confirm_quit = 1; InvalidateRect(hw, NULL, FALSE); return 0; }
     if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && wp == VK_F10) { g_show_help = !g_show_help; InvalidateRect(hw, NULL, FALSE); return 0; }
+    if (g_chain_ui && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)) {
+        trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+        if (wp == VK_ESCAPE || wp == VK_F7) g_chain_ui = 0;
+        else if (wp == VK_UP) g_cpos = g_cpos > 0 ? g_cpos - 1 : (s->chain_len > 0 ? s->chain_len - 1 : 0);
+        else if (wp == VK_DOWN) g_cpos = (s->chain_len > 0) ? (g_cpos + 1) % s->chain_len : 0;
+        else if (wp == VK_LEFT || wp == VK_RIGHT) trk_chain_edit((uint8_t)g_cpos, s->chain[g_cpos].pattern_idx ^ 1u, s->chain[g_cpos].repeats, s->chain_len);
+        else if (wp == 'R') trk_chain_edit((uint8_t)g_cpos, s->chain[g_cpos].pattern_idx, (uint8_t)((s->chain[g_cpos].repeats % 8u) + 1u), s->chain_len);
+        else if (wp == VK_OEM_PLUS || wp == VK_ADD) { uint8_t cur = g_trk.chain_block_len[g_cpos]; trk_chain_set_len((uint8_t)g_cpos, cur >= 128 ? 0 : (uint8_t)(cur + 4)); }
+        else if (wp == VK_OEM_MINUS || wp == VK_SUBTRACT) { uint8_t cur = g_trk.chain_block_len[g_cpos]; trk_chain_set_len((uint8_t)g_cpos, cur == 0 ? 128 : (uint8_t)(cur - 4)); }
+        else if (wp == VK_INSERT && s->chain_len < TRK_CHAIN_MAX) { trk_chain_edit(s->chain_len, 0, 1, (uint8_t)(s->chain_len + 1)); g_cpos = s->chain_len - 1; }
+        else if (wp == VK_DELETE && s->chain_len > 1) { for (int j = g_cpos; j + 1 < s->chain_len; j++) { s->chain[j] = s->chain[j+1]; g_trk.chain_block_len[j] = g_trk.chain_block_len[j+1]; } s->chain_len--; if (g_cpos >= s->chain_len) g_cpos = s->chain_len - 1; }
+        InvalidateRect(hw, NULL, FALSE); return 0;
+    }
     if (g_bank_ui && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)) {
         if (wp == VK_ESCAPE || wp == VK_F2) g_bank_ui = 0;
         else if (wp == VK_UP) g_bank = g_bank > 1 ? g_bank - 1 : 16;
@@ -748,7 +781,7 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
             case VK_F2: if (alt) { g_bank_ui ^= 1; break; } case VK_PRIOR: if (g_trk.octave < 3) g_trk.octave++; break;
             case VK_F3: adj_param(0, 1); break; case VK_F4: adj_param(1, 1); break;
             case VK_F5: adj_param(2, 1); break; case VK_F6: adj_param(3, 1); break;
-            case VK_F7: adj_param(4, 1); break; case VK_F8: adj_param(5, 1); break;
+            case VK_F7: if (alt) { g_chain_ui ^= 1; break; } adj_param(4, 1); break; case VK_F8: adj_param(5, 1); break;
             case VK_F9: adj_param(6, 1); break;
             case VK_F10: g_show_help = !g_show_help; break; case VK_F11: adj_param(7, -1); break; case VK_F12: adj_param(7, 1); break;
             case VK_TAB:

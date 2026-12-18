@@ -101,6 +101,8 @@ typedef struct {
     uint32_t last_stop_ms;
     uint8_t chain_pos;
     uint8_t chain_rep_cnt;
+    uint16_t chain_step_cnt;
+    uint8_t chain_block_len[TRK_CHAIN_MAX];
     uint32_t step_sample_acc[TRK_MAX_TRACKS];
     uint16_t cur_step[TRK_MAX_TRACKS];
     uint16_t loop_cnt[TRK_MAX_TRACKS];
@@ -187,6 +189,7 @@ void trk_tool_octavize(uint8_t mode);
 void trk_tool_auto_lfo(uint8_t wave);
 void trk_tool_prog_change(int16_t pc);
 void trk_chain_edit(uint8_t pos, uint8_t pat_idx, uint8_t reps, uint8_t new_len);
+void trk_chain_set_len(uint8_t pos, uint8_t steps);
 void trk_tool_cond(uint8_t step_idx, uint8_t cond);
 void trk_tool_accent(uint8_t step_idx, uint8_t acc);
 void trk_tool_chain_preset(uint8_t mode);
