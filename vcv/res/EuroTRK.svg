@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="182.88mm" height="128.5mm" viewBox="0 0 182.88 128.5" xmlns="http://w3.org">
-  <rect width="182.88" height="128.5" fill="#181c24"/>
-  <rect x="1.5" y="1.5" width="179.88" height="125.5" rx="2" fill="none" stroke="#364152" stroke-width="0.6"/>
+<svg width="294.64mm" height="128.5mm" viewBox="0 0 294.64 128.5" xmlns="http://w3.org">
+  <rect width="294.64" height="128.5" fill="#181c24"/>
+  <rect x="1.5" y="1.5" width="291.64" height="125.5" rx="2" fill="none" stroke="#364152" stroke-width="0.6"/>
   <rect x="5.5" y="7" width="114" height="114.5" rx="1.8" fill="#0b0f16" stroke="#2c3545" stroke-width="0.8"/>
-  <rect x="123" y="7" width="54.5" height="114.5" rx="1.8" fill="#131720" stroke="#283140" stroke-width="0.6"/>
-  <line x1="125" y1="43" x2="175.5" y2="43" stroke="#283140" stroke-width="0.5"/>
-  <line x1="125" y1="69" x2="175.5" y2="69" stroke="#283140" stroke-width="0.5"/>
-  <line x1="125" y1="95" x2="175.5" y2="95" stroke="#283140" stroke-width="0.5"/>
+  <rect x="123" y="7" width="52" height="114.5" rx="1.8" fill="#131720" stroke="#283140" stroke-width="0.6"/>
+  <rect x="178.5" y="7" width="110.5" height="114.5" rx="1.8" fill="#131720" stroke="#283140" stroke-width="0.6"/>
 </svg>

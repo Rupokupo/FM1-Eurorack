@@ -11,7 +11,11 @@ static struct EuroTRK16* g_vcv_inst = nullptr;
 struct EuroTRK16 : Module {
     enum ParamId { PLAY_PARAM, STOP_PARAM, PAT_PARAM, GROOVE_PARAM, BPM_PARAM, CVPOL_PARAM, PRESET_PARAM, PARAMS_LEN };
     enum InputId { CLK_INPUT, RST_INPUT, INPUTS_LEN };
-    enum OutputId { VOCT_OUTPUT, GATE_OUTPUT, CVMOD_OUTPUT, CLK_OUTPUT, OUTPUTS_LEN };
+    enum OutputId {
+        VOCT_OUTPUT, GATE_OUTPUT, CVMOD_OUTPUT, CLK_OUTPUT,
+        ENUMS(MONO_VOCT, 16), ENUMS(MONO_GATE, 16), ENUMS(MONO_CVMOD, 16),
+        OUTPUTS_LEN
+    };
     enum LightId { PLAY_LIGHT, LIGHTS_LEN };
 
     float voct[16] = {}, gate[16] = {}, cvmod[16] = {};
@@ -31,6 +35,11 @@ struct EuroTRK16 : Module {
         configOutput(GATE_OUTPUT, "Polyphonic Gate (16 ch)");
         configOutput(CVMOD_OUTPUT, "Polyphonic 14-bit CVMOD (16 ch)");
         configOutput(CLK_OUTPUT, "Clock Out");
+        for (int c = 0; c < 16; c++) {
+            configOutput(MONO_VOCT + c, string::f("Track %d 1V/Oct", c + 1));
+            configOutput(MONO_GATE + c, string::f("Track %d Gate", c + 1));
+            configOutput(MONO_CVMOD + c, string::f("Track %d CVMOD", c + 1));
+        }
         g_vcv_inst = this; trk_init(); trk_tool_preset(0u);
     }
 
@@ -49,7 +58,7 @@ struct EuroTRK16 : Module {
         trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
         if (playTrig.process(params[PLAY_PARAM].getValue())) trk_play();
         if (stopTrig.process(params[STOP_PARAM].getValue())) { trk_stop(msNow); std::memset(gate, 0, sizeof(gate)); }
-        if (patTrig.process(params[PAT_PARAM].getValue())) trk_queue_pattern(g_trk.sel_pattern ^ 1u);
+        if (patTrig.process(params[PAT_PARAM].getValue())) { if (g_trk.playing) trk_queue_pattern(g_trk.sel_pattern ^ 1u); else g_trk.sel_pattern ^= 1u; }
         if (grvTrig.process(params[GROOVE_PARAM].getValue())) { trk_tool_vel_groove(grooveIdx); grooveIdx = (grooveIdx + 1u) & 3u; }
         if (polTrig.process(params[CVPOL_PARAM].getValue())) { uint8_t t = g_trk.sel_track & 15u; trk_tool_cv_pol((g_trk.cv_pol[t] + 1u) % 3u); }
         if (preTrig.process(params[PRESET_PARAM].getValue())) { presetIdx = (presetIdx + 1u) & 3u; trk_tool_preset(presetIdx); }
@@ -60,7 +69,10 @@ struct EuroTRK16 : Module {
         msAcc += 1000u; if (msAcc >= sr) { msNow += msAcc / sr; msAcc %= sr; }
         trk_tick(1u, sr);
         outputs[VOCT_OUTPUT].setChannels(16); outputs[GATE_OUTPUT].setChannels(16); outputs[CVMOD_OUTPUT].setChannels(16);
-        for (int c = 0; c < 16; c++) { outputs[VOCT_OUTPUT].setVoltage(voct[c], c); outputs[GATE_OUTPUT].setVoltage(gate[c], c); outputs[CVMOD_OUTPUT].setVoltage(cvmod[c], c); }
+        for (int c = 0; c < 16; c++) {
+            outputs[VOCT_OUTPUT].setVoltage(voct[c], c); outputs[GATE_OUTPUT].setVoltage(gate[c], c); outputs[CVMOD_OUTPUT].setVoltage(cvmod[c], c);
+            outputs[MONO_VOCT + c].setVoltage(voct[c]); outputs[MONO_GATE + c].setVoltage(gate[c]); outputs[MONO_CVMOD + c].setVoltage(cvmod[c]);
+        }
         outputs[CLK_OUTPUT].setVoltage(clkPulse.process(args.sampleTime) ? 10.f : 0.f);
         lights[PLAY_LIGHT].setBrightness(g_trk.playing ? 1.f : 0.f);
     }
@@ -68,67 +80,108 @@ struct EuroTRK16 : Module {
 extern "C" void trk_hw_midi_send(uint8_t st, uint8_t d1, uint8_t d2) { if (g_vcv_inst) g_vcv_inst->onMidi(st, d1, d2); }
 extern "C" void trk_hw_midi_realtime(uint8_t msg) { if (g_vcv_inst && msg == 0xF8u) g_vcv_inst->clkPulse.trigger(1e-3f); }
 struct EuroTRKDisplay : TransparentWidget {
-    EuroTRK16* mod;
+    EuroTRK16* mod; bool focused = false;
     EuroTRKDisplay(EuroTRK16* m) : mod(m) {}
-    void txt(NVGcontext* vg, float x_mm, float y_mm, float sz, NVGcolor col, int al, const char* s) {
-        Vec p = mm2px(Vec(x_mm, y_mm));
-        nvgFontSize(vg, sz); nvgFillColor(vg, col); nvgTextAlign(vg, al); nvgText(vg, p.x, p.y, s, nullptr);
+    void txt(NVGcontext* vg, float xm, float ym, float sz, NVGcolor col, int al, const char* s) {
+        Vec p = mm2px(Vec(xm, ym)); nvgFontSize(vg, sz); nvgFillColor(vg, col); nvgTextAlign(vg, al); nvgText(vg, p.x, p.y, s, nullptr);
+    }
+    void onButton(const ButtonEvent& e) override {
+        if (e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT) {
+            float xm = e.pos.x / mm2px(Vec(1.f, 1.f)).x, ym = e.pos.y / mm2px(Vec(1.f, 1.f)).y;
+            if (xm >= 5.5f && xm <= 119.5f && ym >= 7.f && ym <= 121.5f) {
+                focused = true;
+                int t = (int)((xm - 10.2f) / 6.55f), r = (int)((ym - 20.5f) / 5.9f);
+                if (t >= 0 && t < 16) g_trk.sel_track = (uint8_t)t;
+                if (r >= 0 && r < 16) g_trk.sel_step = (uint8_t)r;
+                e.consume(this); return;
+            } else focused = false;
+        }
+        TransparentWidget::onButton(e);
+    }
+    void onDeselect(const DeselectEvent& e) override { focused = false; TransparentWidget::onDeselect(e); }
+    int keySemi(int k) {
+        switch (k) {
+            case GLFW_KEY_Z: case GLFW_KEY_Y: return 0; case GLFW_KEY_S: return 1; case GLFW_KEY_X: return 2;
+            case GLFW_KEY_D: return 3; case GLFW_KEY_C: return 4; case GLFW_KEY_V: return 5;
+            case GLFW_KEY_G: return 6; case GLFW_KEY_B: return 7; case GLFW_KEY_H: return 8;
+            case GLFW_KEY_N: return 9; case GLFW_KEY_J: return 10; case GLFW_KEY_M: return 11;
+            case GLFW_KEY_Q: return 12; case GLFW_KEY_2: return 13; case GLFW_KEY_W: return 14;
+            case GLFW_KEY_3: return 15; case GLFW_KEY_E: return 16; case GLFW_KEY_R: return 17;
+            case GLFW_KEY_5: return 18; case GLFW_KEY_T: return 19; case GLFW_KEY_6: return 20;
+            case GLFW_KEY_U: return 21; default: return -1;
+        }
+    }
+    bool handleKey(int k) {
+        trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+        trk_pattern_t* pat = &s->patterns[g_trk.sel_pattern & 1u];
+        trk_step_t* st = &pat->tracks[g_trk.sel_track & 15u].steps[g_trk.sel_step & 15u];
+        if (k == GLFW_KEY_UP) { g_trk.sel_step = (g_trk.sel_step + 15u) & 15u; return true; }
+        if (k == GLFW_KEY_DOWN) { g_trk.sel_step = (g_trk.sel_step + 1u) & 15u; return true; }
+        if (k == GLFW_KEY_LEFT) { g_trk.sel_track = (g_trk.sel_track + 15u) & 15u; return true; }
+        if (k == GLFW_KEY_RIGHT) { g_trk.sel_track = (g_trk.sel_track + 1u) & 15u; return true; }
+        if (k == GLFW_KEY_SPACE) { g_trk.playing ? trk_stop(0) : trk_play(); return true; }
+        if (k == GLFW_KEY_TAB) { g_trk.sel_pattern ^= 1u; return true; }
+        if (k == GLFW_KEY_F1 && g_trk.octave > -2) { g_trk.octave--; return true; }
+        if (k == GLFW_KEY_F2 && g_trk.octave < 3) { g_trk.octave++; return true; }
+        if (k == GLFW_KEY_BACKSPACE || k == GLFW_KEY_DELETE) { st->active = 0; st->tie = 0; g_trk.sel_step = (g_trk.sel_step + 1u) & 15u; return true; }
+        if (k == GLFW_KEY_MINUS || k == GLFW_KEY_SLASH) { st->active = 0; st->tie = 1; g_trk.sel_step = (g_trk.sel_step + 1u) & 15u; return true; }
+        int sm = keySemi(k);
+        if (sm >= 0) {
+            int nn = 48 + g_trk.octave * 12 + sm; if (nn < 0) nn = 0; if (nn > 127) nn = 127;
+            st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50u;
+            g_trk.sel_step = (g_trk.sel_step + 1u) & 15u; return true;
+        }
+        return false;
+    }
+    void onSelectKey(const SelectKeyEvent& e) override {
+        if ((e.action == GLFW_PRESS || e.action == GLFW_REPEAT) && handleKey(e.key)) { e.consume(this); return; }
+        TransparentWidget::onSelectKey(e);
+    }
+    void onHoverKey(const HoverKeyEvent& e) override {
+        if (focused && (e.action == GLFW_PRESS || e.action == GLFW_REPEAT) && handleKey(e.key)) { e.consume(this); return; }
+        TransparentWidget::onHoverKey(e);
     }
     void drawLayer(const DrawArgs& args, int layer) override {
         if (layer != 1) return;
         NVGcontext* vg = args.vg;
         NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(185,200,220), dim = nvgRGB(115,130,150), grn = nvgRGB(110,255,145);
+        if (focused) { Vec fp = mm2px(Vec(5.5f, 7.f)), fs = mm2px(Vec(114.f, 114.5f)); nvgBeginPath(vg); nvgRect(vg, fp.x, fp.y, fs.x, fs.y); nvgStrokeColor(vg, cyan); nvgStrokeWidth(vg, 2.f); nvgStroke(vg); }
         trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
         uint8_t pi = g_trk.sel_pattern & 1u, cur = g_trk.cur_step[0] & 15u;
         trk_pattern_t* pat = &s->patterns[pi];
-
-        char hdr[96];
-        std::snprintf(hdr, sizeof(hdr), "EUROTRK-16 v2.4.8 | SONG:%.8s | PAT:P%u | %u BPM | [%s]", s->name, pi + 1, s->bpm, g_trk.playing ? "PLAYING" : "STOPPED");
-        txt(vg, 8.f, 12.5f, 10.5f, g_trk.playing ? grn : cyan, NVG_ALIGN_LEFT, hdr);
+        char hdr[96]; std::snprintf(hdr, sizeof(hdr), "EUROTRK-16 | %.8s | P%u | %uBPM | OCT:%d | [%s]%s", s->name, pi + 1, s->bpm, g_trk.octave, g_trk.playing ? "PLAY" : "STOP", focused ? " [KBD]" : " (Click)");
+        txt(vg, 7.5f, 12.5f, 9.6f, g_trk.playing ? grn : cyan, NVG_ALIGN_LEFT, hdr);
         txt(vg, 7.5f, 18.5f, 8.2f, dim, NVG_ALIGN_LEFT, "ST");
-        for (int t = 0; t < 16; t++) { char hd[4]; std::snprintf(hd, 4, "%02d", t + 1); txt(vg, 13.5f + t * 6.55f, 18.5f, 8.2f, dim, NVG_ALIGN_CENTER, hd); }
-
+        for (int t = 0; t < 16; t++) { char hd[4]; std::snprintf(hd, 4, "%02d", t + 1); txt(vg, 13.5f + t * 6.55f, 18.5f, 8.2f, t == g_trk.sel_track ? cyan : dim, NVG_ALIGN_CENTER, hd); }
         static const char* NN[12] = {"C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"};
         for (int r = 0; r < 16; r++) {
-            float ym = 24.5f + r * 5.9f;
-            NVGcolor rc = (r == cur && g_trk.playing) ? grn : lbl;
-            if (r == cur && g_trk.playing) {
-                Vec bp = mm2px(Vec(6.8f, ym - 3.6f)), bs = mm2px(Vec(111.4f, 5.2f));
-                nvgBeginPath(vg); nvgRect(vg, bp.x, bp.y, bs.x, bs.y);
-                nvgFillColor(vg, nvgRGBA(0,185,220,55)); nvgFill(vg);
-            }
+            float ym = 24.5f + r * 5.9f; NVGcolor rc = (r == cur && g_trk.playing) ? grn : lbl;
+            if (r == cur && g_trk.playing) { Vec bp = mm2px(Vec(6.8f, ym - 3.6f)), bs = mm2px(Vec(111.4f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, bp.x, bp.y, bs.x, bs.y); nvgFillColor(vg, nvgRGBA(0,185,220,45)); nvgFill(vg); }
             char rn[4]; std::snprintf(rn, 4, "%02d", r); txt(vg, 7.5f, ym, 8.2f, rc, NVG_ALIGN_LEFT, rn);
             for (int t = 0; t < 16; t++) {
-                trk_step_t* st = &pat->tracks[t].steps[r];
-                char cell[6];
-                if (st->tie) std::strcpy(cell, "===");
-                else if (st->active) std::snprintf(cell, 6, "%s%d", NN[st->note % 12], (st->note / 12) - 1);
-                else std::strcpy(cell, "---");
-                txt(vg, 13.5f + t * 6.55f, ym, 8.0f, (st->active || st->tie) ? rc : dim, NVG_ALIGN_CENTER, cell);
+                float xm = 13.5f + t * 6.55f;
+                if (t == g_trk.sel_track && r == g_trk.sel_step) { Vec cp = mm2px(Vec(xm - 3.1f, ym - 3.5f)), cs = mm2px(Vec(6.2f, 5.0f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, nvgRGB(0, 185, 220)); nvgFill(vg); }
+                trk_step_t* st = &pat->tracks[t].steps[r]; char cell[6];
+                if (st->tie) std::strcpy(cell, "==="); else if (st->active) std::snprintf(cell, 6, "%s%d", NN[st->note % 12], (st->note / 12) - 1); else std::strcpy(cell, "---");
+                txt(vg, xm, ym, 8.0f, (t == g_trk.sel_track && r == g_trk.sel_step) ? nvgRGB(10,15,20) : ((st->active || st->tie) ? rc : dim), NVG_ALIGN_CENTER, cell);
             }
         }
-
-        txt(vg, 150.2f, 13.f, 11.f, cyan, NVG_ALIGN_CENTER, "EUROTRK-16");
-        txt(vg, 134.f, 20.f, 8.8f, lbl, NVG_ALIGN_CENTER, "PLAY");
-        txt(vg, 166.f, 20.f, 8.8f, lbl, NVG_ALIGN_CENTER, "STOP");
-        txt(vg, 134.f, 32.5f, 8.8f, lbl, NVG_ALIGN_CENTER, "PAT P1/2");
-        txt(vg, 166.f, 32.5f, 8.8f, lbl, NVG_ALIGN_CENTER, "GROOVE");
-
-        txt(vg, 134.f, 48.f, 8.8f, lbl, NVG_ALIGN_CENTER, "BPM");
-        txt(vg, 166.f, 48.f, 8.8f, lbl, NVG_ALIGN_CENTER, "CV-POL");
-        txt(vg, 150.2f, 60.5f, 8.8f, lbl, NVG_ALIGN_CENTER, "PRESET");
-
-        txt(vg, 133.f, 74.f, 8.5f, dim, NVG_ALIGN_CENTER, "CLK IN");
-        txt(vg, 150.2f, 74.f, 8.5f, dim, NVG_ALIGN_CENTER, "RST IN");
-        txt(vg, 167.5f, 74.f, 8.5f, cyan, NVG_ALIGN_CENTER, "CLK OUT");
-
-        txt(vg, 133.f, 101.f, 8.5f, cyan, NVG_ALIGN_CENTER, "V/OCT");
-        txt(vg, 150.2f, 101.f, 8.5f, cyan, NVG_ALIGN_CENTER, "GATE");
-        txt(vg, 167.5f, 101.f, 8.5f, cyan, NVG_ALIGN_CENTER, "CVMOD");
-        txt(vg, 150.2f, 118.5f, 8.2f, dim, NVG_ALIGN_CENTER, "[16 CH POLYPHONIC]");
+        txt(vg, 149.f, 13.f, 10.5f, cyan, NVG_ALIGN_CENTER, "MASTER");
+        txt(vg, 134.f, 20.f, 8.5f, lbl, NVG_ALIGN_CENTER, "PLAY"); txt(vg, 164.f, 20.f, 8.5f, lbl, NVG_ALIGN_CENTER, "STOP");
+        txt(vg, 134.f, 32.5f, 8.5f, lbl, NVG_ALIGN_CENTER, "PAT"); txt(vg, 164.f, 32.5f, 8.5f, lbl, NVG_ALIGN_CENTER, "GROOVE");
+        txt(vg, 134.f, 48.f, 8.5f, lbl, NVG_ALIGN_CENTER, "BPM"); txt(vg, 164.f, 48.f, 8.5f, lbl, NVG_ALIGN_CENTER, "CV-POL");
+        txt(vg, 149.f, 60.5f, 8.5f, lbl, NVG_ALIGN_CENTER, "PRESET");
+        txt(vg, 132.f, 74.f, 8.0f, dim, NVG_ALIGN_CENTER, "CLK IN"); txt(vg, 149.f, 74.f, 8.0f, dim, NVG_ALIGN_CENTER, "RST IN"); txt(vg, 166.f, 74.f, 8.0f, cyan, NVG_ALIGN_CENTER, "CLK OUT");
+        txt(vg, 132.f, 101.f, 8.0f, cyan, NVG_ALIGN_CENTER, "POLY V/O"); txt(vg, 149.f, 101.f, 8.0f, cyan, NVG_ALIGN_CENTER, "POLY GT"); txt(vg, 166.f, 101.f, 8.0f, cyan, NVG_ALIGN_CENTER, "POLY CV");
+        txt(vg, 234.f, 12.f, 9.5f, cyan, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
+        for (int c = 0; c < 8; c++) {
+            float y = 18.f + c * 12.5f; char l1[6], l2[6]; std::snprintf(l1, 6, "T%02d", c + 1); std::snprintf(l2, 6, "T%02d", c + 9);
+            txt(vg, 182.f, y + 6.5f, 7.6f, dim, NVG_ALIGN_LEFT, l1); txt(vg, 237.f, y + 6.5f, 7.6f, dim, NVG_ALIGN_LEFT, l2);
+        }
+        txt(vg, 194.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "V/O"); txt(vg, 207.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "GT"); txt(vg, 220.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "MOD");
+        txt(vg, 249.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "V/O"); txt(vg, 262.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "GT"); txt(vg, 275.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "MOD");
     }
 };
-
 struct EuroTRK16Widget : ModuleWidget {
     EuroTRK16Widget(EuroTRK16* module) {
         setModule(module); setPanel(createPanel(asset::plugin(pluginInstance, "res/EuroTRK.svg")));
@@ -138,21 +191,27 @@ struct EuroTRK16Widget : ModuleWidget {
 
         addParam(createParamCentered<VCVButton>(mm2px(Vec(134.f, 24.5f)), module, EuroTRK16::PLAY_PARAM));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(127.f, 24.5f)), module, EuroTRK16::PLAY_LIGHT));
-        addParam(createParamCentered<VCVButton>(mm2px(Vec(166.f, 24.5f)), module, EuroTRK16::STOP_PARAM));
+        addParam(createParamCentered<VCVButton>(mm2px(Vec(164.f, 24.5f)), module, EuroTRK16::STOP_PARAM));
         addParam(createParamCentered<VCVButton>(mm2px(Vec(134.f, 37.f)), module, EuroTRK16::PAT_PARAM));
-        addParam(createParamCentered<VCVButton>(mm2px(Vec(166.f, 37.f)), module, EuroTRK16::GROOVE_PARAM));
-
+        addParam(createParamCentered<VCVButton>(mm2px(Vec(164.f, 37.f)), module, EuroTRK16::GROOVE_PARAM));
         addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(134.f, 54.5f)), module, EuroTRK16::BPM_PARAM));
-        addParam(createParamCentered<VCVButton>(mm2px(Vec(166.f, 53.5f)), module, EuroTRK16::CVPOL_PARAM));
-        addParam(createParamCentered<VCVButton>(mm2px(Vec(150.2f, 64.5f)), module, EuroTRK16::PRESET_PARAM));
+        addParam(createParamCentered<VCVButton>(mm2px(Vec(164.f, 53.5f)), module, EuroTRK16::CVPOL_PARAM));
+        addParam(createParamCentered<VCVButton>(mm2px(Vec(149.f, 64.5f)), module, EuroTRK16::PRESET_PARAM));
 
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(133.f, 82.f)), module, EuroTRK16::CLK_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(150.2f, 82.f)), module, EuroTRK16::RST_INPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(167.5f, 82.f)), module, EuroTRK16::CLK_OUTPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(132.f, 82.f)), module, EuroTRK16::CLK_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(149.f, 82.f)), module, EuroTRK16::RST_INPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(166.f, 82.f)), module, EuroTRK16::CLK_OUTPUT));
 
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(133.f, 109.5f)), module, EuroTRK16::VOCT_OUTPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(150.2f, 109.5f)), module, EuroTRK16::GATE_OUTPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(167.5f, 109.5f)), module, EuroTRK16::CVMOD_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(132.f, 109.5f)), module, EuroTRK16::VOCT_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(149.f, 109.5f)), module, EuroTRK16::GATE_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(166.f, 109.5f)), module, EuroTRK16::CVMOD_OUTPUT));
+
+        for (int c = 0; c < 16; c++) {
+            float y = 23.5f + (c % 8) * 12.5f, bx = (c < 8) ? 194.f : 249.f;
+            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(bx, y)), module, EuroTRK16::MONO_VOCT + c));
+            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(bx + 13.f, y)), module, EuroTRK16::MONO_GATE + c));
+            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(bx + 26.f, y)), module, EuroTRK16::MONO_CVMOD + c));
+        }
     }
     void appendContextMenu(Menu* menu) override {
         menu->addChild(new MenuSeparator);
