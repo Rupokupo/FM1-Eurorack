@@ -8,7 +8,7 @@ extern "C" {
 
 static struct EuroTRK16* g_vcv_inst = nullptr;
 static bool g_vcv_help = false;
-static int g_vcv_hpage = 0, g_vcv_bank = 0, g_vcv_chain = 0, g_vcv_bsel = 1, g_vcv_csel = 0;
+static int g_vcv_thm = 0, g_vcv_hpage = 0, g_vcv_bank = 0, g_vcv_chain = 0, g_vcv_bsel = 1, g_vcv_csel = 0;
 static char g_vcv_msg[80] = "Welcome! Press [MANUAL] for 15-sec Quick Start & PC/Pi/FM-1 Ecosystem";
 
 struct EuroTRK16 : Module {
@@ -147,6 +147,7 @@ struct EuroTRKDisplay : TransparentWidget {
         if (alt && k == GLFW_KEY_A) { trk_tool_arp(0u); std::strcpy(g_vcv_msg, "Smart Arpeggiator"); return true; }
         if (alt && k == GLFW_KEY_L) { trk_tool_auto_lfo(0u); std::strcpy(g_vcv_msg, "Auto-LFO CC74/CVMOD"); return true; }
         if (alt && k == GLFW_KEY_H) { trk_tool_humanize(15u); std::strcpy(g_vcv_msg, "Humanized Track"); return true; }
+        if (alt && k == GLFW_KEY_B) { g_vcv_thm = (g_vcv_thm + 1) % 3; static const char* TN[3]={"Studio Grey","FM-1 Olive","Night Blue"}; std::snprintf(g_vcv_msg,80,"Theme: %s (Alt+B)",TN[g_vcv_thm]); return true; }
         if (alt && k == GLFW_KEY_T) { trk_song_file_t* ts = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a; trk_track_t* tt = &ts->patterns[g_trk.sel_pattern&1u].tracks[g_trk.sel_track&15u]; tt->type = (tt->type + 1u) & 3u; static const char* TN[4]={"NOTE","TRIG","CLK","CVMD"}; std::snprintf(g_vcv_msg,80,"Track Mode: %s",TN[tt->type]); return true; }
         if (alt && k == GLFW_KEY_UP) { trk_tool_transpose(1); std::strcpy(g_vcv_msg, "Transpose +1"); return true; }
         if (alt && k == GLFW_KEY_DOWN) { trk_tool_transpose(-1); std::strcpy(g_vcv_msg, "Transpose -1"); return true; }
@@ -177,6 +178,9 @@ struct EuroTRKDisplay : TransparentWidget {
         if (layer != 1) return;
         NVGcontext* vg = args.vg;
         NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(185,200,220), dim = nvgRGB(115,130,150), grn = nvgRGB(110,255,145);
+        Vec sp = mm2px(Vec(5.8f, 7.3f)), ss = mm2px(Vec(113.4f, 113.9f));
+        NVGcolor scrBg = (g_vcv_thm == 0) ? nvgRGB(44,47,52) : ((g_vcv_thm == 1) ? nvgRGB(42,50,38) : nvgRGB(13,18,26));
+        nvgBeginPath(vg); nvgRoundedRect(vg, sp.x, sp.y, ss.x, ss.y, 3.f); nvgFillColor(vg, scrBg); nvgFill(vg);
         if (focused) { Vec fp = mm2px(Vec(5.5f, 7.f)), fs = mm2px(Vec(114.f, 114.5f)); nvgBeginPath(vg); nvgRect(vg, fp.x, fp.y, fs.x, fs.y); nvgStrokeColor(vg, cyan); nvgStrokeWidth(vg, 2.f); nvgStroke(vg); }
         if (g_vcv_help) {
             static const char* P[8][10] = {
@@ -286,7 +290,8 @@ struct EuroTRKDisplay : TransparentWidget {
             static const char* NN[12] = {"C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"};
             for (int r = 0; r < 16; r++) {
                 float ym = 24.5f + r * 5.9f; NVGcolor rc = (r == cur && g_trk.playing) ? grn : lbl;
-                if (r == cur && g_trk.playing) { Vec bp = mm2px(Vec(6.8f, ym - 3.6f)), bs = mm2px(Vec(111.4f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, bp.x, bp.y, bs.x, bs.y); nvgFillColor(vg, nvgRGBA(0,185,220,45)); nvgFill(vg); }
+                if ((r % 4) == 0) { Vec b4 = mm2px(Vec(6.8f, ym - 3.6f)), s4 = mm2px(Vec(111.4f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, b4.x, b4.y, s4.x, s4.y); nvgFillColor(vg, nvgRGBA(255,255,255,18)); nvgFill(vg); }
+                if (r == cur && g_trk.playing) { Vec bp = mm2px(Vec(6.8f, ym - 3.6f)), bs = mm2px(Vec(111.4f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, bp.x, bp.y, bs.x, bs.y); nvgFillColor(vg, nvgRGBA(0,185,220,55)); nvgFill(vg); }
                 char rn[4]; std::snprintf(rn, 4, "%02d", r); txt(vg, 7.5f, ym, 8.2f, rc, NVG_ALIGN_LEFT, rn);
                 for (int t = 0; t < 16; t++) {
                     float xm = 13.5f + t * 6.55f;
@@ -347,6 +352,7 @@ struct EuroTRK16Widget : ModuleWidget {
         menu->addChild(new MenuSeparator);
         menu->addChild(createMenuItem("EuroTRK Ecosystem (PC / Pi / FM-1)", "", []() { g_vcv_help = true; g_vcv_hpage = 6; }));
         menu->addChild(createMenuItem("Visit EuroTRK GitHub (PC / Pi / FM-1)...", "", []() { system::openBrowser("https://github.com/Rupokupo/FM1-Eurorack"); }));
+        menu->addChild(createMenuItem("Cycle Screen Theme (Grey / Olive / Blue)", "Alt+B", []() { g_vcv_thm = (g_vcv_thm + 1) % 3; }));
         menu->addChild(createMenuItem("Open / Close Manual (7 Pages)", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }));
         menu->addChild(createMenuItem("Save .TRK Song...", "", []() {
             osdialog_filters* flt = osdialog_filters_parse("EuroTRK Song:trk,TRK");
