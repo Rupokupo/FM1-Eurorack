@@ -1,0 +1,27 @@
+{
+  "slug": "EuroTRK",
+  "name": "EuroTRK",
+  "version": "2.4.8",
+  "license": "GPL-3.0-only",
+  "brand": "Rupokupo",
+  "author": "Urban",
+  "authorEmail": "",
+  "authorUrl": "https://github.com",
+  "pluginUrl": "https://github.com",
+  "manualUrl": "https://github.com",
+  "sourceUrl": "https://github.com",
+  "donateUrl": "",
+  "changelogUrl": "",
+  "modules": [
+    {
+      "slug": "EuroTRK16",
+      "name": "EuroTRK 16-Track Sequencer",
+      "description": "16-track Eurorack tracker with polyphonic 1V/Oct, Gate, 14-bit CVMOD, Velocity Groove & Scale Quantizer",
+      "tags": [
+        "Sequencer",
+        "Polyphonic",
+        "Quantizer"
+      ]
+    }
+  ]
+}

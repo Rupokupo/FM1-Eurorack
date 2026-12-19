@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="91.44mm" height="128.5mm" viewBox="0 0 91.44 128.5" xmlns="http://w3.org">
-  <rect width="91.44" height="128.5" fill="#181c24"/>
-  <rect x="2" y="2" width="87.44" height="124.5" rx="2" fill="none" stroke="#364152" stroke-width="0.6"/>
-  <text x="45.72" y="10.5" fill="#7ce8ff" font-family="monospace" font-size="5.2" font-weight="bold" text-anchor="middle">EUROTRK-16</text>
-  <rect x="6" y="14" width="79.44" height="34" rx="1.5" fill="#0d1117" stroke="#2c3545" stroke-width="0.6"/>
-  <text x="45.72" y="55.5" fill="#9fb0c7" font-family="monospace" font-size="3.1" text-anchor="middle">PLAY   STOP   PAT    GROOVE</text>
-  <text x="45.72" y="75.5" fill="#9fb0c7" font-family="monospace" font-size="3.1" text-anchor="middle">BPM           CV-POL   PRESET</text>
-  <text x="45.72" y="96.5" fill="#9fb0c7" font-family="monospace" font-size="3.1" text-anchor="middle">CLK IN   RST IN   CLK OUT</text>
-  <text x="45.72" y="114.5" fill="#7ce8ff" font-family="monospace" font-size="3.1" font-weight="bold" text-anchor="middle">V/OCT 16  GATE 16  CVMOD 16</text>
+<svg width="182.88mm" height="128.5mm" viewBox="0 0 182.88 128.5" xmlns="http://w3.org">
+  <rect width="182.88" height="128.5" fill="#181c24"/>
+  <rect x="1.5" y="1.5" width="179.88" height="125.5" rx="2" fill="none" stroke="#364152" stroke-width="0.6"/>
+  <rect x="5.5" y="7" width="114" height="114.5" rx="1.8" fill="#0b0f16" stroke="#2c3545" stroke-width="0.8"/>
+  <rect x="123" y="7" width="54.5" height="114.5" rx="1.8" fill="#131720" stroke="#283140" stroke-width="0.6"/>
+  <line x1="125" y1="43" x2="175.5" y2="43" stroke="#283140" stroke-width="0.5"/>
+  <line x1="125" y1="69" x2="175.5" y2="69" stroke="#283140" stroke-width="0.5"/>
+  <line x1="125" y1="95" x2="175.5" y2="95" stroke="#283140" stroke-width="0.5"/>
 </svg>
