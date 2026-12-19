@@ -16,7 +16,7 @@ static int g_bank = 1, g_cpos = 0, g_cpre = 0;
 static snd_seq_t *g_seq = NULL;
 static int g_out_port = -1, g_in_port = -1, g_dest_c = -1, g_dest_p = -1, g_dest_idx = 0;
 static char g_midi_name[48] = "ALSA Virtual Port";
-static char g_status[112] = "EuroTRK Linux v2.4.7 | Space:Play | Alt+Y:CVMOD | F10:Help";
+static char g_status[112] = "EuroTRK Linux v2.4.8 | Space:Play | Alt+Y:CVMOD | F10:Help";
 static int g_preview = 0, g_help = 0, g_bank_ui = 0, g_chain_ui = 0, g_hscroll = 0, g_zoom = 0, g_theme = 1, g_quit = 0;
 
 static void alsa_connect(int target) {
@@ -179,7 +179,7 @@ static void render_ui(Display *dpy, Window win, Pixmap pix, GC gc, int w, int h)
     XFillRectangle(dpy, win, gc, 0, 0, (unsigned)w, (unsigned)h);
 
     char top[256];
-    snprintf(top, sizeof(top), "EUROTRK LINUX v2.4.7 | SONG:%.8s | PAT:P%u | BPM:%u | OCT:%d | [%s] | %s",
+    snprintf(top, sizeof(top), "EUROTRK LINUX v2.4.8 | SONG:%.8s | PAT:P%u | BPM:%u | OCT:%d | [%s] | %s",
              s->name, (g_trk.sel_pattern % 2) + 1, s->bpm, g_trk.octave, g_trk.playing ? "PLAYING" : "STOPPED", g_midi_name);
     g_cur_col = fg_txt; xft_txt(dpy, 10, 18, top, (int)strlen(top));
 
@@ -319,7 +319,7 @@ int main(int argc, char **argv) { int g_fs = 0;
     if (!dpy) { fprintf(stderr, "Cannot open X11 display\n"); return 1; }
     int scr = DefaultScreen(dpy), w = 1360, h = 760, dirty = 1, run = 1;
     Window win = XCreateSimpleWindow(dpy, RootWindow(dpy, scr), 40, 40, (unsigned)w, (unsigned)h, 1, rgb(200,200,200), rgb(64,64,64));
-    XStoreName(dpy, win, "EuroTRK Linux v2.4.7 — 16-Track Eurorack & MIDI Tracker");
+    XStoreName(dpy, win, "EuroTRK Linux v2.4.8 — 16-Track Eurorack & MIDI Tracker");
     XSelectInput(dpy, win, ExposureMask | KeyPressMask | ButtonPressMask | StructureNotifyMask | VisibilityChangeMask);
     Atom wm_del = XInternAtom(dpy, "WM_DELETE_WINDOW", False); XSetWMProtocols(dpy, win, &wm_del, 1);
     XMapWindow(dpy, win);

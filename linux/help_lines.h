@@ -60,5 +60,9 @@ static const char *HELP_LINES[] = {
     "  Alt + F1           : Cycle ALSA MIDI Output Port (or patch via qjackctl / aconnect).",
     "  Alt + B / Alt + Z  : Cycle Theme (FM-1 Grey / Dark / Bunker) | Cycle Track Zoom.",
     "  F10 / Ctrl + Q     : Toggle this Manual | Quit EuroTRK Linux (with Y/N prompt)."
+    "  Alt+J: Velocity Groove | Alt+F7: Visual Song Order List & FT2 Block Len",
+    "  Alt+F8: CVMOD Polarity (Bipolar/Uni 0..+2V/Duck) | Alt+F9: CV Slew",
+    "  Shift+Alt+Bksp: Pattern Snapshot | Alt+Bksp: Live Pattern Reload",
+    "  Ctrl+E: Export .MID | Alt+F11: MIDI-In Step Record | vcv/: VCV Rack 2",
 };
 #define HELP_CNT 61
