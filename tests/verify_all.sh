@@ -19,3 +19,6 @@ echo ""
 echo "========================================================================"
 echo "  ALLA 4 STEG GODKANDA! C-motor, Windows och Linux ar 100% i synk."
 echo "========================================================================"
+
+echo "=== [5/5] Bygger och testar VCV Rack 2-pluginen (vcv/src/EuroTRK.cpp) ==="
+gcc -O2 -c firmware/src/tracker.c -o /tmp/tracker_c.o && g++ -std=c++17 -O2 -Ivcv/test_stub -Ivcv/src -Ifirmware/src vcv/test_vcv.cpp /tmp/tracker_c.o -o /tmp/test_vcv && /tmp/test_vcv
