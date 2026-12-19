@@ -6,10 +6,10 @@ extern "C" {
 #include "tracker.h"
 }
 
-static struct EuroTRK16* g_vcv_inst = nullptr;
+static struct EuroTRK16* g_vcv_inst = nullptr; static bool g_vcv_help = false; static int g_vcv_hpage = 0;
 
 struct EuroTRK16 : Module {
-    enum ParamId { PLAY_PARAM, STOP_PARAM, PAT_PARAM, GROOVE_PARAM, BPM_PARAM, CVPOL_PARAM, PRESET_PARAM, PARAMS_LEN };
+    enum ParamId { PLAY_PARAM, STOP_PARAM, PAT_PARAM, GROOVE_PARAM, BPM_PARAM, CVPOL_PARAM, PRESET_PARAM, MANUAL_PARAM, PARAMS_LEN };
     enum InputId { CLK_INPUT, RST_INPUT, INPUTS_LEN };
     enum OutputId {
         VOCT_OUTPUT, GATE_OUTPUT, CVMOD_OUTPUT, CLK_OUTPUT,
@@ -20,7 +20,7 @@ struct EuroTRK16 : Module {
 
     float voct[16] = {}, gate[16] = {}, cvmod[16] = {};
     uint8_t presetIdx = 0, grooveIdx = 0;
-    dsp::SchmittTrigger playTrig, stopTrig, patTrig, grvTrig, polTrig, preTrig, clkTrig, rstTrig;
+    dsp::SchmittTrigger playTrig, stopTrig, patTrig, grvTrig, polTrig, preTrig, manTrig, clkTrig, rstTrig;
     dsp::PulseGenerator clkPulse;
     uint32_t msAcc = 0, msNow = 0;
 
@@ -29,7 +29,7 @@ struct EuroTRK16 : Module {
         configButton(PLAY_PARAM, "Play"); configButton(STOP_PARAM, "Stop");
         configButton(PAT_PARAM, "Pattern P1/P2"); configButton(GROOVE_PARAM, "Velocity Groove");
         configParam(BPM_PARAM, 40.f, 240.f, 120.f, "BPM");
-        configButton(CVPOL_PARAM, "CVMOD Polarity"); configButton(PRESET_PARAM, "Genre Preset");
+        configButton(CVPOL_PARAM, "CVMOD Polarity"); configButton(PRESET_PARAM, "Genre Preset"); configButton(MANUAL_PARAM, "Manual / Quick Start");
         configInput(CLK_INPUT, "External 24 PPQN Clock"); configInput(RST_INPUT, "Reset");
         configOutput(VOCT_OUTPUT, "Polyphonic 1V/Oct (16 ch)");
         configOutput(GATE_OUTPUT, "Polyphonic Gate (16 ch)");
@@ -62,6 +62,7 @@ struct EuroTRK16 : Module {
         if (grvTrig.process(params[GROOVE_PARAM].getValue())) { trk_tool_vel_groove(grooveIdx); grooveIdx = (grooveIdx + 1u) & 3u; }
         if (polTrig.process(params[CVPOL_PARAM].getValue())) { uint8_t t = g_trk.sel_track & 15u; trk_tool_cv_pol((g_trk.cv_pol[t] + 1u) % 3u); }
         if (preTrig.process(params[PRESET_PARAM].getValue())) { presetIdx = (presetIdx + 1u) & 3u; trk_tool_preset(presetIdx); }
+        if (manTrig.process(params[MANUAL_PARAM].getValue())) { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }
         if (rstTrig.process(inputs[RST_INPUT].getVoltage())) { trk_stop(msNow); trk_play(); }
         if (!inputs[CLK_INPUT].isConnected()) s->bpm = (uint16_t)params[BPM_PARAM].getValue();
         else if (clkTrig.process(inputs[CLK_INPUT].getVoltage())) trk_midi_rx_realtime(0xF8u, msNow);
@@ -89,6 +90,7 @@ struct EuroTRKDisplay : TransparentWidget {
         if (e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT) {
             float xm = e.pos.x / mm2px(Vec(1.f, 1.f)).x, ym = e.pos.y / mm2px(Vec(1.f, 1.f)).y;
             if (xm >= 5.5f && xm <= 119.5f && ym >= 7.f && ym <= 121.5f) {
+                if (g_vcv_help) { g_vcv_hpage = (g_vcv_hpage + 1) % 3; e.consume(this); return; }
                 focused = true;
                 int t = (int)((xm - 10.2f) / 6.55f), r = (int)((ym - 20.5f) / 5.9f);
                 if (t >= 0 && t < 16) g_trk.sel_track = (uint8_t)t;
@@ -146,6 +148,39 @@ struct EuroTRKDisplay : TransparentWidget {
         NVGcontext* vg = args.vg;
         NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(185,200,220), dim = nvgRGB(115,130,150), grn = nvgRGB(110,255,145);
         if (focused) { Vec fp = mm2px(Vec(5.5f, 7.f)), fs = mm2px(Vec(114.f, 114.5f)); nvgBeginPath(vg); nvgRect(vg, fp.x, fp.y, fs.x, fs.y); nvgStrokeColor(vg, cyan); nvgStrokeWidth(vg, 2.f); nvgStroke(vg); }
+        if (g_vcv_help) {
+            static const char* P[3][10] = {
+                {"QUICK START (1/3 - Patch Audio in 15 Seconds)",
+                 "1. Connect [T01 V/O] -> VCO [V/OCT] (Pitch)",
+                 "2. Connect [T01 GT]  -> ADSR [GATE] -> VCA [CV]",
+                 "3. Connect [T01 MOD] -> Filter [FREQ CV] (14-bit CV)",
+                 "4. Press [PLAY] (green LED) to hear Track 1!",
+                 "5. Press [PRESET] for Techno, Amen, IDM or Bass.",
+                 "6. T01-T16 work in parallel (+ 3 POLY jacks).",
+                 "", "Click screen or press Left/Right for Page 2/3",
+                 "Press [MANUAL] or [F10] to return to Sequencer"},
+                {"KEYBOARD EDITING (2/3 - Writing Melodies)",
+                 "1. CLICK inside this screen (cyan border = [KBD]).",
+                 "2. ARROWS move cursor across 16 Tracks & 16 Steps.",
+                 "3. Z-M (lower oct) & Q-U (upper oct) enter notes.",
+                 "   Auto-advances down 1 step after each note!",
+                 "4. '-' = Tie (===) | Backspace/Del = Clear (---).",
+                 "5. Space = Play/Stop | Tab = P1/P2 | F1/F2 = Oct.",
+                 "6. Click outside screen to scroll VCV canvas.",
+                 "Click screen or press Left/Right for Page 3/3",
+                 "Press [MANUAL] or [F10] to return to Sequencer"},
+                {"CONTROLS & .TRK SONGS (3/3 - Studio Features)",
+                 "1. PAT: Switches Pattern P1/P2 (bar-synced in Play).",
+                 "2. GROOVE: Applies 4/4 Push, 3/4, Tri LFO, Poly5.",
+                 "3. CV-POL: MOD Bipolar (-5..+5V), Uni (0..+5V), Duck.",
+                 "4. CLK IN / RST IN: External 24 PPQN sync & reset.",
+                 "5. Right-click module -> 'Load .TRK Song...' to",
+                 "   load songs from Desktop, Pi or M-VAVE FM-1!",
+                 "", "Click screen or press Left/Right for Page 1/3",
+                 "Press [MANUAL] or [F10] to return to Sequencer"}
+            };
+            for (int i = 0; i < 10; i++) txt(vg, 7.5f, 15.f + i * 10.2f, i == 0 ? 9.2f : 8.2f, (i == 0 || i == 9) ? cyan : (i == 8 ? grn : lbl), NVG_ALIGN_LEFT, P[g_vcv_hpage][i]);
+        } else {
         trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
         uint8_t pi = g_trk.sel_pattern & 1u, cur = g_trk.cur_step[0] & 15u;
         trk_pattern_t* pat = &s->patterns[pi];
@@ -170,7 +205,8 @@ struct EuroTRKDisplay : TransparentWidget {
         txt(vg, 134.f, 20.f, 8.5f, lbl, NVG_ALIGN_CENTER, "PLAY"); txt(vg, 164.f, 20.f, 8.5f, lbl, NVG_ALIGN_CENTER, "STOP");
         txt(vg, 134.f, 32.5f, 8.5f, lbl, NVG_ALIGN_CENTER, "PAT"); txt(vg, 164.f, 32.5f, 8.5f, lbl, NVG_ALIGN_CENTER, "GROOVE");
         txt(vg, 134.f, 48.f, 8.5f, lbl, NVG_ALIGN_CENTER, "BPM"); txt(vg, 164.f, 48.f, 8.5f, lbl, NVG_ALIGN_CENTER, "CV-POL");
-        txt(vg, 149.f, 60.5f, 8.5f, lbl, NVG_ALIGN_CENTER, "PRESET");
+        }
+        txt(vg, 134.f, 60.5f, 8.5f, lbl, NVG_ALIGN_CENTER, "PRESET"); txt(vg, 164.f, 60.5f, 8.5f, cyan, NVG_ALIGN_CENTER, "MANUAL");
         txt(vg, 132.f, 74.f, 8.0f, dim, NVG_ALIGN_CENTER, "CLK IN"); txt(vg, 149.f, 74.f, 8.0f, dim, NVG_ALIGN_CENTER, "RST IN"); txt(vg, 166.f, 74.f, 8.0f, cyan, NVG_ALIGN_CENTER, "CLK OUT");
         txt(vg, 132.f, 101.f, 8.0f, cyan, NVG_ALIGN_CENTER, "POLY V/O"); txt(vg, 149.f, 101.f, 8.0f, cyan, NVG_ALIGN_CENTER, "POLY GT"); txt(vg, 166.f, 101.f, 8.0f, cyan, NVG_ALIGN_CENTER, "POLY CV");
         txt(vg, 234.f, 12.f, 9.5f, cyan, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
@@ -196,7 +232,8 @@ struct EuroTRK16Widget : ModuleWidget {
         addParam(createParamCentered<VCVButton>(mm2px(Vec(164.f, 37.f)), module, EuroTRK16::GROOVE_PARAM));
         addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(134.f, 54.5f)), module, EuroTRK16::BPM_PARAM));
         addParam(createParamCentered<VCVButton>(mm2px(Vec(164.f, 53.5f)), module, EuroTRK16::CVPOL_PARAM));
-        addParam(createParamCentered<VCVButton>(mm2px(Vec(149.f, 64.5f)), module, EuroTRK16::PRESET_PARAM));
+        addParam(createParamCentered<VCVButton>(mm2px(Vec(134.f, 64.5f)), module, EuroTRK16::PRESET_PARAM));
+        addParam(createParamCentered<VCVButton>(mm2px(Vec(164.f, 64.5f)), module, EuroTRK16::MANUAL_PARAM));
 
         addInput(createInputCentered<PJ301MPort>(mm2px(Vec(132.f, 82.f)), module, EuroTRK16::CLK_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm2px(Vec(149.f, 82.f)), module, EuroTRK16::RST_INPUT));
