@@ -194,9 +194,9 @@ struct EuroTRKDisplay : TransparentWidget {
                  "2. ARROWS move cursor across 16 Tracks & 16 Steps.",
                  "3. Z-M (lower oct) & Q-U (upper oct) enter notes.",
                  "   Auto-advances down 1 step after each note!",
-                 "4. '-' = Tie (===) | Backspace/Del = Clear (---).",
-                 "5. Space = Play/Stop | Tab = P1/P2 | F1/F2 = Oct.",
-                 "6. Click outside screen to scroll VCV canvas.",
+                 "4. SUSTAIN ('-' key): Holds previous note ringing (===)",
+                 "5. CLEAR (Backspace/Del): Erases current step (---).",
+                 "6. Space:Play/Stop | Tab:P1/P2 | F1/F2:Oct | Click outside:Scroll",
                  "Click screen or press Left/Right for Page 3/6",
                  "Press [MANUAL] or [F10] to return to Sequencer"},
                 {"CONTROLS & .TRK SONGS (3/6 - Buttons & .TRK Songs)",
@@ -325,6 +325,17 @@ struct EuroTRK16Widget : ModuleWidget {
     }
     void appendContextMenu(Menu* menu) override {
         menu->addChild(new MenuSeparator);
+        menu->addChild(createMenuItem("Open / Close Manual (6 Pages)", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }));
+        menu->addChild(createMenuItem("Save .TRK Song...", "", []() {
+            osdialog_filters* flt = osdialog_filters_parse("EuroTRK Song:trk,TRK");
+            char* path = osdialog_file(OSDIALOG_SAVE, nullptr, "SONG01.TRK", flt); osdialog_filters_free(flt);
+            if (path) { static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l = trk_serialize_song(b,sizeof(b)); FILE* f = std::fopen(path,"wb"); if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::strcpy(g_vcv_msg,"Saved .TRK Song");} std::free(path); }
+        }));
+        menu->addChild(createMenuItem("Export .MID File...", "Ctrl+E", []() {
+            osdialog_filters* flt = osdialog_filters_parse("Standard MIDI:mid,MID");
+            char* path = osdialog_file(OSDIALOG_SAVE, nullptr, "EuroTRK.mid", flt); osdialog_filters_free(flt);
+            if (path) { static uint8_t mb[32768]; uint32_t ml = trk_export_mid(mb,sizeof(mb)); FILE* f = std::fopen(path,"wb"); if(f&&ml){std::fwrite(mb,1,ml,f);std::fclose(f);std::strcpy(g_vcv_msg,"Exported .MID File");} std::free(path); }
+        }));
         menu->addChild(createMenuItem("Load .TRK Song...", "", [=]() {
             osdialog_filters* flt = osdialog_filters_parse("EuroTRK Song:trk,TRK");
             char* path = osdialog_file(OSDIALOG_OPEN, nullptr, nullptr, flt); osdialog_filters_free(flt);
