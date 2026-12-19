@@ -335,7 +335,7 @@ static void render_files_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 
 static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 {
-    static const char * const PAGES[12][8] = {
+    static const char * const PAGES[13][8] = {
         {
             "1/12: KNOBS & NAVIGATION",
             "K1: Track (FX: Active 1..16)",
@@ -455,9 +455,19 @@ static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             "13. MANUAL: Opens this guide",
             "Save/Load .TRK: 100% PC/Lin",
             "Press [SEQ] anytime to exit"
+        },
+        {
+            "13/13: NEW IN v2.4.8",
+            " SEQ #33: Velocity Groove",
+            " SEQ #34-35: CV Uni/Duck/Slew",
+            " SEQ #36: Pat Snap & Reload",
+            " SEQ #37: MIDI-In Step Rec",
+            " SEQ #38: UI Theme Select",
+            " + FT2 Chain Block Lengths",
+            "Press [SEQ] anytime to exit"
         }
     };
-    uint8_t p = g_trk_ui.help_page % 12u;
+    uint8_t p = g_trk_ui.help_page % 13u;
     fill_rect(fb, 0, 0, TRK_LCD_W, 15, C_WHITE);
     draw_str(fb, 4, 4, PAGES[p][0], C_DARK_INK, C_WHITE);
     for (uint8_t r = 1; r < 8u; r++) {
