@@ -302,7 +302,7 @@ struct EuroTRKDisplay : TransparentWidget {
 
         txt(vg, 136.f, 114.f, 7.4f, cyan, NVG_ALIGN_CENTER, "POLY V/O"); txt(vg, 159.f, 114.f, 7.4f, cyan, NVG_ALIGN_CENTER, "POLY GT"); txt(vg, 182.f, 114.f, 7.4f, cyan, NVG_ALIGN_CENTER, "POLY CV");
 
-        txt(vg, 254.f, 12.f, 9.5f, cyan, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
+        txt(vg, 254.f, 12.f, 12.5f, cyan, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
         for (int c = 0; c < 8; c++) { float y = 18.f + c * 12.5f; char l1[6], l2[6]; std::snprintf(l1, 6, "T%02d", c + 1); std::snprintf(l2, 6, "T%02d", c + 9); txt(vg, 202.f, y + 6.5f, 11.4f, dim, NVG_ALIGN_LEFT, l1); txt(vg, 257.f, y + 6.5f, 11.4f, dim, NVG_ALIGN_LEFT, l2); }
         txt(vg, 214.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "V/O"); txt(vg, 227.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "GT"); txt(vg, 240.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "MOD");
         txt(vg, 269.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "V/O"); txt(vg, 282.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "GT"); txt(vg, 295.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "MOD");
