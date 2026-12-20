@@ -277,7 +277,7 @@ struct EuroTRKDisplay : TransparentWidget {
             }
             txt(vg, 7.5f, 120.2f, 7.6f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
-        txt(vg, 159.f, 12.f, 9.8f, cyan, NVG_ALIGN_CENTER, "80s HARDWARE CONSOLE");
+        txt(vg, 159.f, 12.f, 9.8f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.4.8 MODUL");
         txt(vg, 136.f, 18.f, 7.6f, lbl, NVG_ALIGN_CENTER, "PLAY"); txt(vg, 159.f, 18.f, 7.6f, lbl, NVG_ALIGN_CENTER, "STOP"); txt(vg, 182.f, 18.f, 7.6f, nvgRGB(255,110,110), NVG_ALIGN_CENTER, "REC");
         txt(vg, 136.f, 30.f, 7.6f, lbl, NVG_ALIGN_CENTER, "PAT"); txt(vg, 159.f, 30.f, 7.6f, lbl, NVG_ALIGN_CENTER, "SLOT A/B"); txt(vg, 182.f, 30.f, 7.6f, lbl, NVG_ALIGN_CENTER, "GROOVE");
         txt(vg, 136.f, 42.f, 7.6f, lbl, NVG_ALIGN_CENTER, "MUTE"); txt(vg, 159.f, 42.f, 7.6f, lbl, NVG_ALIGN_CENTER, "SOLO"); txt(vg, 182.f, 42.f, 7.6f, cyan, NVG_ALIGN_CENTER, "GEN");
