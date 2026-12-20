@@ -144,6 +144,11 @@ struct EuroTRKDisplay : TransparentWidget {
         if (ctrl && k == GLFW_KEY_V) { if (sh) trk_paste_pattern(); else trk_paste_track(); return true; }
         if (alt && k == GLFW_KEY_UP) { trk_tool_transpose(1); return true; }
         if (alt && k == GLFW_KEY_DOWN) { trk_tool_transpose(-1); return true; }
+        if (alt && k == GLFW_KEY_D) {
+            trk_song_file_t* cs = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+            uint8_t d = trk_step_clk_div(cs->patterns[g_trk.sel_pattern & 1u].tracks[g_trk.sel_track & 15u].clk_div, 1); cs->patterns[g_trk.sel_pattern & 1u].tracks[g_trk.sel_track & 15u].clk_div = d; std::snprintf(g_vcv_msg, 64, "Trk %02u ClkDiv: 1/%u", (g_trk.sel_track & 15u) + 1u, d);
+            return true;
+        }
         trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
         trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[g_trk.sel_track & 15u].steps[g_trk.sel_step & 15u];
         if (k == GLFW_KEY_UP) { g_trk.sel_step = (g_trk.sel_step + 15u) & 15u; return true; }
