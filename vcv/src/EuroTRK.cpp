@@ -170,7 +170,7 @@ struct EuroTRKDisplay : TransparentWidget {
     void drawLayer(const DrawArgs& args, int layer) override {
         if (layer != 1) return;
         NVGcontext* vg = args.vg;
-        NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(185,200,220), dim = nvgRGB(115,130,150), grn = nvgRGB(110,255,145);
+        NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(255,255,255), dim = nvgRGB(235,240,248), grn = nvgRGB(110,255,145);
         Vec sp = mm2px(Vec(5.8f, 7.3f)), ss = mm2px(Vec(113.4f, 113.9f));
         NVGcolor scrBg = (g_vcv_thm == 0) ? nvgRGB(44,47,52) : ((g_vcv_thm == 1) ? nvgRGB(42,50,38) : nvgRGB(13,18,26));
         nvgBeginPath(vg); nvgRoundedRect(vg, sp.x, sp.y, ss.x, ss.y, 3.f); nvgFillColor(vg, scrBg); nvgFill(vg);
@@ -243,7 +243,7 @@ struct EuroTRKDisplay : TransparentWidget {
                 char fn[64], row[80]; std::snprintf(fn, 64, "BANK%02d.TRK", i + 1);
                 FILE* fp = std::fopen(fn, "rb"); int ex = 0; if (fp) { ex = 1; std::fclose(fp); }
                 std::snprintf(row, 80, "%s BANK %02d : %-18s [%s]", sel ? ">>" : "  ", i + 1, ex ? fn : "<EMPTY>", ex ? "READY" : "FREE");
-                txt(vg, 8.5f, ym, 8.2f, sel ? grn : (ex ? lbl : dim), NVG_ALIGN_LEFT, row);
+                txt(vg, 8.5f, ym, 9.4f, sel ? grn : (ex ? lbl : dim), NVG_ALIGN_LEFT, row);
             }
         } else if (g_vcv_chain) {
             trk_song_file_t* cs = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
@@ -260,45 +260,45 @@ struct EuroTRKDisplay : TransparentWidget {
             trk_pattern_t* pat = &s->patterns[pi];
             char hdr[96]; std::snprintf(hdr, sizeof(hdr), "EUROTRK-16 | %.8s | SL:%c | P%u | %uBPM | [%s]%s", s->name, g_trk.active_slot ? 'B' : 'A', pi + 1, s->bpm, g_trk.playing ? "PLAY" : "STOP", g_vcv_rec ? " [REC]" : (focused ? " [KBD]" : ""));
             txt(vg, 7.5f, 12.5f, 9.5f, g_vcv_rec ? nvgRGB(255,105,105) : (g_trk.playing ? grn : cyan), NVG_ALIGN_LEFT, hdr);
-            txt(vg, 7.5f, 18.5f, 8.2f, dim, NVG_ALIGN_LEFT, "ST");
+            txt(vg, 7.5f, 18.5f, 9.4f, dim, NVG_ALIGN_LEFT, "ST");
             for (int t = 0; t < 16; t++) {
                 char hd[5]; bool m = pat->tracks[t].mute != 0, so = false;
                 std::snprintf(hd, 5, m ? "M%02d" : (so ? "S%02d" : "%02d"), t + 1);
-                txt(vg, 13.5f + t * 6.55f, 18.5f, 8.0f, m ? nvgRGB(255,110,110) : (so ? grn : (t == g_trk.sel_track ? cyan : dim)), NVG_ALIGN_CENTER, hd);
+                txt(vg, 13.5f + t * 6.55f, 18.5f, 9.2f, m ? nvgRGB(255,110,110) : (so ? grn : (t == g_trk.sel_track ? cyan : dim)), NVG_ALIGN_CENTER, hd);
             }
             static const char* NN[12] = {"C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"};
             for (int r = 0; r < 16; r++) {
                 float ym = 24.5f + r * 5.9f; NVGcolor rc = (r == cur && g_trk.playing) ? grn : lbl;
                 if ((r % 4) == 0) { Vec b4 = mm2px(Vec(6.8f, ym - 3.6f)), s4 = mm2px(Vec(111.4f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, b4.x, b4.y, s4.x, s4.y); nvgFillColor(vg, nvgRGBA(255,255,255,18)); nvgFill(vg); }
                 if (r == cur && g_trk.playing) { Vec bp = mm2px(Vec(6.8f, ym - 3.6f)), bs = mm2px(Vec(111.4f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, bp.x, bp.y, bs.x, bs.y); nvgFillColor(vg, nvgRGBA(0,185,220,55)); nvgFill(vg); }
-                char rn[4]; std::snprintf(rn, 4, "%02d", r); txt(vg, 7.5f, ym, 8.2f, rc, NVG_ALIGN_LEFT, rn);
+                char rn[4]; std::snprintf(rn, 4, "%02d", r); txt(vg, 7.5f, ym, 9.4f, rc, NVG_ALIGN_LEFT, rn);
                 for (int t = 0; t < 16; t++) {
                     float xm = 13.5f + t * 6.55f;
                     if (t == g_trk.sel_track && r == g_trk.sel_step) { Vec cp = mm2px(Vec(xm - 3.1f, ym - 3.5f)), cs = mm2px(Vec(6.2f, 5.0f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, g_vcv_rec ? nvgRGB(255,95,95) : nvgRGB(0, 185, 220)); nvgFill(vg); }
                     trk_step_t* st = &pat->tracks[t].steps[r]; char cell[6];
                     if (st->tie) std::strcpy(cell, "==="); else if (st->active) std::snprintf(cell, 6, "%s%d", NN[st->note % 12], (st->note / 12) - 1); else std::strcpy(cell, "---");
-                    txt(vg, xm, ym, 8.0f, (t == g_trk.sel_track && r == g_trk.sel_step) ? nvgRGB(10,15,20) : ((st->active || st->tie) ? rc : dim), NVG_ALIGN_CENTER, cell);
+                    txt(vg, xm, ym, 9.2f, (t == g_trk.sel_track && r == g_trk.sel_step) ? nvgRGB(10,15,20) : ((st->active || st->tie) ? rc : dim), NVG_ALIGN_CENTER, cell);
                 }
             }
-            txt(vg, 7.5f, 120.2f, 7.6f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
+            txt(vg, 7.5f, 120.2f, 9.0f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
         txt(vg, 159.f, 12.f, 9.8f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.4.8 MODUL");
-        txt(vg, 136.f, 18.f, 7.6f, lbl, NVG_ALIGN_CENTER, "PLAY"); txt(vg, 159.f, 18.f, 7.6f, lbl, NVG_ALIGN_CENTER, "STOP"); txt(vg, 182.f, 18.f, 7.6f, nvgRGB(255,110,110), NVG_ALIGN_CENTER, "REC");
-        txt(vg, 136.f, 30.f, 7.6f, lbl, NVG_ALIGN_CENTER, "PAT"); txt(vg, 159.f, 30.f, 7.6f, lbl, NVG_ALIGN_CENTER, "SLOT A/B"); txt(vg, 182.f, 30.f, 7.6f, lbl, NVG_ALIGN_CENTER, "GROOVE");
-        txt(vg, 136.f, 42.f, 7.6f, lbl, NVG_ALIGN_CENTER, "MUTE"); txt(vg, 159.f, 42.f, 7.6f, lbl, NVG_ALIGN_CENTER, "SOLO"); txt(vg, 182.f, 42.f, 7.6f, cyan, NVG_ALIGN_CENTER, "GEN");
-        txt(vg, 136.f, 54.f, 7.6f, lbl, NVG_ALIGN_CENTER, "COPY"); txt(vg, 159.f, 54.f, 7.6f, lbl, NVG_ALIGN_CENTER, "PASTE"); txt(vg, 182.f, 54.f, 7.6f, lbl, NVG_ALIGN_CENTER, "UNDO");
-        txt(vg, 136.f, 66.f, 7.6f, lbl, NVG_ALIGN_CENTER, "BANK"); txt(vg, 159.f, 66.f, 7.6f, lbl, NVG_ALIGN_CENTER, "ORDER"); txt(vg, 182.f, 66.f, 7.6f, lbl, NVG_ALIGN_CENTER, "CLEAR");
-        txt(vg, 136.f, 78.f, 7.6f, lbl, NVG_ALIGN_CENTER, "BPM"); txt(vg, 159.f, 78.f, 7.6f, lbl, NVG_ALIGN_CENTER, "CV-POL"); txt(vg, 182.f, 78.f, 7.6f, lbl, NVG_ALIGN_CENTER, "PRESET");
-        txt(vg, 136.f, 90.f, 7.6f, lbl, NVG_ALIGN_CENTER, "SAVE"); txt(vg, 159.f, 90.f, 7.6f, lbl, NVG_ALIGN_CENTER, "LOAD"); txt(vg, 182.f, 90.f, 7.6f, cyan, NVG_ALIGN_CENTER, "MANUAL");
+        txt(vg, 136.f, 18.f, 9.0f, lbl, NVG_ALIGN_CENTER, "PLAY"); txt(vg, 159.f, 18.f, 9.0f, lbl, NVG_ALIGN_CENTER, "STOP"); txt(vg, 182.f, 18.f, 9.0f, nvgRGB(255,110,110), NVG_ALIGN_CENTER, "REC");
+        txt(vg, 136.f, 30.f, 9.0f, lbl, NVG_ALIGN_CENTER, "PAT"); txt(vg, 159.f, 30.f, 9.0f, lbl, NVG_ALIGN_CENTER, "SLOT A/B"); txt(vg, 182.f, 30.f, 9.0f, lbl, NVG_ALIGN_CENTER, "GROOVE");
+        txt(vg, 136.f, 42.f, 9.0f, lbl, NVG_ALIGN_CENTER, "MUTE"); txt(vg, 159.f, 42.f, 9.0f, lbl, NVG_ALIGN_CENTER, "SOLO"); txt(vg, 182.f, 42.f, 9.0f, cyan, NVG_ALIGN_CENTER, "GEN");
+        txt(vg, 136.f, 54.f, 9.0f, lbl, NVG_ALIGN_CENTER, "COPY"); txt(vg, 159.f, 54.f, 9.0f, lbl, NVG_ALIGN_CENTER, "PASTE"); txt(vg, 182.f, 54.f, 9.0f, lbl, NVG_ALIGN_CENTER, "UNDO");
+        txt(vg, 136.f, 66.f, 9.0f, lbl, NVG_ALIGN_CENTER, "BANK"); txt(vg, 159.f, 66.f, 9.0f, lbl, NVG_ALIGN_CENTER, "ORDER"); txt(vg, 182.f, 66.f, 9.0f, lbl, NVG_ALIGN_CENTER, "CLEAR");
+        txt(vg, 136.f, 78.f, 9.0f, lbl, NVG_ALIGN_CENTER, "BPM"); txt(vg, 159.f, 78.f, 9.0f, lbl, NVG_ALIGN_CENTER, "CV-POL"); txt(vg, 182.f, 78.f, 9.0f, lbl, NVG_ALIGN_CENTER, "PRESET");
+        txt(vg, 136.f, 90.f, 9.0f, lbl, NVG_ALIGN_CENTER, "SAVE"); txt(vg, 159.f, 90.f, 9.0f, lbl, NVG_ALIGN_CENTER, "LOAD"); txt(vg, 182.f, 90.f, 9.0f, cyan, NVG_ALIGN_CENTER, "MANUAL");
 
-        txt(vg, 133.f, 101.5f, 7.0f, dim, NVG_ALIGN_CENTER, "CLK IN"); txt(vg, 146.f, 101.5f, 7.0f, dim, NVG_ALIGN_CENTER, "RST IN");
-        txt(vg, 159.f, 101.5f, 7.0f, nvgRGB(255,110,110), NVG_ALIGN_CENTER, "REC V/O"); txt(vg, 172.f, 101.5f, 7.0f, nvgRGB(255,110,110), NVG_ALIGN_CENTER, "REC GT");
-        txt(vg, 185.f, 101.5f, 7.0f, cyan, NVG_ALIGN_CENTER, "CLK OUT");
+        txt(vg, 133.f, 101.5f, 8.4f, dim, NVG_ALIGN_CENTER, "CLK IN"); txt(vg, 146.f, 101.5f, 8.4f, dim, NVG_ALIGN_CENTER, "RST IN");
+        txt(vg, 159.f, 101.5f, 8.4f, nvgRGB(255,110,110), NVG_ALIGN_CENTER, "REC V/O"); txt(vg, 172.f, 101.5f, 8.4f, nvgRGB(255,110,110), NVG_ALIGN_CENTER, "REC GT");
+        txt(vg, 185.f, 101.5f, 8.4f, cyan, NVG_ALIGN_CENTER, "CLK OUT");
 
         txt(vg, 136.f, 114.f, 7.4f, cyan, NVG_ALIGN_CENTER, "POLY V/O"); txt(vg, 159.f, 114.f, 7.4f, cyan, NVG_ALIGN_CENTER, "POLY GT"); txt(vg, 182.f, 114.f, 7.4f, cyan, NVG_ALIGN_CENTER, "POLY CV");
 
         txt(vg, 254.f, 12.f, 9.5f, cyan, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
-        for (int c = 0; c < 8; c++) { float y = 18.f + c * 12.5f; char l1[6], l2[6]; std::snprintf(l1, 6, "T%02d", c + 1); std::snprintf(l2, 6, "T%02d", c + 9); txt(vg, 202.f, y + 6.5f, 7.6f, dim, NVG_ALIGN_LEFT, l1); txt(vg, 257.f, y + 6.5f, 7.6f, dim, NVG_ALIGN_LEFT, l2); }
+        for (int c = 0; c < 8; c++) { float y = 18.f + c * 12.5f; char l1[6], l2[6]; std::snprintf(l1, 6, "T%02d", c + 1); std::snprintf(l2, 6, "T%02d", c + 9); txt(vg, 202.f, y + 6.5f, 9.0f, dim, NVG_ALIGN_LEFT, l1); txt(vg, 257.f, y + 6.5f, 9.0f, dim, NVG_ALIGN_LEFT, l2); }
         txt(vg, 214.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "V/O"); txt(vg, 227.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "GT"); txt(vg, 240.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "MOD");
         txt(vg, 269.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "V/O"); txt(vg, 282.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "GT"); txt(vg, 295.f, 16.f, 7.4f, cyan, NVG_ALIGN_CENTER, "MOD");
     }

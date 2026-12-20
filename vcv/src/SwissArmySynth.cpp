@@ -188,7 +188,7 @@ struct SwissSynthDisplay : TransparentWidget {
     void drawLayer(const DrawArgs& args, int layer) override {
         if (layer != 1) return;
         NVGcontext* vg = args.vg;
-        NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(190,205,225), dim = nvgRGB(120,135,155), grn = nvgRGB(110,255,145);
+        NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(255,255,255), dim = nvgRGB(235,240,248), grn = nvgRGB(110,255,145);
         Vec sp = mm2px(Vec(5.5f, 7.0f)), ss = mm2px(Vec(131.24f, 15.9f));
         nvgBeginPath(vg); nvgRoundedRect(vg, sp.x, sp.y, ss.x, ss.y, 2.5f); nvgFillColor(vg, nvgRGB(38,41,46)); nvgFill(vg);
         static const char* kCleanNames[12] = {"01. 24dB LADDER","02. SEMI-MOD 100","03. STATE VAR 12dB","04. POLY-5 REV","05. PATCH-2600","06. DUAL-FILT 20","07. CMOS BUZZ","08. MATRIX PIN","09. ACID BASS 303","10. WEST COAST LPG","11. WAVE TABLE 80","12. 2-OP FM"}; int eIdx = mod ? mod->engines[0].GetVoiceIndex() : 0; const char* vname = kCleanNames[eIdx];
@@ -201,7 +201,7 @@ struct SwissSynthDisplay : TransparentWidget {
         else std::snprintf(top, 80, "SYNTHHORD-12  |  %s", vname);
         std::snprintf(sub, 80, "FILTER: %s  |  OCT: %+d  |  VOICES: %d POLY  |  CREAMY 4x DSP", MN[m], o, ch);
         txt(vg, 8.f, 13.8f, 9.6f, cyan, NVG_ALIGN_LEFT, top);
-        txt(vg, 8.f, 20.4f, 7.8f, grn, NVG_ALIGN_LEFT, sub);
+        txt(vg, 8.f, 20.4f, 9.0f, grn, NVG_ALIGN_LEFT, sub);
 
         static const char* L1[6] = {"ENGINE", "MODE", "OCT", "PING", "CUTOFF", "RES"};
         static const char* L2[6] = {"DRIVE", "SHAPE", "MACRO", "FM AMT", "ENV>CUT", "MOD>RES"};
@@ -209,16 +209,16 @@ struct SwissSynthDisplay : TransparentWidget {
         static const char* L4[6] = {"LFO>PT", "GLIDE", "SUB MIX", "MASTER", "PRESET", "MANUAL"};
         for (int i = 0; i < 6; i++) {
             float x = 16.f + i * 22.f;
-            txt(vg, x, 29.5f, 7.3f, i == 0 ? cyan : lbl, NVG_ALIGN_CENTER, L1[i]);
-            txt(vg, x, 44.5f, 7.3f, lbl, NVG_ALIGN_CENTER, L2[i]);
-            txt(vg, x, 59.5f, 7.3f, lbl, NVG_ALIGN_CENTER, L3[i]);
+            txt(vg, x, 29.5f, 8.7f, i == 0 ? cyan : lbl, NVG_ALIGN_CENTER, L1[i]);
+            txt(vg, x, 44.5f, 8.7f, lbl, NVG_ALIGN_CENTER, L2[i]);
+            txt(vg, x, 59.5f, 8.7f, lbl, NVG_ALIGN_CENTER, L3[i]);
         }
-        for (int i = 0; i < 6; i++) txt(vg, 16.f + i * 22.f, 74.5f, 7.3f, (i == 3 || i == 5) ? cyan : lbl, NVG_ALIGN_CENTER, L4[i]);
+        for (int i = 0; i < 6; i++) txt(vg, 16.f + i * 22.f, 74.5f, 8.7f, (i == 3 || i == 5) ? cyan : lbl, NVG_ALIGN_CENTER, L4[i]);
 
         static const char* JI[7] = {"V/OCT", "GATE", "PING", "ENG CV", "CUT CV", "RES CV", "MOD CV"};
-        for (int i = 0; i < 7; i++) txt(vg, 14.f + i * 19.f, 96.f, 7.0f, i == 6 ? grn : dim, NVG_ALIGN_CENTER, JI[i]);
+        for (int i = 0; i < 7; i++) txt(vg, 14.f + i * 19.f, 96.f, 8.4f, i == 6 ? grn : dim, NVG_ALIGN_CENTER, JI[i]);
         static const char* JO[6] = {"EXT FLT", "EXT VCA", "VCO OUT", "FLT OUT", "ENV OUT", "MAIN OUT"};
-        for (int i = 0; i < 6; i++) txt(vg, 16.f + i * 22.f, 110.f, 7.0f, i >= 2 ? cyan : dim, NVG_ALIGN_CENTER, JO[i]);
+        for (int i = 0; i < 6; i++) txt(vg, 16.f + i * 22.f, 110.f, 8.4f, i >= 2 ? cyan : dim, NVG_ALIGN_CENTER, JO[i]);
         if (mod && mod->showHelp) {
             Vec hp = mm2px(Vec(5.5f, 25.8f)), hs = mm2px(Vec(131.24f, 62.9f));
             nvgBeginPath(vg); nvgRoundedRect(vg, hp.x, hp.y, hs.x, hs.y, 2.5f); nvgFillColor(vg, nvgRGB(22,26,32)); nvgFill(vg);
