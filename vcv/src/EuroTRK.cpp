@@ -357,6 +357,8 @@ struct EuroTRK16Widget : ModuleWidget {
     void appendContextMenu(Menu* menu) override {
         menu->addChild(new MenuSeparator);
         menu->addChild(createMenuItem("Cycle Screen Theme (Grey / Olive / Blue)", "Alt+B", []() { g_vcv_thm = (g_vcv_thm + 1) % 3; }));
+        menu->addChild(createMenuItem("EuroTRK Ecosystem (PC / Pi / FM-1)", "", []() { g_vcv_help = true; g_vcv_hpage = 5; }));
+        menu->addChild(createMenuItem("Download EuroTRK for PC / Pi / FM-1...", "", []() { system::openBrowser("https://github.com/Rupokupo/FM1-Eurorack/releases/latest"); }));
         menu->addChild(createMenuItem("Open / Close Manual", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }));
         menu->addChild(createMenuItem("Load .TRK Song...", "", [=]() {
             osdialog_filters* flt = osdialog_filters_parse("EuroTRK Song:trk,TRK");

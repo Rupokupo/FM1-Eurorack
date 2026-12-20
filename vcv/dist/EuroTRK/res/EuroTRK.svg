@@ -2,21 +2,19 @@
 <svg width="314.96mm" height="128.5mm" viewBox="0 0 314.96 128.5" xmlns="http://w3.org">
   <defs>
     <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#353941"/>
-      <stop offset="50%" stop-color="#282b32"/>
-      <stop offset="100%" stop-color="#1e2127"/>
+      <stop offset="0%" stop-color="#4a505c"/>
+      <stop offset="50%" stop-color="#3a3f49"/>
+      <stop offset="100%" stop-color="#2b2f37"/>
     </linearGradient>
     <linearGradient id="subpanel" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#22252b"/>
-      <stop offset="100%" stop-color="#191b20"/>
+      <stop offset="0%" stop-color="#30343d"/>
+      <stop offset="100%" stop-color="#23272e"/>
     </linearGradient>
   </defs>
   <rect width="314.96" height="128.5" fill="url(#metal)"/>
-  <rect x="0.6" y="0.6" width="313.76" height="127.3" rx="1.5" fill="none" stroke="#525866" stroke-width="0.6"/>
-  <rect x="1.6" y="1.6" width="311.76" height="125.3" rx="1.2" fill="none" stroke="#14161a" stroke-width="0.6"/>
-  <rect x="5.2" y="6.7" width="114.6" height="115.1" rx="2" fill="#121418" stroke="#4d5360" stroke-width="0.9"/>
-  <rect x="122.7" y="6.7" width="72.6" height="115.1" rx="2" fill="url(#subpanel)" stroke="#484e5b" stroke-width="0.7"/>
-  <line x1="124.5" y1="14.5" x2="193.5" y2="14.5" stroke="#d97736" stroke-width="0.7"/>
-  <rect x="198.2" y="6.7" width="111.1" height="115.1" rx="2" fill="url(#subpanel)" stroke="#484e5b" stroke-width="0.7"/>
-  <line x1="200" y1="14.5" x2="307.5" y2="14.5" stroke="#45b3d0" stroke-width="0.7"/>
+  <rect x="0.6" y="0.6" width="313.76" height="127.3" rx="1.5" fill="none" stroke="#687080" stroke-width="0.7"/>
+  <rect x="1.6" y="1.6" width="311.76" height="125.3" rx="1.2" fill="none" stroke="#181b20" stroke-width="0.6"/>
+  <rect x="5.2" y="6.7" width="114.6" height="115.1" rx="2" fill="#121418" stroke="#5d6574" stroke-width="0.9"/>
+  <rect x="122.7" y="6.7" width="72.6" height="115.1" rx="2" fill="url(#subpanel)" stroke="#555d6c" stroke-width="0.7"/>
+  <rect x="198.2" y="6.7" width="111.1" height="115.1" rx="2" fill="url(#subpanel)" stroke="#555d6c" stroke-width="0.7"/>
 </svg>
