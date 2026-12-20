@@ -2,31 +2,31 @@
   "slug": "EuroTRK",
   "name": "EuroTRK",
   "version": "2.4.8",
-  "license": "GPL-3.0-only",
+  "license": "GPL-3.0-or-later",
   "brand": "Rupokupo",
-  "author": "Urban",
+  "author": "Rupokupo",
   "authorEmail": "",
   "authorUrl": "https://github.com",
   "pluginUrl": "https://github.com",
   "manualUrl": "https://github.com",
   "sourceUrl": "https://github.com",
   "donateUrl": "",
-  "changelogUrl": "",
+  "changelogUrl": "https://github.com",
   "modules": [
     {
       "slug": "EuroTRK16",
-      "name": "EuroTRK 16-Track Sequencer",
-      "description": "16-track Eurorack tracker with polyphonic 1V/Oct, Gate, 14-bit CVMOD, Velocity Groove & Scale Quantizer",
+      "name": "EuroTRK 2.4.8 Modul",
+      "description": "16-Track Eurorack Tracker Sequencer with 80s Hardware Console & 48 Mono Outputs",
       "tags": [
         "Sequencer",
         "Polyphonic",
-        "Quantizer"
+        "Controller"
       ]
     },
     {
       "slug": "SwissArmySynth",
-      "name": "Swiss Army Synth 12",
-      "description": "12-Voice Vintage Polyphonic Synthesizer (Moog, System 100, SEM, Prophet-5, ARP 2600, MS-20, Wasp, VCS3, 303, Buchla, PPG, DX FM) with Creamy 4x DSP",
+      "name": "SynthHord-12",
+      "description": "12-Voice Vintage Polyphonic Synthesizer (Ladder, Semi-Mod, State Var, Poly-5, Patch-2600, Dual-Filt, CMOS Buzz, Matrix Pin, Acid 303, West Coast LPG, Wavetable, 2-Op FM)",
       "tags": [
         "Synthesizer",
         "Polyphonic",
@@ -34,6 +34,33 @@
         "Filter",
         "Envelope generator",
         "LFO"
+      ]
+    },
+    {
+      "slug": "EuroKick80",
+      "name": "EuroKick-80",
+      "description": "80s Analog Bass Drum Synthesizer with Punch Click, Pitch Sweep & Accent",
+      "tags": [
+        "Drum",
+        "Synthesizer"
+      ]
+    },
+    {
+      "slug": "EuroSnare80",
+      "name": "EuroSnare-80",
+      "description": "80s Dual-Body Analog Snare & 808 Clap Synthesizer",
+      "tags": [
+        "Drum",
+        "Synthesizer"
+      ]
+    },
+    {
+      "slug": "EuroHat80",
+      "name": "EuroHat-80",
+      "description": "80s 6-Oscillator Metallic Closed/Open Hi-Hat with Auto-Choke",
+      "tags": [
+        "Drum",
+        "Synthesizer"
       ]
     }
   ]
