@@ -149,3 +149,23 @@ NYTT I EUROTRK v2.4.8 (41/41 VERIFIERADE FUNKTIONER + VCV RACK 2-PLUGIN)
 41. VCV Rack 2-plugin (vcv/EuroTRK-16):
     18 HP VCV Rack 2-modul driven av exakt samma C-motor med 16-kanals
     polyfonisk 1V/Oct, Gate och 14-bitars CVMOD-utgångar.
+
+
+================================================================================
+  KREATIVA EURORACK- & VCV-PATCHRECEPT (UNIKA EUROTRK-TRICK)
+================================================================================
+1. MARINELLI RHYTHM SPLIT (Separera Tonhöjd & Filterrytm)
+   - Spår 1 (Tonhöjd): Patcha T01 V/O -> VCO 1V/Oct. Lägg in långsamma bas-
+     eller ackordtoner med '-' (Tie ===) över flera steg.
+   - Spår 2 (Rytm & Filter): Patcha T02 GT -> ADSR Gate -> VCA och T02 MOD ->
+     Filter Cutoff CV. Lägg på Velocity Groove (Alt+J / GROOVE) eller Euclidean
+     (Alt+E) på Spår 2. Spår 2 hugger och skulpterar nu rytmen över Spår 1!
+
+2. 14-BITARS CVMOD FILTER SCULPTOR (Stegfri Analog CV)
+   - Sätt ett spår i CVMD-läge (Alt+T / FM-1 Ratt 3) och välj Unipolar (0..+5V)
+     eller Invert/Ducking-polaritet (Alt+F8 / CV-POL).
+   - Kör Auto-LFO (Alt+L) och patcha MOD till VCF Cutoff eller Wavefolder.
+
+3. POLYMETRISK TURING- & RATCHET-KAOS
+   - Kör Spår 1 i 16 steg (1x klocka) och Spår 2 i 7 eller 11 steg med Turing
+     Lock (50-80%), Probability och Ratchets för levande mönster.
