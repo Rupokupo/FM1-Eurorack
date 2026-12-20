@@ -29,7 +29,7 @@ struct SwissArmySynth : Module {
     swiss::SynthEngine engines[16];
     dsp::SchmittTrigger tMode, tOct, tPing, tPingIn[16];
     int modeType = 0, octSub = 0, activeCh = 1;
-    float pingHold = 0.f;
+    float pingHold = 0.f, lastEnv[16] = {}, lastVo[16] = {-99.f}, cachedHz[16] = {}; uint32_t ctrlDiv = 0;
 
     SwissArmySynth() {
         config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
@@ -90,11 +90,20 @@ struct SwissArmySynth : Module {
         outputs[MAIN_OUTPUT].setChannels(ch); outputs[VCO_OUTPUT].setChannels(ch);
         outputs[FILT_OUTPUT].setChannels(ch); outputs[ENV_OUTPUT].setChannels(ch);
 
+        bool updCtrl = ((++ctrlDiv & 7u) == 1u);
         for (int c = 0; c < ch; ++c) {
+            bool gHigh = inputs[GATE_INPUT].getPolyVoltage(c) >= 1.f;
+            bool trigP = manPing || tPingIn[c].process(inputs[PING_INPUT].getPolyVoltage(c));
+            if (!gHigh && !trigP && lastEnv[c] <= 0.0001f && !inputs[EXT_FILT_INPUT].isConnected() && !inputs[EXT_VCA_INPUT].isConnected()) {
+                outputs[MAIN_OUTPUT].setVoltage(0.f, c); outputs[VCO_OUTPUT].setVoltage(0.f, c);
+                outputs[FILT_OUTPUT].setVoltage(0.f, c); outputs[ENV_OUTPUT].setVoltage(0.f, c);
+                continue;
+            }
             engines[c].SetVoiceIndex(eIdx);
             swiss::ControlState st;
             float vo = inputs[VOCT_INPUT].getPolyVoltage(c);
-            st.pitch_hz = 261.6256f * std::pow(2.f, vo);
+            if (updCtrl || std::abs(vo - lastVo[c]) > 1e-5f) { lastVo[c] = vo; cachedHz[c] = 261.6256f * std::pow(2.f, vo); }
+            st.pitch_hz = cachedHz[c];
             st.fm_amount = params[FM_PARAM].getValue();
             float modCv = inputs[MOD_CV_INPUT].getPolyVoltage(c) * 0.2f * params[MODRES_PARAM].getValue();
             float cutCv = inputs[CUTOFF_CV_INPUT].getPolyVoltage(c) * 0.1f;
@@ -118,8 +127,8 @@ struct SwissArmySynth : Module {
             st.master_vol = params[MASTER_PARAM].getValue();
             st.mode_type = modeType;
             st.octave_sub = octSub;
-            st.gate = inputs[GATE_INPUT].getPolyVoltage(c) >= 1.f;
-            st.ping_trig = manPing || tPingIn[c].process(inputs[PING_INPUT].getPolyVoltage(c));
+            st.gate = gHigh;
+            st.ping_trig = trigP;
             st.ext_filter_in = inputs[EXT_FILT_INPUT].isConnected();
             st.ext_vca_in = inputs[EXT_VCA_INPUT].isConnected();
 
@@ -127,6 +136,7 @@ struct SwissArmySynth : Module {
             outputs[MAIN_OUTPUT].setVoltage(af.main_out * 5.f, c);
             outputs[VCO_OUTPUT].setVoltage(af.vco_out * 5.f, c);
             outputs[FILT_OUTPUT].setVoltage(af.filter_out * 5.f, c);
+            lastEnv[c] = af.env_out;
             outputs[ENV_OUTPUT].setVoltage(af.env_out * 10.f, c);
         }
         lights[PING_LIGHT].setBrightness(pingHold > 0.f ? 1.f : 0.f);

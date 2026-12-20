@@ -85,11 +85,16 @@ public:
     }
 
 private:
+    static inline float FastTanh(float x) {
+        if (x > 2.8f) return 1.f;
+        if (x < -2.8f) return -1.f;
+        float x2 = x * x;
+        return x * (27.f + x2) / (27.f + 9.f * x2);
+    }
     static float CmosCreamy(float x, float bite) {
-        // Mjuk asymmetrisk 2:a-ordnings CMOS-värme utan hård digital klippning
         float s = x * bite;
         float warm = s + 0.14f * s * std::abs(s) - 0.04f * s * s * s;
-        return std::tanh(warm);
+        return FastTanh(warm);
     }
     float sr_ = 48000.0f, env_ = 0.0f, s1_ = 0.0f, s2_ = 0.0f, post_lp_ = 0.0f, drift_ph_ = 0.17f;
     BandlimitedOsc osc1_, osc2_;
