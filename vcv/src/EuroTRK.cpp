@@ -85,7 +85,7 @@ struct EuroTRKDisplay : TransparentWidget {
             float xm = e.pos.x / mm2px(Vec(1.f, 1.f)).x, ym = e.pos.y / mm2px(Vec(1.f, 1.f)).y;
             if (xm >= 5.5f && xm <= 119.5f && ym >= 7.f && ym <= 121.5f) {
                 focused = true;
-                if (g_vcv_help) { g_vcv_hpage = (g_vcv_hpage + 1) % 8; e.consume(this); return; }
+                if (g_vcv_help) { g_vcv_hpage = (g_vcv_hpage + 1) % 9; e.consume(this); return; }
                 int t = (int)((xm - 10.2f) / 6.55f), r = (int)((ym - 20.5f) / 5.9f);
                 if (t >= 0 && t < 16) g_trk.sel_track = (uint8_t)t;
                 if (r >= 0 && r < 16) g_trk.sel_step = (uint8_t)r;
@@ -113,7 +113,7 @@ struct EuroTRKDisplay : TransparentWidget {
         if (g_vcv_help) {
             if (k == GLFW_KEY_ESCAPE) g_vcv_help = false;
             else if (k == GLFW_KEY_LEFT || k == GLFW_KEY_UP) g_vcv_hpage = (g_vcv_hpage + 5) % 6;
-            else g_vcv_hpage = (g_vcv_hpage + 1) % 8;
+            else g_vcv_hpage = (g_vcv_hpage + 1) % 9;
             return true;
         }
         if (g_vcv_bank) {
@@ -131,7 +131,7 @@ struct EuroTRKDisplay : TransparentWidget {
             if (k == GLFW_KEY_UP) { g_vcv_csel = g_vcv_csel > 0 ? g_vcv_csel - 1 : cs->chain_len - 1; return true; }
             if (k == GLFW_KEY_DOWN) { g_vcv_csel = (g_vcv_csel + 1) % cs->chain_len; return true; }
             if (k == GLFW_KEY_LEFT || k == GLFW_KEY_RIGHT) { trk_chain_edit((uint8_t)g_vcv_csel, cs->chain[g_vcv_csel].pattern_idx ^ 1u, cs->chain[g_vcv_csel].repeats, cs->chain_len); return true; }
-            if (k == GLFW_KEY_R) { uint8_t nr = (cs->chain[g_vcv_csel].repeats % 8u) + 1u; trk_chain_edit((uint8_t)g_vcv_csel, cs->chain[g_vcv_csel].pattern_idx, nr, cs->chain_len); return true; }
+            if (k == GLFW_KEY_R) { uint8_t nr = (cs->chain[g_vcv_csel].repeats % 9u) + 1u; trk_chain_edit((uint8_t)g_vcv_csel, cs->chain[g_vcv_csel].pattern_idx, nr, cs->chain_len); return true; }
             if (k == GLFW_KEY_INSERT && cs->chain_len < 32) { trk_chain_edit(cs->chain_len, 0, 1, cs->chain_len + 1u); g_vcv_csel = cs->chain_len - 1; return true; }
             if (k == GLFW_KEY_DELETE && cs->chain_len > 1) { trk_chain_edit((uint8_t)g_vcv_csel, 0, 1, cs->chain_len - 1u); if (g_vcv_csel >= cs->chain_len) g_vcv_csel = cs->chain_len - 1; return true; }
             return true;
@@ -183,17 +183,17 @@ struct EuroTRKDisplay : TransparentWidget {
         nvgBeginPath(vg); nvgRoundedRect(vg, sp.x, sp.y, ss.x, ss.y, 3.f); nvgFillColor(vg, scrBg); nvgFill(vg);
         if (focused) { Vec fp = mm2px(Vec(5.5f, 7.f)), fs = mm2px(Vec(114.f, 114.5f)); nvgBeginPath(vg); nvgRect(vg, fp.x, fp.y, fs.x, fs.y); nvgStrokeColor(vg, cyan); nvgStrokeWidth(vg, 2.f); nvgStroke(vg); }
         if (g_vcv_help) {
-            static const char* P[8][10] = {
-                {"QUICK START (1/8 - Patch Audio in 15 Seconds)",
+            static const char* P[9][10] = {
+                {"QUICK START (1/9 - Patch Audio in 15 Seconds)",
                  "1. Connect [T01 V/O] -> VCO [V/OCT] (Pitch)",
                  "2. Connect [T01 GT]  -> ADSR [GATE] -> VCA [CV]",
                  "3. Connect [T01 MOD] -> Filter [FREQ CV] (14-bit CV)",
                  "4. Press [PLAY] (green LED) to hear Track 1!",
                  "5. Press [PRESET] for Techno, Amen, IDM or Bass.",
                  "6. T01-T16 work in parallel (+ 3 POLY jacks).",
-                 "", "Click screen or press Left/Right for Page 2/8",
+                 "", "Click screen or press Left/Right for Page 2/9",
                  "Press [MANUAL] or [F10] to return to Sequencer"},
-                {"KEYBOARD EDITING (2/8 - Writing Melodies)",
+                {"KEYBOARD EDITING (2/9 - Writing Melodies)",
                  "1. CLICK inside this screen (cyan border = [KBD]).",
                  "2. ARROWS move cursor across 16 Tracks & 16 Steps.",
                  "3. Z-M (lower oct) & Q-U (upper oct) enter notes.",
@@ -201,45 +201,45 @@ struct EuroTRKDisplay : TransparentWidget {
                  "4. SUSTAIN ('-' key): Holds previous note ringing (===)",
                  "5. CLEAR (Backspace/Del): Erases current step (---).",
                  "6. Space:Play/Stop | Tab:P1/P2 | F1/F2:Oct | Click outside:Scroll",
-                 "Click screen or press Left/Right for Page 3/8",
+                 "Click screen or press Left/Right for Page 3/9",
                  "Press [MANUAL] or [F10] to return to Sequencer"},
-                {"CONTROLS & .TRK SONGS (3/8 - Buttons & .TRK Songs)",
+                {"CONTROLS & .TRK SONGS (3/9 - Buttons & .TRK Songs)",
                  "1. PAT: Switches Pattern P1/P2 (bar-synced in Play).",
                  "2. GROOVE: Applies 4/4 Push, 3/4, Tri LFO, Poly5.",
                  "3. CV-POL: MOD Bipolar (-5..+5V), Uni (0..+5V), Duck.",
                  "4. CLK IN / RST IN: External 24 PPQN sync & reset.",
                  "5. Right-click module -> 'Load .TRK Song...' to",
                  "   load songs from Desktop, Pi or M-VAVE FM-1!",
-                 "", "Click screen or press Left/Right for Page 4/8",
+                 "", "Click screen or press Left/Right for Page 4/9",
                  "Press [MANUAL] or [F10] to return to Sequencer"},
-                {"COPY, PASTE & TRANSPOSE (4/8 - Fast Editing)",
+                {"COPY, PASTE & TRANSPOSE (4/9 - Fast Editing)",
                  "1. Ctrl+C / Ctrl+V: Copy & Paste entire active Track.",
                  "2. Ctrl+Shift+C / V: Copy & Paste entire Pattern (P1/P2).",
                  "3. Ctrl+Z: Undo last edit, paste or generator action.",
                  "4. Alt+Up / Alt+Down: Transpose active Track +/- 1 semi.",
                  "5. Ctrl+Tab: Switch between RAM Slot A and Slot B.",
                  "6. Right-click module -> 'Load .TRK Song...' anytime.",
-                 "", "Click screen or press Left/Right for Page 5/8",
+                 "", "Click screen or press Left/Right for Page 5/9",
                  "Press [MANUAL] or [F10] to return to Sequencer"},
-                {"GENERATORS & TRACK MODES (5/8 - Instant Ideas)",
+                {"GENERATORS & TRACK MODES (5/9 - Instant Ideas)",
                  "1. Alt+E: Euclidean Rhythm generator (5/16) on track.",
                  "2. Alt+A: Smart Arpeggiator across active notes.",
                  "3. Alt+L: Auto-LFO wave on 14-bit CVMOD / Filter.",
                  "4. Alt+H: Humanize velocity & micro-timing groove.",
                  "5. Alt+T: Cycle Track Mode: NOTE, TRIG, CLK, CVMD.",
                  "6. [GROOVE] button: 4/4 Push, 3/4, Tri LFO, Poly-5.",
-                 "", "Click screen or press Left/Right for Page 6/8",
+                 "", "Click screen or press Left/Right for Page 6/9",
                  "Press [MANUAL] or [F10] to return to Sequencer"},
-                {"SONG BANK, ORDER LIST & MIDI (6/8 - Full Songs)",
+                {"SONG BANK, ORDER LIST & MIDI (6/9 - Full Songs)",
                  "1. Alt+F2: Open 16-Slot Song Bank (BANK01..16.TRK).",
                  "   Use Up/Down to pick slot, [S] Save, [Enter] Load.",
                  "2. Alt+F7: Open Visual Song Order Editor (chain P1/P2).",
                  "   [Ins/Del] add/remove row, [L/R] P1/P2, [R] Repeats.",
                  "3. Ctrl+E: Export active pattern as 'EuroTRK_Export.mid'.",
                  "4. All .TRK files are 100% compatible with FM-1 & PC!",
-                 "", "Click screen or press Left/Right for Page 7/8",
+                 "", "Click screen or press Left/Right for Page 7/9",
                  "Press [MANUAL] or [F10] to return to Sequencer"},
-                {"THE EUROTRK ECOSYSTEM (7/8 - PC, Linux, Pi & FM-1)",
+                {"THE EUROTRK ECOSYSTEM (7/9 - PC, Linux, Pi & FM-1)",
                  "Take your .TRK songs anywhere with 100% file compatibility:",
                  "1. WINDOWS & LINUX DESKTOP: Standalone 16-track studio app.",
                  "2. RASPBERRY PI: Dedicated headless / touchscreen hardware mode.",
@@ -247,9 +247,9 @@ struct EuroTRKDisplay : TransparentWidget {
                  "4. ALL 41 FEATURES: Euclidean, Arp, Turing, Chords, Song Chain.",
                  "5. Free & Open Source: https://github.com/Rupokupo/FM1-Eurorack",
                  "   (Or right-click module -> 'Visit EuroTRK GitHub')",
-                 "Click screen or press Left/Right for Page 1/8",
+                 "Click screen or press Left/Right for Page 8/9",
                  "Press [MANUAL] or [F10] to return to Sequencer"},
-                {"THE EUROTRK ECOSYSTEM (7/8 - PC, Linux, Pi & FM-1)",
+                {"THE EUROTRK ECOSYSTEM (7/9 - PC, Linux, Pi & FM-1)",
                  "Take your .TRK songs anywhere with 100% file compatibility:",
                  "1. WINDOWS & LINUX DESKTOP: Standalone 16-track studio app.",
                  "2. RASPBERRY PI: Dedicated headless / touchscreen hardware mode.",
@@ -257,7 +257,17 @@ struct EuroTRKDisplay : TransparentWidget {
                  "4. ALL 41 FEATURES: Euclidean, Arp, Turing, Chords, Song Chain.",
                  "5. Free Download: https://github.com/Rupokupo/FM1-Eurorack/releases/latest",
                  "   (Or right-click module -> 'Download EuroTRK for PC/Pi/FM-1')",
-                 "Click screen or press Left/Right for Page 1/8",
+                 "Click screen or press Left/Right for Page 8/9",
+                 "Press [MANUAL] or [F10] to return to Sequencer"},
+                {"CREATIVE PATCH RECIPES (8/9 - Unique EuroTRK Tricks)",
+                 "1. MARINELLI RHYTHM SPLIT (Separate Pitch & Rhythm):",
+                 "   [T01 V/O] -> VCO Pitch (slow bass/chords with '-' Tie)",
+                 "   [T02 GT]  -> ADSR/VCA + [T02 MOD] -> Filter (GROOVE/Alt+E)",
+                 "2. 14-BIT CVMOD SCULPTOR (Zero-Stepping Analog CV):",
+                 "   Set Track to CVMD (Alt+T) + CV-POL (Uni 0..+5V or Duck)",
+                 "   Patch [MOD] -> VCF Cutoff or Wavefolder + Alt+L (LFO)",
+                 "3. POLYMETRIC CHAOS: Mix 16-step & 7-step tracks + Alt+H!",
+                 "Click screen or press Left/Right for Page 9/9",
                  "Press [MANUAL] or [F10] to return to Sequencer"}
             };
             for (int i = 0; i < 10; i++) txt(vg, 7.5f, 15.f + i * 10.2f, i == 0 ? 9.2f : 8.2f, (i == 0 || i == 9) ? cyan : (i == 8 ? grn : lbl), NVG_ALIGN_LEFT, P[g_vcv_hpage][i]);
@@ -342,7 +352,7 @@ struct EuroTRK16Widget : ModuleWidget {
         addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(166.f, 109.5f)), module, EuroTRK16::CVMOD_OUTPUT));
 
         for (int c = 0; c < 16; c++) {
-            float y = 23.5f + (c % 8) * 12.5f, bx = (c < 8) ? 194.f : 249.f;
+            float y = 23.5f + (c % 9) * 12.5f, bx = (c < 8) ? 194.f : 249.f;
             addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(bx, y)), module, EuroTRK16::MONO_VOCT + c));
             addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(bx + 13.f, y)), module, EuroTRK16::MONO_GATE + c));
             addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(bx + 26.f, y)), module, EuroTRK16::MONO_CVMOD + c));
