@@ -170,7 +170,7 @@ struct EuroTRKDisplay : TransparentWidget {
     void drawLayer(const DrawArgs& args, int layer) override {
         if (layer != 1) return;
         NVGcontext* vg = args.vg;
-        NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(255,255,255), dim = nvgRGB(235,240,248), grn = nvgRGB(110,255,145);
+        NVGcolor cyan = nvgRGB(255,255,255), lbl = nvgRGB(255,255,255), dim = nvgRGB(255,255,255), grn = nvgRGB(255,255,255);
         Vec sp = mm2px(Vec(5.8f, 7.3f)), ss = mm2px(Vec(113.4f, 113.9f));
         NVGcolor scrBg = (g_vcv_thm == 0) ? nvgRGB(44,47,52) : ((g_vcv_thm == 1) ? nvgRGB(42,50,38) : nvgRGB(13,18,26));
         nvgBeginPath(vg); nvgRoundedRect(vg, sp.x, sp.y, ss.x, ss.y, 3.f); nvgFillColor(vg, scrBg); nvgFill(vg);
@@ -261,23 +261,28 @@ struct EuroTRKDisplay : TransparentWidget {
             char hdr[96]; std::snprintf(hdr, sizeof(hdr), "EUROTRK-16 | %.8s | SL:%c | P%u | %uBPM | [%s]%s", s->name, g_trk.active_slot ? 'B' : 'A', pi + 1, s->bpm, g_trk.playing ? "PLAY" : "STOP", g_vcv_rec ? " [REC]" : (focused ? " [KBD]" : ""));
             txt(vg, 7.5f, 12.5f, 9.5f, g_vcv_rec ? nvgRGB(255,105,105) : (g_trk.playing ? grn : cyan), NVG_ALIGN_LEFT, hdr);
             txt(vg, 7.5f, 18.5f, 9.4f, dim, NVG_ALIGN_LEFT, "ST");
-            for (int t = 0; t < 16; t++) {
-                char hd[5]; bool m = pat->tracks[t].mute != 0, so = false;
-                std::snprintf(hd, 5, m ? "M%02d" : (so ? "S%02d" : "%02d"), t + 1);
-                txt(vg, 13.5f + t * 6.55f, 18.5f, 9.2f, m ? nvgRGB(255,110,110) : (so ? grn : (t == g_trk.sel_track ? cyan : dim)), NVG_ALIGN_CENTER, hd);
+            int tOff = ((g_trk.sel_track & 15u) >= 8) ? 8 : 0;
+            for (int i = 0; i < 8; i++) {
+                int t = tOff + i;
+                char hd[6]; bool m = pat->tracks[t].mute != 0;
+                std::snprintf(hd, 6, m ? "M%02d" : "T%02d", t + 1);
+                float xm = 19.5f + i * 12.6f;
+                if (t == (g_trk.sel_track & 15u)) { Vec hp = mm2px(Vec(xm - 5.6f, 14.5f)), hs = mm2px(Vec(11.2f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, hp.x, hp.y, hs.x, hs.y); nvgFillColor(vg, nvgRGB(0,185,220)); nvgFill(vg); }
+                txt(vg, xm, 18.6f, 11.2f, m ? nvgRGB(255,110,110) : (t == (g_trk.sel_track & 15u) ? nvgRGB(10,15,20) : lbl), NVG_ALIGN_CENTER, hd);
             }
             static const char* NN[12] = {"C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"};
             for (int r = 0; r < 16; r++) {
-                float ym = 24.5f + r * 5.9f; NVGcolor rc = (r == cur && g_trk.playing) ? grn : lbl;
-                if ((r % 4) == 0) { Vec b4 = mm2px(Vec(6.8f, ym - 3.6f)), s4 = mm2px(Vec(111.4f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, b4.x, b4.y, s4.x, s4.y); nvgFillColor(vg, nvgRGBA(255,255,255,18)); nvgFill(vg); }
-                if (r == cur && g_trk.playing) { Vec bp = mm2px(Vec(6.8f, ym - 3.6f)), bs = mm2px(Vec(111.4f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, bp.x, bp.y, bs.x, bs.y); nvgFillColor(vg, nvgRGBA(0,185,220,55)); nvgFill(vg); }
-                char rn[4]; std::snprintf(rn, 4, "%02d", r); txt(vg, 7.5f, ym, 9.4f, rc, NVG_ALIGN_LEFT, rn);
-                for (int t = 0; t < 16; t++) {
-                    float xm = 13.5f + t * 6.55f;
-                    if (t == g_trk.sel_track && r == g_trk.sel_step) { Vec cp = mm2px(Vec(xm - 3.1f, ym - 3.5f)), cs = mm2px(Vec(6.2f, 5.0f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, g_vcv_rec ? nvgRGB(255,95,95) : nvgRGB(0, 185, 220)); nvgFill(vg); }
+                float ym = 24.8f + r * 5.85f;
+                if ((r % 4) == 0) { Vec b4 = mm2px(Vec(6.8f, ym - 3.8f)), s4 = mm2px(Vec(111.4f, 5.3f)); nvgBeginPath(vg); nvgRect(vg, b4.x, b4.y, s4.x, s4.y); nvgFillColor(vg, nvgRGBA(255,255,255,22)); nvgFill(vg); }
+                if (r == cur && g_trk.playing) { Vec bp = mm2px(Vec(6.8f, ym - 3.8f)), bs = mm2px(Vec(111.4f, 5.3f)); nvgBeginPath(vg); nvgRect(vg, bp.x, bp.y, bs.x, bs.y); nvgFillColor(vg, nvgRGBA(0,185,220,75)); nvgFill(vg); }
+                char rn[4]; std::snprintf(rn, 4, "%02d", r); txt(vg, 7.6f, ym, 11.0f, lbl, NVG_ALIGN_LEFT, rn);
+                for (int i = 0; i < 8; i++) {
+                    int t = tOff + i;
+                    float xm = 19.5f + i * 12.6f;
+                    if (t == (g_trk.sel_track & 15u) && r == (g_trk.sel_step & 15u)) { Vec cp = mm2px(Vec(xm - 5.6f, ym - 3.7f)), cs = mm2px(Vec(11.2f, 5.1f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, g_vcv_rec ? nvgRGB(255,95,95) : nvgRGB(0, 185, 220)); nvgFill(vg); }
                     trk_step_t* st = &pat->tracks[t].steps[r]; char cell[6];
                     if (st->tie) std::strcpy(cell, "==="); else if (st->active) std::snprintf(cell, 6, "%s%d", NN[st->note % 12], (st->note / 12) - 1); else std::strcpy(cell, "---");
-                    txt(vg, xm, ym, 9.2f, (t == g_trk.sel_track && r == g_trk.sel_step) ? nvgRGB(10,15,20) : ((st->active || st->tie) ? rc : dim), NVG_ALIGN_CENTER, cell);
+                    txt(vg, xm, ym, 11.4f, (t == (g_trk.sel_track & 15u) && r == (g_trk.sel_step & 15u)) ? nvgRGB(10,15,20) : lbl, NVG_ALIGN_CENTER, cell);
                 }
             }
             txt(vg, 7.5f, 120.2f, 9.0f, grn, NVG_ALIGN_LEFT, g_vcv_msg);

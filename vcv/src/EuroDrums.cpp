@@ -144,7 +144,7 @@ struct DrumDisp : TransparentWidget {
     void drawLayer(const DrawArgs& args, int layer) override {
         if (layer != 1) return;
         NVGcontext* vg = args.vg;
-        NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(255,255,255), grn = nvgRGB(110,255,145);
+        NVGcolor cyan = nvgRGB(255,255,255), lbl = nvgRGB(255,255,255), grn = nvgRGB(255,255,255);
         Vec sp = mm2px(Vec(4.3f, 7.0f)), ss = mm2px(Vec(42.2f, 12.9f));
         nvgBeginPath(vg); nvgRoundedRect(vg, sp.x, sp.y, ss.x, ss.y, 2.5f); nvgFillColor(vg, nvgRGB(38,41,46)); nvgFill(vg);
         dtxt(vg, this, 25.4f, 12.6f, 9.0f, cyan, title);

@@ -188,7 +188,7 @@ struct SwissSynthDisplay : TransparentWidget {
     void drawLayer(const DrawArgs& args, int layer) override {
         if (layer != 1) return;
         NVGcontext* vg = args.vg;
-        NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(255,255,255), dim = nvgRGB(235,240,248), grn = nvgRGB(110,255,145);
+        NVGcolor cyan = nvgRGB(255,255,255), lbl = nvgRGB(255,255,255), dim = nvgRGB(255,255,255), grn = nvgRGB(255,255,255);
         Vec sp = mm2px(Vec(5.5f, 7.0f)), ss = mm2px(Vec(131.24f, 15.9f));
         nvgBeginPath(vg); nvgRoundedRect(vg, sp.x, sp.y, ss.x, ss.y, 2.5f); nvgFillColor(vg, nvgRGB(38,41,46)); nvgFill(vg);
         static const char* kCleanNames[12] = {"01. 24dB LADDER","02. SEMI-MOD 100","03. STATE VAR 12dB","04. POLY-5 REV","05. PATCH-2600","06. DUAL-FILT 20","07. CMOS BUZZ","08. MATRIX PIN","09. ACID BASS 303","10. WEST COAST LPG","11. WAVE TABLE 80","12. 2-OP FM"}; int eIdx = mod ? mod->engines[0].GetVoiceIndex() : 0; const char* vname = kCleanNames[eIdx];
