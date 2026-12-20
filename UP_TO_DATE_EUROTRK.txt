@@ -1,0 +1,79 @@
+
+--- V2.4.9 ROADMAP ---
+1. Soft MIDI Thru & Merge (ON/OFF):
+   - Skickar vidare inkommande MIDI-meddelanden (Noter, CC, Klocka) från MIDI In rakt ut till MIDI Out / CVMOD (med valfri kanalmappning & skalkvantisering) sa man kan spela live genom EuroTRK och blanda med sequencerns 16 spar.
+
+--- LÅNGTIDSPROJEKT (FRAMTIDA HÅRDVARUMODUL) ---
+- Dedikerad Raspberry Pi Zero 2 W / CM4 Eurorack-modul i --embedded Kiosk Mode:
+  * Inbyggd USB-MIDI Host + 5-polig DIN-MIDI In, Out och 0-ms Hard-Thru (6N138 + 74HC14).
+  * 16 x 1V/Oct / CVMOD analoga utgångar (2x 8-kanals SPI DAC t.ex. MCP4828/DAC8568 + TL074).
+  * 16 x Gate/Trigger-utgångar (2x 74HC595 skiftregister + 74HCT245 buffert).
+
+--- SKIFF-FRIENDLY EURORACK HÅRDVARUSPEC (<26 MM DJUP) ---
+- Mål: Passa i alla Eurorack-case (även grunda skiff-case <30 mm djupa) + flexibelt för 5" (38-42 HP) eller 7" (54-60 HP) skärm.
+- Dator: Raspberry Pi Zero 2 W (utan stiftlist, 5-8 mm hög) eller Compute Module 4/5 (CM4/CM5, ~7 mm hög).
+- Skärm: 5" eller 7" MIPI DSI-display med pappersunn platt FPC-bandkabel (10-14 mm djup, inga tjocka HDMI-kablar).
+- Layout: Sidomonterat huvudkort bredvid skärmen (inget dubbelstaplat "sandwich"-djup).
+- Kontakter & Ström:
+  * 32 x 3.5 mm Thonkiconn PJ398SM (16x CV + 16x Gate, bara 14 mm djupa).
+  * 3.5 mm TRS-MIDI Type A (In / Out / 0-ms Hard-Thru via 6N138 + 74HC14) + front-USB för tangentbord & USB-MIDI-hubb.
+  * Inbyggd DC-DC buck converter (+12V -> +5V, 2-3 A) på kortet så rackets +5V-lina inte överbelastas.
+
+--- BYGGPLAN & BUDGET: EURORACK HÅRDVARUPROTOTYP (~1 200 - 2 000 KR) ---
+- Budget ca: Pi Zero 2 W / CM4 (200-450 kr) + 5"/7" DSI-skärm (350-650 kr) + 2x SPI DAC & 74HC595 & op-ampar (150-250 kr) + 32x Thonkiconn-jack & MIDI/knappar (250-350 kr) + 5x PCB & alu-panel från JLCPCB (250-400 kr).
+- Zero-Respin-metoden (slippa beställa kort flera gånger):
+  1. Etapp 1 (Mjukvara & Skärm): Kör EuroTRK --embedded på Pi + DSI-skärm + GPIO-rattar på skrivbordet.
+  2. Etapp 2 (Breadboard / Kopplingsdäck): Testa 1x MCP4828 DAC, 1x 74HC595 & DIN-MIDI In/Out/Thru på kopplingsdäck och mät 1V/Oct innan PCB ritas.
+  3. Etapp 3 (1:1 Pappersmall -> KiCad PCB): Skriv ut kretskort och frontpanel i 1:1 på papper, provmontera alla jack/skärm/Pi fysiskt, kör KiCad DRC/3D-vy och lägg in 0-ohms jumper-pads/testpunkter på kortet.
+
+--- UPPDATERAD MÅLBILD: 48-JACKS EURORACK-MODUL (3 UTTAG PER SPÅR!) ---
+- Varför EuroTRK är guld för embedded: Hela C-motorn (tracker.c) beräknar Pitch, Gate och CVMOD internt och driver DAC-chippen direkt över SPI utan extra MIDI-chip eller latens.
+- 3 uttag per kanal x 16 spår = 48 st Thonkiconn-jack:
+  1. V/OCT (1V/Oct tonhöjd, 0-10V) -> 2x 8-kanals SPI DAC (DAC8568 / MCP4828)
+  2. GATE / TRIG (0/+5V eller +10V) -> 2x 74HC595 skiftregister
+  3. MOD / VEL / ENV (CVMOD 14-bit LFO/Envelope/Ducking) -> 2x 8-kanals SPI DAC på samma SPI-buss
+- Total kretslösning: Endast 4 st 8-kanals DAC-chip + 2 st 74HC595 + quad op-ampar (TL074) klonat i 4 identiska 4-kanalsblock i KiCad.
+
+--- KVAR INFÖR V2.4.8 RELEASE (KÖR PÅ NYCKELMASTER) ---
+1. Bygg Raspberry Pi-binärer för v2.4.8 (EuroTRK-Pi-armhf-v2.4.8 & EuroTRK-Pi-arm64-v2.4.8) med ARM-korskompilator / ARM-sysroot och lägg in i release-v2.4.8/ + uppdatera SHA256SUMS.txt.
+2. (Valfritt) Kompilera skarp .vcvplugin i vcv/ med RACK_DIR=/sökväg/till/Rack-SDK make dist och lägg i release-v2.4.8/.
+3. Provkör v2.4.8 på FM-1, Windows, Linux & Pi innan publicering till origin/main.
+
+--- IDÉ TILL VCV RACK 2 MODULEN (80-TALS HÅRDVARU-TRACKER PANEL) ---
+- Lägg till dedikerade hårdvaruknappar direkt på VCV-frontpanelen för blixtsnabbt handhavande utan tangentbordsgenvägar:
+  * [SLOT A/B] (med tvåfärgad LED A/B) – växla direkt mellan två hela låtar i RAM
+  * [COPY] & [PASTE] – kopiera/klistra in aktivt spår (och Shift+Click för hela mönstret)
+  * [UNDO] – ångra senaste ändring
+  * [BANK] – öppna/stäng 16-platsers Låtbank (B01–B16) direkt i skärmen
+  * [ORDER] – öppna/stäng Song Order List Editor (P1/P2-kedja) direkt i skärmen
+  * [REC] (med röd REC-LED) – Step Record / Live-inspelning med automatisk framstegning (samt V/Oct + Gate CV-in för inspelning från andra VCV-moduler!)
+  * [MUTE] & [SOLO] – tysta eller sololyssna aktivt spår direkt under jam
+  * [GEN] – ett tryck genererar Euclidean / Smart Arp / Auto-LFO på aktivt spår
+  * [CLEAR] – radera aktivt steg (Shift+Click rensar hela spåret)
+  * [SAVE] & [LOAD] – direkt spara/ladda .TRK-låt med ett knapptryck
+
+--- IDÉER TILL V2.5 (PROGRAMMERBAR RHYTHM / PITCH FOLLOW) ---
+- Track Pitch Follow (Master Pitch Track): Låt ett spår (t.ex. Spår 2–4) följa grundtonen från ett annat spår (t.ex. Spår 1 eller 16) medan spåret behåller sin egen rytm, gate, accent och 14-bitars CVMOD-filterkurva (även över en enda MIDI-kanal på FM-1!).
+- Clave & Filter Rhythm Presets: Enknapps-rytmer (Son Clave, Rumba Clave, 16th Filter Pulse, Off-Beat Pump) som lägger rytmiska accenter och CVMOD-pulser på aktivt spår.
+
+--- FACTORY PATCHES TILL VCV RACK 2 (vcv/presets/EuroTRK16/) ---
+- Skapa 3 färdiga startpatchar med enbart VCV Core & Fundamental-moduler (så att de dyker upp under Högerklick -> Presets -> Factory och fungerar för alla utan extra plugins):
+  1. 01_Marinelli_Rhythm_Split.vcv (T01 V/O -> VCO Pitch, T02 GT/MOD -> ADSR/VCF)
+  2. 02_14Bit_CVMOD_Acid_Sculptor.vcv (T02 i CVMD-läge + Auto-LFO -> VCF Cutoff/Res)
+  3. 03_Polymetric_Techno_16Ch.vcv (Techno Preset över T01-T04 -> VCV Mixer -> Audio)
+- Lägg till `DISTRIBUTABLES += res presets plugin.json` i `vcv/Makefile` när patcharna är sparade.
+
+--- NY VCV RACK 2 MODUL (PORTA "SWISS ARMY SYNTH" VST MED 13 MOTORER FRÅN NYCKELMASTER) ---
+- Bygg en syskonmodul i samma Rupokupo VCV-plugin och exakt samma 80-tals målade metallplåt-design (#4a505c -> #2b2f37) som EuroTRK-16!
+- Lyft över de 13 syntmotorerna från VST-projektet på Nyckelmaster till VCV Rack 2 C++ DSP (med upp till 16-rösters polyfoni, 1V/Oct, Gate, CVMOD-ingångar för Cutoff/Res/Morph/Engine Select och Stereo Audio Out + OLED-display som visar aktiv syntmotor & vågform).
+
+--- VARUMÄRKESFRIA NAMN PÅ SYNT-RÖSTERNA ---
+01. 24dB LADDER   | 05. PATCH-2600    | 09. ACID BASS 303
+02. SEMI-MOD 100  | 06. DUAL-FILT 20  | 10. WEST COAST LPG
+03. STATE VAR 12dB| 07. CMOS BUZZ     | 11. WAVE TABLE 80
+04. POLY-5 REV    | 08. MATRIX PIN    | 12. 2-OP FM
+
+--- VCV SAVE/LOAD & PATRONSPARNING FIX ---
+- Byt SAVE/LOAD-sökvägen i vcv/src/EuroTRK.cpp från relativ sökväg (som kan peka på skrivskyddad Program Files-mapp i Windows) till asset::user("EuroTRK_slotA.TRK") / OS-fildialog (osdialog_file) så att SAVE & LOAD alltid fungerar på Windows, Linux och macOS.
+- Lägg även in dataToJson() / dataFromJson() i EuroTRK16 så att hela trackerlåten (Slot A & Slot B) automatiskt sparas inuti själva .vcv-patchen när man sparar i VCV Rack 2!
+- Slutför Alt+D (spår-clock divider) i vcv/src/EuroTRK.cpp.
