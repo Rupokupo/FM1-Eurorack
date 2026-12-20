@@ -117,7 +117,8 @@ struct EuroTRKDisplay : TransparentWidget {
             if (xm >= 5.5f && xm <= 119.5f && ym >= 7.f && ym <= 121.5f) {
                 focused = true;
                 if (g_vcv_help) { g_vcv_hpage = (g_vcv_hpage + 1) % 9; e.consume(this); return; }
-                int t = (int)((xm - 10.2f) / 6.55f), r = (int)((ym - 20.5f) / 5.9f);
+                int tOff = ((g_trk.sel_track & 15u) >= 8) ? 8 : 0;
+                int t = tOff + (int)((xm - 13.2f) / 12.6f), r = (int)((ym - 20.5f) / 5.85f);
                 if (t >= 0 && t < 16) g_trk.sel_track = (uint8_t)t;
                 if (r >= 0 && r < 16) g_trk.sel_step = (uint8_t)r;
                 e.consume(this); return;
