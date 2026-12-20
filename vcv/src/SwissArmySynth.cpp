@@ -16,7 +16,7 @@ struct SwissArmySynth : Module {
         MACRO_PARAM, FM_PARAM, ENVCUT_PARAM, MODRES_PARAM,
         ATK_PARAM, DEC_PARAM, SUS_PARAM, REL_PARAM,
         LFORATE_PARAM, LFOCUT_PARAM, LFOPITCH_PARAM, GLIDE_PARAM,
-        SUB_PARAM, MASTER_PARAM, PARAMS_LEN
+        SUB_PARAM, MASTER_PARAM, PRESET_PARAM, MANUAL_PARAM, PARAMS_LEN
     };
     enum InputId {
         VOCT_INPUT, GATE_INPUT, PING_INPUT, ENGINE_CV_INPUT,
@@ -27,8 +27,8 @@ struct SwissArmySynth : Module {
     enum LightId { PING_LIGHT, LIGHTS_LEN };
 
     swiss::SynthEngine engines[16];
-    dsp::SchmittTrigger tMode, tOct, tPing, tPingIn[16];
-    int modeType = 0, octSub = 0, activeCh = 1;
+    dsp::SchmittTrigger tMode, tOct, tPing, tPreset, tMan, tPingIn[16];
+    int modeType = 0, octSub = 0, activeCh = 1, presetIdx = -1, helpPage = 0; bool showHelp = false;
     float pingHold = 0.f, lastEnv[16] = {}, lastVo[16] = {-99.f}, cachedHz[16] = {}; uint32_t ctrlDiv = 0;
 
     SwissArmySynth() {
@@ -59,6 +59,8 @@ struct SwissArmySynth : Module {
         configParam(GLIDE_PARAM, 0.f, 1.f, 0.0f, "Glide / Portamento", "%", 0.f, 100.f);
         configParam(SUB_PARAM, 0.f, 1.f, 0.15f, "Sub Oscillator", "%", 0.f, 100.f);
         configParam(MASTER_PARAM, 0.f, 1.f, 0.85f, "Master Volume", "%", 0.f, 100.f);
+        configButton(PRESET_PARAM, "12 Signature Presets");
+        configButton(MANUAL_PARAM, "Built-in Quick Manual");
 
         configInput(VOCT_INPUT, "1V/Oct Pitch (1-16 ch)"); configInput(GATE_INPUT, "Gate (1-16 ch)");
         configInput(PING_INPUT, "Ping / Strike Gate"); configInput(ENGINE_CV_INPUT, "Engine Select CV");
@@ -73,6 +75,34 @@ struct SwissArmySynth : Module {
         for (int i = 0; i < 16; ++i) engines[i].Init(e.sampleRate);
     }
     void process(const ProcessArgs& args) override {
+        if (tMan.process(params[MANUAL_PARAM].getValue())) { showHelp = !showHelp; helpPage = 0; }
+        if (tPreset.process(params[PRESET_PARAM].getValue())) {
+            presetIdx = (presetIdx + 1) % 12;
+            static const float P[12][17] = {
+                {0,0,-1, 0.42f,0.45f,0.35f,0.20f,0.30f,0.00f,0.65f,0.25f, 0.01f,0.32f,0.20f,0.18f, 0.20f,0.35f},
+                {1,0, 0, 0.65f,0.35f,0.25f,0.45f,0.40f,0.00f,0.50f,0.30f, 0.02f,0.40f,0.75f,0.25f, 0.30f,0.20f},
+                {2,0, 0, 0.52f,0.28f,0.18f,0.35f,0.25f,0.00f,0.55f,0.20f, 0.14f,0.45f,0.70f,0.35f, 0.22f,0.00f},
+                {3,0, 0, 0.58f,0.22f,0.20f,0.50f,0.55f,0.00f,0.35f,0.25f, 0.35f,0.50f,0.85f,0.55f, 0.28f,0.00f},
+                {4,0, 0, 0.48f,0.55f,0.40f,0.60f,0.50f,0.25f,0.75f,0.40f, 0.01f,0.25f,0.15f,0.15f, 0.45f,0.15f},
+                {5,0,-1, 0.45f,0.68f,0.55f,0.30f,0.45f,0.00f,0.70f,0.45f, 0.01f,0.35f,0.40f,0.20f, 0.25f,0.30f},
+                {6,0, 0, 0.56f,0.42f,0.28f,0.45f,0.48f,0.00f,0.58f,0.35f, 0.02f,0.42f,0.65f,0.28f, 0.24f,0.25f},
+                {7,1, 0, 0.50f,0.62f,0.35f,0.65f,0.70f,0.30f,0.45f,0.50f, 0.25f,0.60f,0.80f,0.65f, 0.38f,0.00f},
+                {8,0,-1, 0.32f,0.74f,0.48f,0.15f,0.35f,0.00f,0.82f,0.45f, 0.01f,0.26f,0.05f,0.12f, 0.20f,0.00f},
+                {9,0, 0, 0.60f,0.30f,0.55f,0.50f,0.60f,0.35f,0.65f,0.40f, 0.01f,0.28f,0.00f,0.18f, 0.18f,0.00f},
+                {10,0,1, 0.68f,0.20f,0.15f,0.72f,0.55f,0.10f,0.40f,0.30f, 0.01f,0.55f,0.30f,0.45f, 0.32f,0.00f},
+                {11,0,0, 0.72f,0.15f,0.20f,0.45f,0.40f,0.48f,0.45f,0.25f, 0.01f,0.58f,0.25f,0.42f, 0.26f,0.00f}
+            };
+            const float* pr = P[presetIdx];
+            params[ENGINE_PARAM].setValue(pr[0]); modeType = (int)pr[1]; octSub = (int)pr[2];
+            params[CUTOFF_PARAM].setValue(pr[3]); params[RES_PARAM].setValue(pr[4]); params[DRIVE_PARAM].setValue(pr[5]);
+            params[SHAPE_PARAM].setValue(pr[6]); params[MACRO_PARAM].setValue(pr[7]); params[FM_PARAM].setValue(pr[8]);
+            params[ENVCUT_PARAM].setValue(pr[9]); params[MODRES_PARAM].setValue(pr[10]);
+            params[ATK_PARAM].setValue(pr[11]); params[DEC_PARAM].setValue(pr[12]); params[SUS_PARAM].setValue(pr[13]); params[REL_PARAM].setValue(pr[14]);
+            params[LFORATE_PARAM].setValue(pr[15]); params[SUB_PARAM].setValue(pr[16]);
+            params[LFOCUT_PARAM].setValue(presetIdx == 7 ? 0.35f : 0.f);
+            params[LFOPITCH_PARAM].setValue(presetIdx == 3 ? 0.08f : 0.f);
+            params[GLIDE_PARAM].setValue(presetIdx == 8 ? 0.28f : 0.f);
+        }
         if (tMode.process(params[MODE_PARAM].getValue())) modeType = (modeType + 1) % 3;
         if (tOct.process(params[OCT_PARAM].getValue())) octSub = (octSub == 0) ? 1 : ((octSub == 1) ? -1 : 0);
         bool manPing = tPing.process(params[PING_PARAM].getValue());
@@ -145,6 +175,13 @@ struct SwissArmySynth : Module {
 struct SwissSynthDisplay : TransparentWidget {
     SwissArmySynth* mod;
     SwissSynthDisplay(SwissArmySynth* m) : mod(m) {}
+    void onButton(const ButtonEvent& e) override {
+        if (mod && mod->showHelp && e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT) {
+            mod->helpPage = (mod->helpPage + 1) % 3;
+            e.consume(this); return;
+        }
+        TransparentWidget::onButton(e);
+    }
     void txt(NVGcontext* vg, float xm, float ym, float sz, NVGcolor col, int al, const char* s) {
         Vec p = mm2px(Vec(xm, ym)); nvgFontSize(vg, sz); nvgFillColor(vg, col); nvgTextAlign(vg, al); nvgText(vg, p.x, p.y, s, nullptr);
     }
@@ -158,27 +195,57 @@ struct SwissSynthDisplay : TransparentWidget {
         static const char* MN[3] = {"LP", "BP", "HP"};
         int m = mod ? mod->modeType : 0, o = mod ? mod->octSub : 0, ch = mod ? mod->activeCh : 1;
         char top[80], sub[80];
-        std::snprintf(top, 80, "SYNTHHORD-12  |  %s", vname);
+        static const char* kPreNames[12] = {"FAT LADDER BASS","SEMI-MOD LEAD","STATE VAR BRASS","POLY-5 STRINGS","PATCH-2600 ZAP","DUAL-FILT SCREAM","CREAMY CMOS BUZZ","MATRIX PIN DRONE","303 ACID SQUELCH","WEST COAST BONGO","PPG GLASS BELL","2-OP FM E-PIANO"};
+        int pi = mod ? mod->presetIdx : -1;
+        if (pi >= 0 && pi < 12) std::snprintf(top, 80, "SYNTHHORD-12 | %s [%s]", vname, kPreNames[pi]);
+        else std::snprintf(top, 80, "SYNTHHORD-12  |  %s", vname);
         std::snprintf(sub, 80, "FILTER: %s  |  OCT: %+d  |  VOICES: %d POLY  |  CREAMY 4x DSP", MN[m], o, ch);
-        txt(vg, 8.f, 13.8f, 10.2f, cyan, NVG_ALIGN_LEFT, top);
-        txt(vg, 8.f, 20.4f, 8.0f, grn, NVG_ALIGN_LEFT, sub);
+        txt(vg, 8.f, 13.8f, 9.6f, cyan, NVG_ALIGN_LEFT, top);
+        txt(vg, 8.f, 20.4f, 7.8f, grn, NVG_ALIGN_LEFT, sub);
 
         static const char* L1[6] = {"ENGINE", "MODE", "OCT", "PING", "CUTOFF", "RES"};
         static const char* L2[6] = {"DRIVE", "SHAPE", "MACRO", "FM AMT", "ENV>CUT", "MOD>RES"};
         static const char* L3[6] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE", "LFO RT", "LFO>CUT"};
-        static const char* L4[4] = {"LFO>PT", "GLIDE", "SUB MIX", "MASTER"};
+        static const char* L4[6] = {"LFO>PT", "GLIDE", "SUB MIX", "MASTER", "PRESET", "MANUAL"};
         for (int i = 0; i < 6; i++) {
             float x = 16.f + i * 22.f;
             txt(vg, x, 29.5f, 7.3f, i == 0 ? cyan : lbl, NVG_ALIGN_CENTER, L1[i]);
             txt(vg, x, 44.5f, 7.3f, lbl, NVG_ALIGN_CENTER, L2[i]);
             txt(vg, x, 59.5f, 7.3f, lbl, NVG_ALIGN_CENTER, L3[i]);
         }
-        for (int i = 0; i < 4; i++) txt(vg, 16.f + i * 22.f, 74.5f, 7.3f, i == 3 ? cyan : lbl, NVG_ALIGN_CENTER, L4[i]);
+        for (int i = 0; i < 6; i++) txt(vg, 16.f + i * 22.f, 74.5f, 7.3f, (i == 3 || i == 5) ? cyan : lbl, NVG_ALIGN_CENTER, L4[i]);
 
         static const char* JI[7] = {"V/OCT", "GATE", "PING", "ENG CV", "CUT CV", "RES CV", "MOD CV"};
         for (int i = 0; i < 7; i++) txt(vg, 14.f + i * 19.f, 96.f, 7.0f, i == 6 ? grn : dim, NVG_ALIGN_CENTER, JI[i]);
         static const char* JO[6] = {"EXT FLT", "EXT VCA", "VCO OUT", "FLT OUT", "ENV OUT", "MAIN OUT"};
         for (int i = 0; i < 6; i++) txt(vg, 16.f + i * 22.f, 110.f, 7.0f, i >= 2 ? cyan : dim, NVG_ALIGN_CENTER, JO[i]);
+        if (mod && mod->showHelp) {
+            Vec hp = mm2px(Vec(5.5f, 25.8f)), hs = mm2px(Vec(131.24f, 62.9f));
+            nvgBeginPath(vg); nvgRoundedRect(vg, hp.x, hp.y, hs.x, hs.y, 2.5f); nvgFillColor(vg, nvgRGB(22,26,32)); nvgFill(vg);
+            nvgStrokeColor(vg, cyan); nvgStrokeWidth(vg, 1.2f); nvgStroke(vg);
+            static const char* HP[3][7] = {
+                {"SYNTHHORD-12 MANUAL (1/3 - 10-Second Patch & Polyphony)",
+                 "1. Patch [V/OCT] + [GATE] from EuroTRK (or MIDI-CV).",
+                 "   Supports 1 to 16 polyphonic channels automatically!",
+                 "2. Patch [MAIN OUT] -> Audio Mixer / Out.",
+                 "3. Press [PRESET] to step through 12 Signature Sounds.",
+                 "Click screen for Page 2/3  |  Press [MANUAL] to close", ""},
+                {"SYNTHHORD-12 MANUAL (2/3 - 12 Vintage Engines & Controls)",
+                 "1. Turn [ENGINE] (or patch [ENG CV]) to morph 12 voices:",
+                 "   Ladder, Semi-Mod, StateVar, Poly-5, 2600, Dual-Filt,",
+                 "   CMOS Buzz (4x OS), Matrix Pin, Acid 303, LPG, WT, FM.",
+                 "2. [MODE]: LP / BP / HP  |  [OCT]: -1 / 0 / +1  |  [PING]: Strike",
+                 "Click screen for Page 3/3  |  Press [MANUAL] to close", ""},
+                {"SYNTHHORD-12 MANUAL (3/3 - EuroTRK 14-Bit CVMOD Tricks)",
+                 "1. Patch EuroTRK [POLY CV] or [MOD] -> SynthHord [MOD CV].",
+                 "2. Turn [MOD>RES] up to sweep Cutoff & Resonance smoothly!",
+                 "3. Patch [VCO OUT] or [FLT OUT] for raw modular routing,",
+                 "   or inject audio into [EXT FLT] / [EXT VCA] inputs.",
+                 "Click screen for Page 1/3  |  Press [MANUAL] to close", ""}
+            };
+            int pg = mod->helpPage % 3;
+            for (int i = 0; i < 6; i++) txt(vg, 9.f, 34.f + i * 9.5f, i == 0 ? 9.0f : 7.8f, (i == 0 || i == 5) ? cyan : lbl, NVG_ALIGN_LEFT, HP[pg][i]);
+        }
     }
 };
 struct SwissArmySynthWidget : ModuleWidget {
@@ -204,6 +271,8 @@ struct SwissArmySynthWidget : ModuleWidget {
         }
         int r4[4] = {SwissArmySynth::LFOPITCH_PARAM, SwissArmySynth::GLIDE_PARAM, SwissArmySynth::SUB_PARAM, SwissArmySynth::MASTER_PARAM};
         for (int i = 0; i < 4; i++) addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(16.f + i * 22.f, 80.5f)), module, r4[i]));
+        addParam(createParamCentered<VCVButton>(mm2px(Vec(104.f, 80.5f)), module, SwissArmySynth::PRESET_PARAM));
+        addParam(createParamCentered<VCVButton>(mm2px(Vec(126.f, 80.5f)), module, SwissArmySynth::MANUAL_PARAM));
 
         int ji[7] = {SwissArmySynth::VOCT_INPUT, SwissArmySynth::GATE_INPUT, SwissArmySynth::PING_INPUT, SwissArmySynth::ENGINE_CV_INPUT, SwissArmySynth::CUTOFF_CV_INPUT, SwissArmySynth::RES_CV_INPUT, SwissArmySynth::MOD_CV_INPUT};
         for (int i = 0; i < 7; i++) addInput(createInputCentered<PJ301MPort>(mm2px(Vec(14.f + i * 19.f, 101.5f)), module, ji[i]));
