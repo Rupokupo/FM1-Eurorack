@@ -15,14 +15,14 @@
   "modules": [
     {
       "slug": "EuroTRK16",
-      "name": "EuroTRK-16",
+      "name": "EuroTRK 2.4.8 Modul",
       "description": "16-Track Eurorack Tracker Sequencer with 80s Hardware Console & 48 Mono Outputs",
       "tags": ["Sequencer", "Polyphonic", "Controller"]
     },
     {
       "slug": "SwissArmySynth",
-      "name": "Swiss Army Synth 12",
-      "description": "12-Voice Vintage Polyphonic Synthesizer (Moog, System 100, SEM, Prophet-5, ARP 2600, MS-20, Wasp, VCS3, 303, Buchla, PPG, DX FM)",
+      "name": "SynthHord-12",
+      "description": "12-Voice Vintage Polyphonic Synthesizer (Ladder, Semi-Mod, State Var, Poly-5, Patch-2600, Dual-Filt, CMOS Buzz, Matrix Pin, Acid 303, West Coast LPG, Wavetable, 2-Op FM)",
       "tags": ["Synthesizer", "Polyphonic", "Oscillator", "Filter", "Envelope generator", "LFO"]
     }
   ]

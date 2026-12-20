@@ -34,9 +34,9 @@ struct SwissArmySynth : Module {
     SwissArmySynth() {
         config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
         configSwitch(ENGINE_PARAM, 0.f, 11.f, 0.f, "Synth Engine", {
-            "01. MOOG LADDER", "02. SYSTEM 100", "03. OBERHEIM SEM", "04. PROPHET-5",
-            "05. ARP 2600", "06. KORG MS-20", "07. EDP WASP", "08. EMS VCS3",
-            "09. TB-303 ACID", "10. BUCHLA WEST", "11. PPG WAVE", "12. DX FM-VOICE"
+            "01. 24dB LADDER", "02. SEMI-MOD 100", "03. STATE VAR 12dB", "04. POLY-5 REV",
+            "05. PATCH-2600", "06. DUAL-FILT 20", "07. CMOS BUZZ", "08. MATRIX PIN",
+            "09. ACID BASS 303", "10. WEST COAST LPG", "11. WAVE TABLE 80", "12. 2-OP FM"
         });
         configButton(MODE_PARAM, "Filter Mode (LP / BP / HP)");
         configButton(OCT_PARAM, "Octave (-1 / 0 / +1)");
@@ -144,11 +144,11 @@ struct SwissSynthDisplay : TransparentWidget {
         NVGcolor cyan = nvgRGB(124,232,255), lbl = nvgRGB(190,205,225), dim = nvgRGB(120,135,155), grn = nvgRGB(110,255,145);
         Vec sp = mm2px(Vec(5.5f, 7.0f)), ss = mm2px(Vec(131.24f, 15.9f));
         nvgBeginPath(vg); nvgRoundedRect(vg, sp.x, sp.y, ss.x, ss.y, 2.5f); nvgFillColor(vg, nvgRGB(38,41,46)); nvgFill(vg);
-        const char* vname = mod ? mod->engines[0].GetActiveVoiceName() : "01. MOOG LADDER";
+        static const char* kCleanNames[12] = {"01. 24dB LADDER","02. SEMI-MOD 100","03. STATE VAR 12dB","04. POLY-5 REV","05. PATCH-2600","06. DUAL-FILT 20","07. CMOS BUZZ","08. MATRIX PIN","09. ACID BASS 303","10. WEST COAST LPG","11. WAVE TABLE 80","12. 2-OP FM"}; int eIdx = mod ? mod->engines[0].GetVoiceIndex() : 0; const char* vname = kCleanNames[eIdx];
         static const char* MN[3] = {"LP", "BP", "HP"};
         int m = mod ? mod->modeType : 0, o = mod ? mod->octSub : 0, ch = mod ? mod->activeCh : 1;
         char top[80], sub[80];
-        std::snprintf(top, 80, "SWISS ARMY SYNTH 12  |  %s", vname);
+        std::snprintf(top, 80, "SYNTHHORD-12  |  %s", vname);
         std::snprintf(sub, 80, "FILTER: %s  |  OCT: %+d  |  VOICES: %d POLY  |  CREAMY 4x DSP", MN[m], o, ch);
         txt(vg, 8.f, 13.8f, 10.2f, cyan, NVG_ALIGN_LEFT, top);
         txt(vg, 8.f, 20.4f, 8.0f, grn, NVG_ALIGN_LEFT, sub);
