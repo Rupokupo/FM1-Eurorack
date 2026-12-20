@@ -327,7 +327,7 @@ struct EuroTRKDisplay : TransparentWidget {
         float bx[3] = {134.f, 157.f, 180.f};
         for (int r = 0; r < 9; r++) for (int c = 0; c < 3; c++) txt(vg, bx[c], 17.5f + r * 11.4f, 10.6f, lbl, NVG_ALIGN_CENTER, BL[r][c]);
 
-        static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "POLY V/O", "POLY GT", "POLY CV"};
+        static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "P.V/O", "P.GT", "P.CV"};
         for (int i = 0; i < 8; i++) txt(vg, 202.6f, 13.0f + i * 13.8f, 9.2f, lbl, NVG_ALIGN_CENTER, VL[i]);
 
         txt(vg, 266.6f, 11.5f, 11.8f, lbl, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
@@ -357,7 +357,7 @@ struct EuroTRK16Widget : ModuleWidget {
         float bx[3] = {134.f, 157.f, 180.f};
         for (int r = 0; r < 9; r++) for (int c = 0; c < 3; c++) {
             float y = 21.5f + r * 11.4f;
-            if (r == 7 && c == 0) addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(bx[c], y)), module, grid[r][c]));
+            if (r == 7 && c == 0) addParam(createParamCentered<Trimpot>(mm2px(Vec(bx[c], y)), module, grid[r][c]));
             else addParam(createParamCentered<VCVButton>(mm2px(Vec(bx[c], y)), module, grid[r][c]));
         }
         addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(126.5f, 21.5f)), module, EuroTRK16::PLAY_LIGHT));
