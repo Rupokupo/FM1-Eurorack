@@ -10,7 +10,7 @@ extern "C" {
 static struct EuroTRK16* g_vcv_inst = nullptr;
 static bool g_vcv_help = false, g_vcv_rec = false;
 static int g_vcv_thm = 0, g_vcv_hpage = 0, g_vcv_bank = 0, g_vcv_chain = 0, g_vcv_bsel = 1, g_vcv_csel = 0;
-static char g_vcv_msg[80] = "Welcome! Press [MANUAL] for 15-sec Quick Start & PC/Pi/FM-1 Ecosystem";
+static char g_vcv_msg[64] = "";
 struct EuroTRK16 : Module {
     enum ParamId { PLAY_PARAM, STOP_PARAM, REC_PARAM, PAT_PARAM, SLOT_PARAM, GROOVE_PARAM, MUTE_PARAM, SOLO_PARAM, GEN_PARAM, COPY_PARAM, PASTE_PARAM, UNDO_PARAM, BANK_PARAM, ORDER_PARAM, CLEAR_PARAM, BPM_PARAM, CVPOL_PARAM, PRESET_PARAM, SAVE_PARAM, LOAD_PARAM, MANUAL_PARAM, PARAMS_LEN };
     enum InputId { CLK_INPUT, RST_INPUT, REC_VOCT_INPUT, REC_GATE_INPUT, INPUTS_LEN };
@@ -235,7 +235,7 @@ struct EuroTRKDisplay : TransparentWidget {
                  "Click screen or press Left/Right for Page 1/9",
                  "Press [MANUAL] or [F10] to return to Sequencer"}
             };
-            for (int i = 0; i < 10; i++) txt(vg, 7.5f, 15.f + i * 10.2f, i == 0 ? 9.2f : 8.2f, (i == 0 || i == 9) ? cyan : (i == 8 ? grn : lbl), NVG_ALIGN_LEFT, P[g_vcv_hpage % 6][i]);
+            for (int i = 0; i < 10; i++) txt(vg, 7.5f, 15.f + i * 10.2f, i == 0 ? 11.8f : 10.6f, (i == 0 || i == 9) ? cyan : (i == 8 ? grn : lbl), NVG_ALIGN_LEFT, P[g_vcv_hpage % 6][i]);
         } else if (g_vcv_bank) {
             txt(vg, 7.5f, 14.f, 11.8f, cyan, NVG_ALIGN_LEFT, "SONG BANK (B01-B16) | [UP/DN] Select [S] Save [ENTER] Load [ESC] Close");
             for (int i = 0; i < 16; i++) {
@@ -259,7 +259,7 @@ struct EuroTRKDisplay : TransparentWidget {
             uint8_t pi = g_trk.sel_pattern & 1u, cur = g_trk.cur_step[0] & 15u;
             trk_pattern_t* pat = &s->patterns[pi];
             char hdr[96]; std::snprintf(hdr, sizeof(hdr), "EUROTRK-16 | %.8s | SL:%c | P%u | %uBPM | [%s]%s", s->name, g_trk.active_slot ? 'B' : 'A', pi + 1, s->bpm, g_trk.playing ? "PLAY" : "STOP", g_vcv_rec ? " [REC]" : (focused ? " [KBD]" : ""));
-            txt(vg, 7.5f, 12.5f, 9.5f, g_vcv_rec ? nvgRGB(255,105,105) : (g_trk.playing ? grn : cyan), NVG_ALIGN_LEFT, hdr);
+            txt(vg, 7.5f, 12.8f, 13.2f, g_vcv_rec ? nvgRGB(255,105,105) : (g_trk.playing ? grn : cyan), NVG_ALIGN_LEFT, hdr);
             txt(vg, 7.5f, 18.5f, 12.2f, dim, NVG_ALIGN_LEFT, "ST");
             int tOff = ((g_trk.sel_track & 15u) >= 8) ? 8 : 0;
             for (int i = 0; i < 8; i++) {
