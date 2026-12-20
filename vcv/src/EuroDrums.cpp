@@ -147,13 +147,13 @@ struct DrumDisp : TransparentWidget {
         NVGcolor cyan = nvgRGB(255,255,255), lbl = nvgRGB(255,255,255), grn = nvgRGB(255,255,255);
         Vec sp = mm2px(Vec(4.3f, 7.0f)), ss = mm2px(Vec(42.2f, 12.9f));
         nvgBeginPath(vg); nvgRoundedRect(vg, sp.x, sp.y, ss.x, ss.y, 2.5f); nvgFillColor(vg, nvgRGB(38,41,46)); nvgFill(vg);
-        dtxt(vg, this, 25.4f, 12.6f, 9.0f, cyan, title);
-        dtxt(vg, this, 25.4f, 18.2f, 8.2f, grn, sub);
+        dtxt(vg, this, 25.4f, 12.6f, 11.8f, cyan, title);
+        dtxt(vg, this, 25.4f, 18.2f, 10.4f, grn, sub);
         float kx[5] = {15.f, 35.8f, 15.f, 35.8f, 15.f}, ky[5] = {27.5f, 27.5f, 48.5f, 48.5f, 69.5f};
-        for (int i = 0; i < 5; i++) dtxt(vg, this, kx[i], ky[i], 8.4f, lbl, k[i]);
-        dtxt(vg, this, 35.8f, 69.5f, 8.4f, cyan, "HIT");
+        for (int i = 0; i < 5; i++) dtxt(vg, this, kx[i], ky[i], 10.6f, lbl, k[i]);
+        dtxt(vg, this, 35.8f, 69.5f, 10.6f, cyan, "HIT");
         float jx[4] = {15.f, 35.8f, 15.f, 35.8f}, jy[4] = {100.5f, 100.5f, 112.5f, 112.5f};
-        for (int i = 0; i < 4; i++) dtxt(vg, this, jx[i], jy[i], 8.2f, i == 3 ? cyan : lbl, j[i]);
+        for (int i = 0; i < 4; i++) dtxt(vg, this, jx[i], jy[i], 10.4f, i == 3 ? cyan : lbl, j[i]);
     }
 };
 template <typename M>
