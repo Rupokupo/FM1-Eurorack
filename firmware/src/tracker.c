@@ -486,7 +486,12 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
                     } else if (s->chain_len > 0u && blk_done) {
                         g_trk.chain_step_cnt = 0u; g_trk.chain_rep_cnt++;
                         if (g_trk.chain_rep_cnt >= s->chain[g_trk.chain_pos].repeats) {
-                            g_trk.chain_rep_cnt = 0u; g_trk.chain_pos = (uint8_t)((g_trk.chain_pos + 1u) % s->chain_len);
+                            g_trk.chain_rep_cnt = 0u;
+                            if (g_trk.chain_pos + 1u >= s->chain_len) {
+                                trk_song_file_t *other = g_trk.active_slot ? &g_trk.slot_a : &g_trk.slot_b;
+                                if (other->chain_len > 0u) { g_trk.active_slot ^= 1u; s = other; }
+                                g_trk.chain_pos = 0u;
+                            } else { g_trk.chain_pos++; }
                             g_trk.sel_pattern = s->chain[g_trk.chain_pos].pattern_idx % TRK_PATTERNS_MAX;
                             for (uint32_t k = 0; k < TRK_MAX_TRACKS; k++) g_trk.cur_step[k] = 0u;
                             trk_emit_pattern_pc(); pat = cur_pattern(); tr = &pat->tracks[t];
@@ -1094,6 +1099,6 @@ int trk_import_mid(const uint8_t *buf,size_t fsize){
     g_trk.slot_a.active_tracks=g_trk.slot_b.active_tracks=(mc>TRK_MAX_TRACKS?TRK_MAX_TRACKS:mc);
     for(int p=0;p<4;p++){uint32_t ps=(uint32_t)p*TRK_MAX_STEPS,rm=(ms>ps)?(ms-ps):16u;uint8_t sl=(rm<=16u)?16u:(rm<=32u?32u:(rm<=64u?64u:128u));for(uint8_t t=0;t<TRK_MAX_TRACKS;t++)pats[p]->tracks[t].length=sl;}
     g_trk.slot_a.chain_len=(ms>TRK_MAX_STEPS)?2u:0u;g_trk.slot_a.chain[0].pattern_idx=0u;g_trk.slot_a.chain[0].repeats=1u;g_trk.slot_a.chain[1].pattern_idx=1u;g_trk.slot_a.chain[1].repeats=1u;
-    g_trk.slot_b.chain_len=(ms>TRK_MAX_STEPS*3u)?2u:0u;g_trk.slot_b.chain[0].pattern_idx=0u;g_trk.slot_b.chain[0].repeats=1u;g_trk.slot_b.chain[1].pattern_idx=1u;g_trk.slot_b.chain[1].repeats=1u;
+    g_trk.slot_b.chain_len=(ms>TRK_MAX_STEPS*3u)?2u:0u;g_trk.slot_b.chain[0].pattern_idx=0u;g_trk.slot_b.chain[0].repeats=1u;g_trk.slot_b.chain[1].pattern_idx=1u;g_trk.slot_b.chain[1].repeats=1u;g_trk.chain_pos=0u;g_trk.chain_rep_cnt=0u;g_trk.chain_step_cnt=0u;for(int ci=0;ci<TRK_CHAIN_MAX;ci++)g_trk.chain_block_len[ci]=(ms>TRK_MAX_STEPS)?128u:0u;
     return(int)((ms+TRK_MAX_STEPS-1u)/TRK_MAX_STEPS);
 }
