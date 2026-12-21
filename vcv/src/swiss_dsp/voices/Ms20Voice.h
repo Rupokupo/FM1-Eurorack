@@ -36,7 +36,7 @@ public:
         float sig = ms20_.Process(filt_in, lp_hz, hp_hz, sr_, ctrl.resonance, 1.3f + ctrl.drive_fold * 4.5f);
         out.filter_out = std::clamp(sig * 0.85f, -1.0f, 1.0f);
         float vca_in = ctrl.ext_vca_in ? ext_vca_in : out.filter_out;
-        out.main_out = std::clamp(dc_.Process(vca_in * out.env_out), -1.0f, 1.0f);
+        out.main_out = std::clamp(dc_.Process(vca_in), -1.0f, 1.0f);
         return out;
     }
 private:

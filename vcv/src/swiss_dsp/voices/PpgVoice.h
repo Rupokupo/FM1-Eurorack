@@ -47,7 +47,7 @@ public:
         float sig = ladder_.Process(filt_in, cut_hz, sr_, ctrl.resonance, 1.1f + ctrl.drive_fold * 2.0f, 4, 0.35f, 0.01f);
         out.filter_out = std::clamp(sig, -1.0f, 1.0f);
         float vca_in = ctrl.ext_vca_in ? ext_vca_in : out.filter_out;
-        out.main_out = std::clamp(dc_.Process(vca_in * out.env_out), -1.0f, 1.0f);
+        out.main_out = std::clamp(dc_.Process(vca_in), -1.0f, 1.0f);
         return out;
     }
 private:

@@ -42,8 +42,8 @@ public:
         float res = std::clamp(ctrl.resonance, 0.0f, 0.85f) * 1.5f;
         for (int os = 0; os < 2; ++os) {
             float x = filt_in - res * lp2_;
-            lp1_ += (f * 0.5f) * (x - lp1_);
-            lp2_ += (f * 0.5f) * (lp1_ - lp2_);
+            lp1_ += f * (x - lp1_);
+            lp2_ += f * (lp1_ - lp2_);
         }
         out.filter_out = std::clamp(lp2_, -1.0f, 1.0f);
         float vca_in = ctrl.ext_vca_in ? ext_vca_in : out.filter_out;

@@ -38,7 +38,7 @@ public:
         float cut_hz = 25.0f * std::pow(450.0f, mod_cut);
         out.filter_out = std::clamp(ladder_.Process(sig, cut_hz, sr_, ctrl.resonance, 1.25f, 4, 0.4f, 0.012f), -1.0f, 1.0f);
         float vca_in = ctrl.ext_vca_in ? ext_vca_in : out.filter_out;
-        out.main_out = std::clamp(dc_.Process(vca_in * out.env_out), -1.0f, 1.0f);
+        out.main_out = std::clamp(dc_.Process(vca_in), -1.0f, 1.0f);
         return out;
     }
 private:
