@@ -1,38 +1,11 @@
-# EuroTRK-16 for VCV Rack 2 (v2.4.8)
+# EuroTRK — 16-Track Eurorack Tracker Sequencer for VCV Rack 2
 
-**16-Track Eurorack & MIDI Tracker Module** powered by the exact same pure-C engine (`firmware/src/tracker.c`) as M-VAVE FM-1, Windows, Linux & Raspberry Pi.
+**EuroTRK (`66 HP`)** is a hardware-inspired 16-track vertical tracker sequencer for **VCV Rack 2** by **Rupokupo**, powered by the exact same real-time C engine (`tracker.c`) and byte-for-byte compatible `.TRK` song format as the **M-VAVE FM-1** hardware firmware and **EuroTRK Desktop (Windows / Linux / Raspberry Pi)**.
 
-## Inputs, Outputs & Controls
-- **PLAY / STOP / PAT (P1/P2):** Transport & bar-synced pattern queue.
-- **GROOVE:** Cycles Velocity Groove Curves (`4/4 Off-Beat`, `3/4 Waltz`, `Triangle LFO`, `Polyrhythm 5`).
-- **BPM (40–240):** Internal master tempo (automatically bypassed when **CLK IN** is patched).
-- **CV-POL:** Switches 14-bit CVMOD polarity (`Bipolar -5..+5V`, `Unipolar 0..+5V`, `Invert / Ducking`).
-- **PRESET:** Cycles built-in Genre Presets (`Techno`, `Amen Break`, `IDM`, `Bassline`).
-- **CLK IN / RST IN:** External 24 PPQN clock sync & bar/song reset.
-- **V/OCT 16 (Polyphonic 16 ch):** `1V/Oct` pitch output for all 16 tracker channels (`C4 = 0.0V`).
-- **GATE 16 (Polyphonic 16 ch):** `+10V` gate/trigger/ratchet output for all 16 tracker channels.
-- **CVMOD 16 (Polyphonic 16 ch):** Smooth 14-bit analog CV modulation (`CC74`, Accents, AD Envelope, Auto-LFO & Ducking).
-
-## Creative Eurorack & VCV Patch Recipes
-
-
-================================================================================
-  CREATIVE EURORACK & VCV PATCH RECIPES (UNIQUE EUROTRK TECHNIQUES)
-================================================================================
-1. THE MARINELLI RHYTHM SPLIT (Separate Pitch & Filter Rhythm)
-   - Track 1 (Pitch): Patch T01 V/O -> VCO 1V/Oct. Program slow bass notes or
-     chords using '-' (Tie ===) across steps.
-   - Track 2 (Rhythm & Filter): Patch T02 GT -> ADSR Gate -> VCA, and T02 MOD
-     -> Filter Cutoff CV. Apply Velocity Groove (Alt+J / GROOVE) or Euclidean
-     rhythms (Alt+E) on Track 2. Track 2 now chops and sculpts the rhythm of
-     Track 1's pitches in real time!
-
-2. 14-BIT CVMOD ANALOG SCULPTOR (Zero-Stepping Filter & Wavefolder CV)
-   - Set any track to CVMD mode (Alt+T / FM-1 Knob 3) and select Unipolar
-     (0..+5V) or Invert/Ducking polarity (Alt+F8 / CV-POL).
-   - Run Auto-LFO (Alt+L) and patch MOD / Pitch-Bend CV into VCF Cutoff or a
-     Wavefolder for ultra-smooth 14-bit analog modulation.
-
-3. POLYMETRIC TURING + RATCHET CHAOS
-   - Run Track 1 at 16 steps (1x clock) and Track 2 at 7 or 11 steps with
-     Turing Lock (50-80%), step Probability, and Ratchets for evolving patterns.
+## Key Features
+- **8-Channel Wide High-Contrast Tracker Display (`T01–T08` / `T09–T16`):** Crisp 80s painted steel-panel aesthetic with live playhead, step probability, ties (`===`), trigger conditions, and inline `CLK` / `CVMOD (000–127)` / `TRG` grid indicators.
+- **35 Dedicated Hardware Tactile Buttons + BPM Trimpot:** Zero keyboard-shortcut conflicts with VCV Rack 2 — direct physical controls for `PLAY`, `STOP`, `REC`, `PAT`, `SLOT A/B`, `GROOVE`, `CLK DIV` (`8x..2x`, `/1../32`), `DIR`, `OCT -/+`, `RATCHET` (`1x–4x`), `COND`, `MUTE`, `SOLO`, `GEN` (Euclidean / Smart Arp / Auto-LFO), `LEN`, `COPY`, `PASTE`, `UNDO`, `TIE ===`, `PROB`, `TRSP +/-`, `SCALE`, `BANK`, `ORDER`, `CLEAR`, `TRK TYP` (`NOTE / TRIG / CLK / CVMOD`), `BPM`, `CV-POL`, `PRESET`, `SLIDE`, `SAVE`, `LOAD`, `MANUAL`, and `THEME`.
+- **Full Polyphonic & 48 Individual Mono Outputs:**
+  - `POLY V/O`, `POLY GT`, and 14-bit `POLY CV` (16 channels each) + `CLK OUT`.
+  - **48 dedicated mono outputs** (`T01–T16` × `V/O`, `GT`, `MOD`) for instant 1-to-1 patching into external VCOs, drum modules, VCAs, and filters.
+- **100 % `.TRK` Song Compatibility & Patch Persistence:** Saves and loads `BANK01.TRK`–`BANK16.TRK` directly in your VCV user folder and embeds full song state (`Slot A` + `Slot B`) inside `.vcv` patches.
