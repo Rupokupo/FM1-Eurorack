@@ -42,7 +42,7 @@ struct EuroTRK16 : Module {
         configOutput(VOCT_OUTPUT, "Polyphonic 1V/Oct (16 ch)"); configOutput(GATE_OUTPUT, "Polyphonic Gate (16 ch)");
         configOutput(CVMOD_OUTPUT, "Polyphonic 14-bit CVMOD (16 ch)"); configOutput(CLK_OUTPUT, "Clock Out");
         for (int c = 0; c < 16; c++) { configOutput(MONO_VOCT + c, string::f("Track %d 1V/Oct", c + 1)); configOutput(MONO_GATE + c, string::f("Track %d Gate", c + 1)); configOutput(MONO_CVMOD + c, string::f("Track %d CVMOD", c + 1)); }
-        g_vcv_inst = this; trk_init(); trk_tool_preset(0u);
+        g_vcv_inst = this; trk_init(); trk_tool_preset(0u); for(int i=0;i<16;i++){ g_trk.slot_a.patterns[0].tracks[i].midi_ch=i; g_trk.slot_a.patterns[1].tracks[i].midi_ch=i; } g_trk.slot_a.active_tracks=16;
     }
     void onMidi(uint8_t st, uint8_t d1, uint8_t d2) {
         uint8_t cmd = st & 0xF0u, ch = st & 0x0Fu;
@@ -68,7 +68,7 @@ struct EuroTRK16 : Module {
         if (tOrd.process(params[ORDER_PARAM].getValue())) { g_vcv_chain ^= 1; g_vcv_bank = 0; g_vcv_help = false; }
         if (tClr.process(params[CLEAR_PARAM].getValue())) { trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[tr].steps[stp]; st->active = 0; st->tie = 0; g_trk.sel_step = (stp + 1u) & 15u; std::strcpy(g_vcv_msg, "Cleared Step"); }
         if (tPol.process(params[CVPOL_PARAM].getValue())) { uint8_t np = (g_trk.cv_pol[tr] + 1u) % 3u; static const char* PN[3]={"Bipolar -5..+5V","Unipolar 0..+5V","Invert/Ducking"}; trk_tool_cv_pol(np); std::snprintf(g_vcv_msg, 80, "CV T%02u: %s", tr+1, PN[np]); }
-        if (tPre.process(params[PRESET_PARAM].getValue())) { presetIdx = (presetIdx + 1u) & 3u; static const char* PR[4]={"Techno","Amen Break","IDM","Bassline"}; trk_tool_preset(presetIdx); std::snprintf(g_vcv_msg, 80, "Preset: %s", PR[presetIdx]); }
+        if (tPre.process(params[PRESET_PARAM].getValue())) { presetIdx = (presetIdx + 1u) & 3u; static const char* PR[4]={"Techno","Amen Break","IDM","Bassline"}; trk_tool_preset(presetIdx); for(int i=0;i<16;i++){ s->patterns[0].tracks[i].midi_ch=i; s->patterns[1].tracks[i].midi_ch=i; } s->active_tracks=16; std::snprintf(g_vcv_msg, 80, "Preset: %s", PR[presetIdx]); }
         if (tMan.process(params[MANUAL_PARAM].getValue())) { g_vcv_help = !g_vcv_help; g_vcv_bank = 0; g_vcv_chain = 0; g_vcv_hpage = 0; }
         if (tClkDiv.process(params[CLKDIV_PARAM].getValue())) { uint8_t d = trk_step_clk_div(s->patterns[g_trk.sel_pattern & 1u].tracks[tr].clk_div, 1); s->patterns[g_trk.sel_pattern & 1u].tracks[tr].clk_div = d; if (d > 128u) std::snprintf(g_vcv_msg, 80, "Trk %02u ClkDiv: %ux (Fast)", tr + 1u, d - 128u); else std::snprintf(g_vcv_msg, 80, "Trk %02u ClkDiv: /%u", tr + 1u, d); }
         if (tOctDn.process(params[OCTDN_PARAM].getValue())) { if (g_trk.octave > -2) g_trk.octave--; std::snprintf(g_vcv_msg, 80, "Octave: %d", g_trk.octave); }
