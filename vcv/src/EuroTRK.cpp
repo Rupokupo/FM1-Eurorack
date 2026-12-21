@@ -343,9 +343,9 @@ struct EuroTRKDisplay : TransparentWidget {
         for (int i = 0; i < 8; i++) txt(vg, 222.9f, 13.0f + i * 13.8f, 9.2f, lbl, NVG_ALIGN_CENTER, VL[i]);
 
         txt(vg, 286.9f, 11.5f, 11.8f, lbl, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
-        for (int c = 0; c < 8; c++) { float y = 17.5f + c * 12.6f; char l1[6], l2[6]; std::snprintf(l1, 6, "T%02d", c + 1); std::snprintf(l2, 6, "T%02d", c + 9); txt(vg, 235.8f, y + 6.5f, 10.8f, lbl, NVG_ALIGN_LEFT, l1); txt(vg, 288.8f, y + 6.5f, 10.8f, lbl, NVG_ALIGN_LEFT, l2); }
-        txt(vg, 247.8f, 16.2f, 10.0f, lbl, NVG_ALIGN_CENTER, "V/O"); txt(vg, 260.3f, 16.2f, 10.0f, lbl, NVG_ALIGN_CENTER, "GT"); txt(vg, 272.8f, 16.2f, 10.0f, lbl, NVG_ALIGN_CENTER, "MOD");
-        txt(vg, 300.8f, 16.2f, 10.0f, lbl, NVG_ALIGN_CENTER, "V/O"); txt(vg, 313.3f, 16.2f, 10.0f, lbl, NVG_ALIGN_CENTER, "GT"); txt(vg, 325.8f, 16.2f, 10.0f, lbl, NVG_ALIGN_CENTER, "MOD");
+        for (int c = 0; c < 8; c++) { float y = 17.5f + c * 12.6f; char l1[6], l2[6]; std::snprintf(l1, 6, "T%02d", c + 1); std::snprintf(l2, 6, "T%02d", c + 9); txt(vg, 236.0f, y + 6.5f, 10.6f, lbl, NVG_ALIGN_LEFT, l1); txt(vg, 287.0f, y + 6.5f, 10.6f, lbl, NVG_ALIGN_LEFT, l2); }
+        txt(vg, 249.0f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "V/O"); txt(vg, 260.2f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "GT"); txt(vg, 271.4f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "MOD");
+        txt(vg, 300.0f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "V/O"); txt(vg, 311.2f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "GT"); txt(vg, 322.4f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "MOD");
     }
 };
 struct EuroTRK16Widget : ModuleWidget {
@@ -387,10 +387,10 @@ struct EuroTRK16Widget : ModuleWidget {
         addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(222.9f, 18.0f + 7 * 13.8f)), module, EuroTRK16::CVMOD_OUTPUT));
 
         for (int c = 0; c < 16; c++) {
-            float y = 23.2f + (c % 8) * 12.6f, x0 = (c < 8) ? 247.8f : 300.8f;
+            float y = 23.2f + (c % 8) * 12.6f, x0 = (c < 8) ? 249.0f : 300.0f;
             addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0, y)), module, EuroTRK16::MONO_VOCT + c));
-            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0 + 12.5f, y)), module, EuroTRK16::MONO_GATE + c));
-            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0 + 25.0f, y)), module, EuroTRK16::MONO_CVMOD + c));
+            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0 + 11.2f, y)), module, EuroTRK16::MONO_GATE + c));
+            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0 + 22.4f, y)), module, EuroTRK16::MONO_CVMOD + c));
         }
     }
     void appendContextMenu(Menu* menu) override {
