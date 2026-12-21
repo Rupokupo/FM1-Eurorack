@@ -96,3 +96,9 @@
 --- UPPDATERAD ATT GÖRA-LISTA (EFTER 67HP 50-KONTROLLS & 128-STEGS SCROLL) ---
 4. Uppdatera de inbyggda MANUAL-sidorna (1-9) i EuroTRK VCV-modulen med alla 50 knapparna (TURING, CHORD, ARP, AUTO LFO, OCTAVIZE, REVERSE, INVERT, ROTATE, FILL, ACCENT, GATE %, HUMANIZE, CC MOD, PERF FILL) + 128-stegs auto-scroll (000-127).
 5. Synka ut den färdiga 67HP 50-kontrollsmodulen + 128-stegs scroll + TRK2-laddningen till publika origin/main och uppdatera .vcvplugin-filerna på GitHub Releases.
+
+--- UPPDATERAD ATT GÖRA-LISTA (EFTER 16-PATTERN 2048-STEGS IMPORT & AUTO-PATTERN EDIT) ---
+[KLAR] 16 patterns (P01-P16 = 2048 steg) med automatisk Song Order vid MIDI-import samt automatiskt pattern-byte vid redigering förbi steg 127.
+6. Uppdatera de inbyggda MANUAL-sidorna (1-9) i EuroTRK VCV-modulen med 67HP 50-knapparskonsolen, 16 patterns (2048 steg) och automatisk Song Order.
+7. Bygg om Linux-desktop (linux/eurotrk_linux.c) med samma 16-patterns (2048 steg) motor och synka ut den färdiga v2.4.8-uppdateringen till publika origin/main.
+8. Skicka in EuroTRK till VCV Library och posta skärmbild på VCV Community Forum + r/vcvrack.
