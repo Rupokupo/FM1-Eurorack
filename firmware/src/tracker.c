@@ -1087,18 +1087,96 @@ void trk_paste_block(uint8_t target_step) {
 static uint32_t m_be32(const uint8_t *p){return((uint32_t)p[0]<<24)|((uint32_t)p[1]<<16)|((uint32_t)p[2]<<8)|p[3];}
 static uint16_t m_be16(const uint8_t *p){return(uint16_t)(((uint16_t)p[0]<<8)|p[1]);}
 static uint32_t m_vlq(const uint8_t *b,size_t e,size_t *p){uint32_t v=0;for(int i=0;i<4&&*p<e;i++){uint8_t c=b[(*p)++];v=(v<<7)|(c&0x7Fu);if(!(c&0x80u))break;}return v;}
-int trk_import_mid(const uint8_t *buf,size_t fsize){
-    if(!buf||fsize<14||memcmp(buf,"MThd",4)!=0)return 0;
-    uint32_t hl=m_be32(buf+4);uint16_t div=m_be16(buf+12);if(!div||(div&0x8000u))div=480;
-    uint32_t tp16=(div/4u)?(div/4u):1u;trk_midi_panic();trk_save_undo();g_trk.active_slot=0u;g_trk.sel_pattern=0u;
-    trk_pattern_t *pats[4]={&g_trk.slot_a.patterns[0],&g_trk.slot_a.patterns[1],&g_trk.slot_b.patterns[0],&g_trk.slot_b.patterns[1]};
-    for(int p=0;p<4;p++)for(uint8_t t=0;t<TRK_MAX_TRACKS;t++){pats[p]->tracks[t].length=128u;pats[p]->tracks[t].midi_ch=t;for(uint32_t i=0;i<TRK_MAX_STEPS;i++){memset(&pats[p]->tracks[t].steps[i],0,sizeof(trk_step_t));pats[p]->tracks[t].steps[i].prob_2pct=50u;pats[p]->tracks[t].steps[i].ratchet=1u;}}
-    uint8_t an[16];uint32_t ss[16];memset(an,0xFF,16);memset(ss,0,sizeof(ss));
-    size_t pos=8+hl;uint8_t mc=4;uint32_t ms=16;const uint32_t MAXS=TRK_MAX_STEPS*4u;
-    while(pos+8<=fsize){uint32_t cl=m_be32(buf+pos+4);pos+=8;if(pos+cl>fsize)break;if(memcmp(buf+pos-8,"MTrk",4)==0){size_t tp=pos,te=pos+cl;uint32_t tk=0;uint8_t rs=0;while(tp<te){tk+=m_vlq(buf,te,&tp);if(tp>=te)break;uint8_t st=buf[tp];if(st&0x80u){tp++;if(st<0xF0u)rs=st;}else st=rs;if(st==0xFFu){if(tp>=te)break;uint8_t mt=buf[tp++];uint32_t ml=m_vlq(buf,te,&tp);if(mt==0x51u&&ml==3&&tp+3<=te){uint32_t us=((uint32_t)buf[tp]<<16)|((uint32_t)buf[tp+1]<<8)|buf[tp+2];if(us>0){uint32_t b=60000000u/us;if(b>=40&&b<=240)g_trk.slot_a.bpm=g_trk.slot_b.bpm=(uint16_t)b;}}tp+=ml;}else if(st==0xF0u||st==0xF7u)tp+=m_vlq(buf,te,&tp);else{uint8_t cm=st&0xF0u,ch=st&0x0Fu,d1=(tp<te)?buf[tp++]:0,d2=(cm!=0xC0u&&cm!=0xD0u&&tp<te)?buf[tp++]:0;uint32_t step=(tk+tp16/2u)/tp16;if(cm==0x90u&&d2>0&&step<MAXS){trk_step_t *ts=&pats[step/TRK_MAX_STEPS]->tracks[ch].steps[step%TRK_MAX_STEPS];ts->active=1u;ts->tie=0u;ts->note=d1&0x7Fu;ts->accent=(d2>=115)?2u:(d2<=75?1u:0u);an[ch]=d1&0x7Fu;ss[ch]=step;if(ch+1>mc)mc=(uint8_t)(ch+1);if(step+1>ms)ms=step+1;}else if((cm==0x80u||(cm==0x90u&&d2==0))&&an[ch]==(d1&0x7Fu)){uint32_t end=step<MAXS?step:MAXS;for(uint32_t k=ss[ch]+1;k<end;k++)if(!pats[k/TRK_MAX_STEPS]->tracks[ch].steps[k%TRK_MAX_STEPS].active)pats[k/TRK_MAX_STEPS]->tracks[ch].steps[k%TRK_MAX_STEPS].tie=1u;an[ch]=0xFFu;}}}}pos+=cl;}
-    g_trk.slot_a.active_tracks=g_trk.slot_b.active_tracks=(mc>TRK_MAX_TRACKS?TRK_MAX_TRACKS:mc);
-    for(int p=0;p<4;p++){uint32_t ps=(uint32_t)p*TRK_MAX_STEPS,rm=(ms>ps)?(ms-ps):16u;uint8_t sl=(rm<=16u)?16u:(rm<=32u?32u:(rm<=64u?64u:128u));for(uint8_t t=0;t<TRK_MAX_TRACKS;t++)pats[p]->tracks[t].length=sl;}
-    g_trk.slot_a.chain_len=(ms>TRK_MAX_STEPS)?2u:0u;g_trk.slot_a.chain[0].pattern_idx=0u;g_trk.slot_a.chain[0].repeats=1u;g_trk.slot_a.chain[1].pattern_idx=1u;g_trk.slot_a.chain[1].repeats=1u;
-    g_trk.slot_b.chain_len=(ms>TRK_MAX_STEPS*3u)?2u:0u;g_trk.slot_b.chain[0].pattern_idx=0u;g_trk.slot_b.chain[0].repeats=1u;g_trk.slot_b.chain[1].pattern_idx=1u;g_trk.slot_b.chain[1].repeats=1u;g_trk.chain_pos=0u;g_trk.chain_rep_cnt=0u;g_trk.chain_step_cnt=0u;for(int ci=0;ci<TRK_CHAIN_MAX;ci++)g_trk.chain_block_len[ci]=(ms>TRK_MAX_STEPS)?128u:0u;
-    return(int)((ms+TRK_MAX_STEPS-1u)/TRK_MAX_STEPS);
+int trk_import_mid(const uint8_t *buf, size_t fsize) {
+    if (!buf || fsize < 14 || memcmp(buf, "MThd", 4) != 0) return 0;
+    uint32_t hl = m_be32(buf + 4); uint16_t div = m_be16(buf + 12);
+    if (!div || (div & 0x8000u)) div = 480;
+    uint32_t tp16 = (div / 4u) ? (div / 4u) : 1u;
+    trk_midi_panic(); trk_save_undo();
+    g_trk.active_slot = 0u; g_trk.sel_pattern = 0u; g_trk.chain_pos = 0u; g_trk.chain_rep_cnt = 0u; g_trk.chain_step_cnt = 0u;
+    for (int ci = 0; ci < TRK_CHAIN_MAX; ci++) g_trk.chain_block_len[ci] = 0u;
+
+    trk_song_file_t *s = &g_trk.slot_a;
+    for (int p = 0; p < TRK_PATTERNS_MAX; p++) {
+        for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) {
+            s->patterns[p].tracks[t].length = 128u;
+            s->patterns[p].tracks[t].midi_ch = t;
+            for (uint32_t i = 0; i < TRK_MAX_STEPS; i++) {
+                memset(&s->patterns[p].tracks[t].steps[i], 0, sizeof(trk_step_t));
+                s->patterns[p].tracks[t].steps[i].prob_2pct = 50u;
+                s->patterns[p].tracks[t].steps[i].ratchet = 1u;
+            }
+        }
+    }
+
+    uint8_t an[16]; uint32_t ss[16]; memset(an, 0xFF, 16); memset(ss, 0, sizeof(ss));
+    size_t pos = 8 + hl; uint8_t mc = 4; uint32_t ms = 16;
+    const uint32_t MAXS = TRK_MAX_STEPS * TRK_PATTERNS_MAX; // 16 x 128 = 2048 steg!
+
+    while (pos + 8 <= fsize) {
+        uint32_t cl = m_be32(buf + pos + 4); pos += 8;
+        if (pos + cl > fsize) break;
+        if (memcmp(buf + pos - 8, "MTrk", 4) == 0) {
+            size_t tp = pos, te = pos + cl; uint32_t tk = 0; uint8_t rs = 0;
+            while (tp < te) {
+                tk += m_vlq(buf, te, &tp); if (tp >= te) break;
+                uint8_t st = buf[tp];
+                if (st & 0x80u) { tp++; if (st < 0xF0u) rs = st; } else st = rs;
+                if (st == 0xFFu) {
+                    if (tp >= te) break;
+                    uint8_t mt = buf[tp++]; uint32_t ml = m_vlq(buf, te, &tp);
+                    if (mt == 0x51u && ml == 3 && tp + 3 <= te) {
+                        uint32_t us = ((uint32_t)buf[tp]<<16)|((uint32_t)buf[tp+1]<<8)|buf[tp+2];
+                        if (us > 0) { uint32_t b = 60000000u / us; if (b >= 40 && b <= 240) s->bpm = (uint16_t)b; }
+                    }
+                    tp += ml;
+                } else if (st == 0xF0u || st == 0xF7u) tp += m_vlq(buf, te, &tp);
+                else {
+                    uint8_t cm = st & 0xF0u, ch = st & 0x0Fu;
+                    uint8_t d1 = (tp < te) ? buf[tp++] : 0;
+                    uint8_t d2 = (cm != 0xC0u && cm != 0xD0u && tp < te) ? buf[tp++] : 0;
+                    uint32_t step = (tk + tp16 / 2u) / tp16;
+                    if (cm == 0x90u && d2 > 0 && step < MAXS) {
+                        trk_step_t *ts = &s->patterns[step / TRK_MAX_STEPS].tracks[ch].steps[step % TRK_MAX_STEPS];
+                        ts->active = 1u; ts->tie = 0u; ts->note = d1 & 0x7Fu;
+                        ts->accent = (d2 >= 115) ? 2u : (d2 <= 75 ? 1u : 0u);
+                        an[ch] = d1 & 0x7Fu; ss[ch] = step;
+                        if (ch + 1 > mc) mc = (uint8_t)(ch + 1);
+                        if (step + 1 > ms) ms = step + 1;
+                    } else if ((cm == 0x80u || (cm == 0x90u && d2 == 0)) && an[ch] == (d1 & 0x7Fu)) {
+                        uint32_t end = step < MAXS ? step : MAXS;
+                        for (uint32_t k = ss[ch] + 1; k < end; k++)
+                            if (!s->patterns[k / TRK_MAX_STEPS].tracks[ch].steps[k % TRK_MAX_STEPS].active)
+                                s->patterns[k / TRK_MAX_STEPS].tracks[ch].steps[k % TRK_MAX_STEPS].tie = 1u;
+                        an[ch] = 0xFFu;
+                    }
+                }
+            }
+        }
+        pos += cl;
+    }
+
+    int npats = (int)((ms + TRK_MAX_STEPS - 1u) / TRK_MAX_STEPS);
+    if (npats < 1) npats = 1;
+    if (npats > TRK_PATTERNS_MAX) npats = TRK_PATTERNS_MAX;
+
+    s->active_tracks = (mc > TRK_MAX_TRACKS) ? TRK_MAX_TRACKS : mc;
+    for (int p = 0; p < npats; p++) {
+        uint32_t ps = (uint32_t)p * TRK_MAX_STEPS;
+        uint32_t rm = (ms > ps) ? (ms - ps) : 16u;
+        uint8_t sl = (rm <= 16u) ? 16u : (rm <= 32u ? 32u : (rm <= 64u ? 64u : 128u));
+        for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) s->patterns[p].tracks[t].length = sl;
+    }
+
+    // Bygg Song Order-kedjan automatiskt (P01 -> P02 -> ... -> Pnpats)
+    if (npats > 1) {
+        s->chain_len = (uint8_t)(npats > TRK_CHAIN_MAX ? TRK_CHAIN_MAX : npats);
+        for (uint8_t i = 0; i < s->chain_len; i++) {
+            s->chain[i].pattern_idx = i;
+            s->chain[i].repeats = 1u;
+        }
+    } else {
+        s->chain_len = 0u;
+    }
+    return npats;
 }

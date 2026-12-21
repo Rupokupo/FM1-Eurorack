@@ -25,7 +25,7 @@ static inline char *trk_strcpy(char *d, const char *s) { char *r = d; while ((*d
 #define TRK_MAX_TRACKS   16u
 #define TRK_MAX_STEPS    128u
 #define TRK_CHAIN_MAX    32u
-#define TRK_PATTERNS_MAX 2u
+#define TRK_PATTERNS_MAX 16u
 #define TRK_MAGIC_0      'T'
 #define TRK_MAGIC_1      'R'
 #define TRK_MAGIC_2      'K'
