@@ -226,3 +226,5 @@ uint8_t trk_easter_egg_name(const char *name);
 uint8_t trk_easter_egg_konami(uint8_t dir);
 #endif /* FM1_TRACKER_H */
 int trk_import_mid(const uint8_t *buf, size_t fsize);
+void trk_step_cursor(int delta);
+const char* trk_load_demo_preset(uint8_t idx);

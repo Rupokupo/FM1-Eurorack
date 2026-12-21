@@ -1180,3 +1180,62 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
     }
     return npats;
 }
+
+
+void trk_step_cursor(int delta) {
+    trk_song_file_t *s = cur_song();
+    int maxP = (s->chain_len > 1u) ? (int)s->chain_len : 1;
+    int curP = (int)(g_trk.sel_pattern % TRK_PATTERNS_MAX);
+    int cIdx = 0;
+    if (s->chain_len > 1u) {
+        for (int i = 0; i < s->chain_len; i++)
+            if ((s->chain[i].pattern_idx % TRK_PATTERNS_MAX) == curP) { cIdx = i; break; }
+    }
+    int ns = (int)(g_trk.sel_step & 127u) + delta;
+    if (ns >= 128) {
+        ns = 0;
+        if (s->chain_len > 1u) { cIdx = (cIdx + 1) % maxP; g_trk.sel_pattern = s->chain[cIdx].pattern_idx % TRK_PATTERNS_MAX; }
+        else if (curP + 1 < TRK_PATTERNS_MAX) { g_trk.sel_pattern = (uint8_t)(curP + 1); }
+    } else if (ns < 0) {
+        ns = 127;
+        if (s->chain_len > 1u) { cIdx = (cIdx + maxP - 1) % maxP; g_trk.sel_pattern = s->chain[cIdx].pattern_idx % TRK_PATTERNS_MAX; }
+        else if (curP > 0) { g_trk.sel_pattern = (uint8_t)(curP - 1); }
+    }
+    g_trk.sel_step = (uint8_t)ns;
+}
+
+const char* trk_load_demo_preset(uint8_t idx) {
+    static const char* NAMES[4] = {"ACID TECHNO (132 BPM)", "AMEN BREAK (165 BPM)", "IDM POLYRHYTHM (118 BPM)", "DUB ELECTRO (124 BPM)"};
+    static const uint16_t BPMS[4] = {132u, 165u, 118u, 124u};
+    static const uint8_t BASS[4][16] = {
+        {36,0,48,0, 36,0,39,0, 36,0,48,46, 36,43,39,41},
+        {36,0,0,36, 0,0,36,0, 41,0,0,41, 0,39,0,36},
+        {36,48,0,43, 0,39,46,0, 36,0,51,0, 43,0,41,39},
+        {36,0,0,36, 0,0,43,0, 36,0,0,0, 41,0,39,0}
+    };
+    static const uint8_t LEAD[4][16] = {
+        {60,0,63,0, 67,0,65,63, 60,0,72,0, 70,67,63,65},
+        {72,0,75,0, 79,0,77,0, 75,0,72,0, 70,0,67,0},
+        {60,67,72,0, 63,70,75,0, 65,72,77,0, 67,74,79,0},
+        {0,0,63,0, 0,0,67,0, 0,0,65,0, 0,0,62,0}
+    };
+    uint8_t p = idx & 3u;
+    trk_midi_panic(); trk_save_undo();
+    trk_song_file_t *s = cur_song();
+    s->bpm = BPMS[p]; s->chain_len = 0u; g_trk.sel_pattern = 0u;
+    trk_pattern_t *pat = &s->patterns[0];
+    for (uint8_t t = 0; t < 4; t++) {
+        pat->tracks[t].length = 16u; pat->tracks[t].midi_ch = t; pat->tracks[t].type = TRK_TYPE_NOTE;
+        for (uint32_t i = 0; i < 16; i++) {
+            memset(&pat->tracks[t].steps[i], 0, sizeof(trk_step_t));
+            pat->tracks[t].steps[i].prob_2pct = 50u; pat->tracks[t].steps[i].ratchet = 1u;
+        }
+    }
+    for (uint32_t i = 0; i < 16; i++) {
+        if ((i % 4u) == 0u || (p == 1u && i == 10u)) { pat->tracks[0].steps[i].active = 1u; pat->tracks[0].steps[i].note = 36u; pat->tracks[0].steps[i].accent = 2u; }
+        if ((i % 8u) == 4u || (p == 1u && (i == 7u || i == 9u || i == 14u))) { pat->tracks[1].steps[i].active = 1u; pat->tracks[1].steps[i].note = 38u; }
+        if (BASS[p][i]) { pat->tracks[2].steps[i].active = 1u; pat->tracks[2].steps[i].note = BASS[p][i]; pat->tracks[2].steps[i].accent = (i % 4u == 0u) ? 2u : 0u; }
+        if (LEAD[p][i]) { pat->tracks[3].steps[i].active = 1u; pat->tracks[3].steps[i].note = LEAD[p][i]; }
+    }
+    return NAMES[p];
+}
