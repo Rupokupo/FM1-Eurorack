@@ -4,6 +4,7 @@
 namespace std { template<class T> constexpr const T& clamp(const T& v, const T& lo, const T& hi) { return v < lo ? lo : (hi < v ? hi : v); } }
 #endif
 #include "swiss_dsp/SynthEngine.h"
+#include "swiss_dsp/VoicePresets.h"
 #include <cstdio>
 #include <cstring>
 #include <cmath>
@@ -31,6 +32,17 @@ struct SwissArmySynth : Module {
     int modeType = 0, octSub = 0, activeCh = 1, presetIdx = -1, helpPage = 0; bool showHelp = false;
     float pingHold = 0.f, lastEnv[16] = {}, lastVo[16] = {-99.f}, cachedHz[16] = {}; uint32_t ctrlDiv = 0;
 
+    void applyBankPreset(int eng, int sub) {
+        eng = std::clamp(eng, 0, 11); sub = std::clamp(sub, 0, 3); presetIdx = sub;
+        const swiss::VoicePreset& pr = swiss::getBankPreset(eng, sub);
+        params[ENGINE_PARAM].setValue((float)eng); modeType = (int)pr.mode; octSub = (int)pr.oct;
+        params[CUTOFF_PARAM].setValue(pr.cut); params[RES_PARAM].setValue(pr.res); params[DRIVE_PARAM].setValue(pr.drv);
+        params[SHAPE_PARAM].setValue(pr.shp); params[MACRO_PARAM].setValue(pr.mac); params[FM_PARAM].setValue(pr.fm);
+        params[ENVCUT_PARAM].setValue(pr.ecut); params[MODRES_PARAM].setValue(pr.mres);
+        params[ATK_PARAM].setValue(pr.atk); params[DEC_PARAM].setValue(pr.dec); params[SUS_PARAM].setValue(pr.sus); params[REL_PARAM].setValue(pr.rel);
+        params[LFORATE_PARAM].setValue(pr.lrt); params[SUB_PARAM].setValue(pr.sub);
+        params[LFOCUT_PARAM].setValue(pr.lcut); params[LFOPITCH_PARAM].setValue(pr.lpt); params[GLIDE_PARAM].setValue(pr.gld);
+    }
     SwissArmySynth() {
         config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
         configSwitch(ENGINE_PARAM, 0.f, 11.f, 0.f, "Synth Engine", {
@@ -76,33 +88,7 @@ struct SwissArmySynth : Module {
     }
     void process(const ProcessArgs& args) override {
         if (tMan.process(params[MANUAL_PARAM].getValue())) { showHelp = !showHelp; helpPage = 0; }
-        if (tPreset.process(params[PRESET_PARAM].getValue())) {
-            presetIdx = (presetIdx + 1) % 12;
-            static const float P[12][17] = {
-                {0,0,-1, 0.42f,0.45f,0.35f,0.20f,0.30f,0.00f,0.65f,0.25f, 0.01f,0.32f,0.20f,0.18f, 0.20f,0.35f},
-                {1,0, 0, 0.65f,0.35f,0.25f,0.45f,0.40f,0.00f,0.50f,0.30f, 0.02f,0.40f,0.75f,0.25f, 0.30f,0.20f},
-                {2,0, 0, 0.52f,0.28f,0.18f,0.35f,0.25f,0.00f,0.55f,0.20f, 0.14f,0.45f,0.70f,0.35f, 0.22f,0.00f},
-                {3,0, 0, 0.58f,0.22f,0.20f,0.50f,0.55f,0.00f,0.35f,0.25f, 0.35f,0.50f,0.85f,0.55f, 0.28f,0.00f},
-                {4,0, 0, 0.48f,0.55f,0.40f,0.60f,0.50f,0.25f,0.75f,0.40f, 0.01f,0.25f,0.15f,0.15f, 0.45f,0.15f},
-                {5,0,-1, 0.45f,0.68f,0.55f,0.30f,0.45f,0.00f,0.70f,0.45f, 0.01f,0.35f,0.40f,0.20f, 0.25f,0.30f},
-                {6,0, 0, 0.56f,0.42f,0.28f,0.45f,0.48f,0.00f,0.58f,0.35f, 0.02f,0.42f,0.65f,0.28f, 0.24f,0.25f},
-                {7,1, 0, 0.50f,0.62f,0.35f,0.65f,0.70f,0.30f,0.45f,0.50f, 0.25f,0.60f,0.80f,0.65f, 0.38f,0.00f},
-                {8,0,-1, 0.32f,0.74f,0.48f,0.15f,0.35f,0.00f,0.82f,0.45f, 0.01f,0.26f,0.05f,0.12f, 0.20f,0.00f},
-                {9,0, 0, 0.60f,0.30f,0.55f,0.50f,0.60f,0.35f,0.65f,0.40f, 0.01f,0.28f,0.00f,0.18f, 0.18f,0.00f},
-                {10,0,1, 0.68f,0.20f,0.15f,0.72f,0.55f,0.10f,0.40f,0.30f, 0.01f,0.55f,0.30f,0.45f, 0.32f,0.00f},
-                {11,0,0, 0.72f,0.15f,0.20f,0.45f,0.40f,0.48f,0.45f,0.25f, 0.01f,0.58f,0.25f,0.42f, 0.26f,0.00f}
-            };
-            const float* pr = P[presetIdx];
-            params[ENGINE_PARAM].setValue(pr[0]); modeType = (int)pr[1]; octSub = (int)pr[2];
-            params[CUTOFF_PARAM].setValue(pr[3]); params[RES_PARAM].setValue(pr[4]); params[DRIVE_PARAM].setValue(pr[5]);
-            params[SHAPE_PARAM].setValue(pr[6]); params[MACRO_PARAM].setValue(pr[7]); params[FM_PARAM].setValue(pr[8]);
-            params[ENVCUT_PARAM].setValue(pr[9]); params[MODRES_PARAM].setValue(pr[10]);
-            params[ATK_PARAM].setValue(pr[11]); params[DEC_PARAM].setValue(pr[12]); params[SUS_PARAM].setValue(pr[13]); params[REL_PARAM].setValue(pr[14]);
-            params[LFORATE_PARAM].setValue(pr[15]); params[SUB_PARAM].setValue(pr[16]);
-            params[LFOCUT_PARAM].setValue(presetIdx == 7 ? 0.35f : 0.f);
-            params[LFOPITCH_PARAM].setValue(presetIdx == 3 ? 0.08f : 0.f);
-            params[GLIDE_PARAM].setValue(presetIdx == 8 ? 0.28f : 0.f);
-        }
+        if (tPreset.process(params[PRESET_PARAM].getValue())) { applyBankPreset((int)std::round(params[ENGINE_PARAM].getValue()), (presetIdx + 1) % 4); }
         if (tMode.process(params[MODE_PARAM].getValue())) modeType = (modeType + 1) % 3;
         if (tOct.process(params[OCT_PARAM].getValue())) octSub = (octSub == 0) ? 1 : ((octSub == 1) ? -1 : 0);
         bool manPing = tPing.process(params[PING_PARAM].getValue());
@@ -195,10 +181,8 @@ struct SwissSynthDisplay : TransparentWidget {
         static const char* MN[3] = {"LP", "BP", "HP"};
         int m = mod ? mod->modeType : 0, o = mod ? mod->octSub : 0, ch = mod ? mod->activeCh : 1;
         char top[80], sub[80];
-        static const char* kPreNames[12] = {"FAT LADDER BASS","SEMI-MOD LEAD","STATE VAR BRASS","POLY-5 STRINGS","PATCH-2600 ZAP","DUAL-FILT SCREAM","CREAMY CMOS BUZZ","MATRIX PIN DRONE","303 ACID SQUELCH","WEST COAST BONGO","PPG GLASS BELL","2-OP FM E-PIANO"};
-        int pi = mod ? mod->presetIdx : -1;
-        if (pi >= 0 && pi < 12) std::snprintf(top, 80, "SYNTHHORD-12 | %s [%s]", vname, kPreNames[pi]);
-        else std::snprintf(top, 80, "SYNTHHORD-12  |  %s", vname);
+        int pi = mod ? std::clamp(mod->presetIdx, 0, 3) : 0;
+        std::snprintf(top, 80, "SYNTHHORD-12 | %s [%s]", vname, swiss::getBankPreset(eIdx, pi).name);
         std::snprintf(sub, 80, "FILTER: %s  |  OCT: %+d  |  VOICES: %d POLY  |  CREAMY 4x DSP", MN[m], o, ch);
         txt(vg, 8.f, 13.8f, 13.0f, cyan, NVG_ALIGN_LEFT, top);
         txt(vg, 8.f, 20.4f, 11.8f, grn, NVG_ALIGN_LEFT, sub);
@@ -283,6 +267,18 @@ struct SwissArmySynthWidget : ModuleWidget {
         addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(82.f, 115.5f)), module, SwissArmySynth::FILT_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(104.f, 115.5f)), module, SwissArmySynth::ENV_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(126.f, 115.5f)), module, SwissArmySynth::MAIN_OUTPUT));
+    }
+    void appendContextMenu(Menu* menu) override {
+        SwissArmySynth* m = dynamic_cast<SwissArmySynth*>(module);
+        if (!m) return;
+        menu->addChild(new MenuSeparator);
+        menu->addChild(createMenuLabel("Voice Sound Banks (12 Engines x 4 Presets)"));
+        static const char* kEngNames[12] = {"01. 24dB LADDER","02. SEMI-MOD 100","03. STATE VAR 12dB","04. POLY-5 REV","05. PATCH-2600","06. DUAL-FILT 20","07. CMOS BUZZ","08. MATRIX PIN","09. ACID BASS 303","10. WEST COAST LPG","11. WAVE TABLE 80","12. 2-OP FM"};
+        for (int e = 0; e < 12; e++) {
+            menu->addChild(createSubmenuItem(kEngNames[e], "", [=](Menu* subMenu) {
+                for (int b = 0; b < 4; b++) subMenu->addChild(createMenuItem(swiss::getBankPreset(e, b).name, "", [=]() { m->applyBankPreset(e, b); }));
+            }));
+        }
     }
 };
 Model* modelSwissArmySynth = createModel<SwissArmySynth, SwissArmySynthWidget>("SwissArmySynth");
