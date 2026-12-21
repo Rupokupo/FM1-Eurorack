@@ -40,9 +40,9 @@ struct EuroKick80 : Module {
         float body = std::sin(6.2831853f * ph);
         float click = std::sin(6.2831853f * ph * 3.5f) * cEnv * params[CLICK_P].getValue() * 0.7f;
         float sig = drum_tanh((body + click) * (1.1f + params[DRIVE_P].getValue() * 3.2f) * acc) * aEnv;
-        aEnv *= std::exp(-args.sampleTime / params[DECAY_P].getValue());
-        pEnv *= std::exp(-args.sampleTime / 0.032f);
-        cEnv *= std::exp(-args.sampleTime / 0.004f);
+        aEnv *= (1.f - args.sampleTime / params[DECAY_P].getValue());
+        pEnv *= (1.f - args.sampleTime / 0.032f);
+        cEnv *= (1.f - args.sampleTime / 0.004f);
         outputs[OUT_O].setVoltage(sig * 5.f);
     }
 };
@@ -88,8 +88,8 @@ struct EuroSnare80 : Module {
         }
         float wire = (hp * 0.7f + lp * 0.3f) * nEnv * params[SNAP_P].getValue() * 1.35f * burst;
         float sig = drum_tanh((body + wire) * 1.25f * acc);
-        bEnv *= std::exp(-args.sampleTime / 0.055f);
-        nEnv *= std::exp(-args.sampleTime / params[DECAY_P].getValue());
+        bEnv *= (1.f - args.sampleTime / 0.055f);
+        nEnv *= (1.f - args.sampleTime / params[DECAY_P].getValue());
         outputs[OUT_O].setVoltage(sig * 5.f);
     }
 };
@@ -133,7 +133,7 @@ struct EuroHat80 : Module {
         float a = 1.f - std::exp(-6.2831853f * cut / args.sampleRate);
         bp += a * (metal - bp); hp = metal - bp;
         float sig = drum_tanh((hp * (0.7f + params[SHIM_P].getValue() * 0.6f)) * 1.4f * acc) * env;
-        env *= std::exp(-args.sampleTime / dec);
+        env *= (1.f - args.sampleTime / dec);
         outputs[OUT_O].setVoltage(sig * 5.f);
     }
 };
