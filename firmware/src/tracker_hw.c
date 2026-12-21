@@ -375,8 +375,6 @@ static void trk_hw_poll_inputs(void)
                 case 35: if (v&1) trk_pattern_reload(); else trk_pattern_snapshot(); break;
                 case 36: trk_tool_step_rec((uint8_t)(v&1)); break;
                 case 37: { uint8_t lim = g_trk.c64_unlocked ? 4u : 3u; g_trk.ui_theme = (uint8_t)((v + 40) % lim); } break;
-                case 35: if (v & 1) trk_pattern_reload(); else trk_pattern_snapshot(); break;
-                case 36: trk_tool_step_rec((uint8_t)(v & 1)); break;
             }
             g_trk_ui.view = VIEW_TRACKER;
             trk_fmt(g_trk_ui.status_msg, 31, "TOOL %u APPLIED", idx + 1u);
