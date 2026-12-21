@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="345.44mm" height="128.5mm" viewBox="0 0 345.44 128.5" xmlns="http://w3.org">
+<svg width="335.28mm" height="128.5mm" viewBox="0 0 335.28 128.5" xmlns="http://w3.org">
   <defs>
     <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#4a505c"/><stop offset="50%" stop-color="#3a3f49"/><stop offset="100%" stop-color="#2b2f37"/>
@@ -8,11 +8,11 @@
       <stop offset="0%" stop-color="#30343d"/><stop offset="100%" stop-color="#23272e"/>
     </linearGradient>
   </defs>
-  <rect width="345.44" height="128.5" fill="url(#metal)"/>
-  <rect x="0.6" y="0.6" width="344.24" height="127.3" rx="1.5" fill="none" stroke="#687080" stroke-width="0.7"/>
-  <rect x="1.6" y="1.6" width="342.24" height="125.3" rx="1.2" fill="none" stroke="#181b20" stroke-width="0.6"/>
+  <rect width="335.28" height="128.5" fill="url(#metal)"/>
+  <rect x="0.6" y="0.6" width="334.08" height="127.3" rx="1.5" fill="none" stroke="#687080" stroke-width="0.7"/>
+  <rect x="1.6" y="1.6" width="332.08" height="125.3" rx="1.2" fill="none" stroke="#181b20" stroke-width="0.6"/>
   <rect x="5.2" y="6.7" width="114.6" height="115.1" rx="2" fill="#121418" stroke="#5d6574" stroke-width="0.9"/>
   <rect x="122.0" y="6.7" width="90.3" height="115.1" rx="2" fill="url(#subpanel)" stroke="#555d6c" stroke-width="0.7"/>
   <rect x="214.5" y="6.7" width="16.8" height="115.1" rx="2" fill="url(#subpanel)" stroke="#555d6c" stroke-width="0.7"/>
-  <rect x="233.5" y="6.7" width="106.8" height="115.1" rx="2" fill="url(#subpanel)" stroke="#555d6c" stroke-width="0.7"/>
+  <rect x="233.5" y="6.7" width="96.64" height="115.1" rx="2" fill="url(#subpanel)" stroke="#555d6c" stroke-width="0.7"/>
 </svg>

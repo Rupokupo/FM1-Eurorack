@@ -342,7 +342,7 @@ struct EuroTRKDisplay : TransparentWidget {
         static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "P.V/O", "P.GT", "P.CV"};
         for (int i = 0; i < 8; i++) txt(vg, 222.9f, 13.0f + i * 13.8f, 9.2f, lbl, NVG_ALIGN_CENTER, VL[i]);
 
-        txt(vg, 286.9f, 11.5f, 11.8f, lbl, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
+        txt(vg, 281.8f, 11.5f, 11.8f, lbl, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
         for (int c = 0; c < 8; c++) { float y = 17.5f + c * 12.6f; char l1[6], l2[6]; std::snprintf(l1, 6, "T%02d", c + 1); std::snprintf(l2, 6, "T%02d", c + 9); txt(vg, 236.0f, y + 6.5f, 10.6f, lbl, NVG_ALIGN_LEFT, l1); txt(vg, 287.0f, y + 6.5f, 10.6f, lbl, NVG_ALIGN_LEFT, l2); }
         txt(vg, 249.0f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "V/O"); txt(vg, 260.2f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "GT"); txt(vg, 271.4f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "MOD");
         txt(vg, 300.0f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "V/O"); txt(vg, 311.2f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "GT"); txt(vg, 322.4f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "MOD");
