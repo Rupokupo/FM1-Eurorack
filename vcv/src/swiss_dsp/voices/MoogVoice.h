@@ -32,7 +32,7 @@ public:
         env_ += (target - env_) * std::min(coeff, 1.0f);
         out.env_out = std::clamp(env_, 0.0f, 1.0f);
         float filt_in = ctrl.ext_filter_in ? ext_filt_in : out.vco_out;
-        float drive = 1.0f + ctrl.drive_fold * 4.0f;
+        float drive = 1.0f + ctrl.drive_fold * 8.5f;
         float mod_cut = std::clamp(ctrl.cutoff + env_ * ctrl.att1_cut * 0.6f, 0.0f, 1.0f);
         float cut_hz = std::clamp(20.0f * std::pow(1000.0f, mod_cut), 20.0f, sr_ * 0.42f);
         float f = 2.0f * std::sin(3.14159265f * cut_hz / sr_);
@@ -41,15 +41,15 @@ public:
         for (int os = 0; os < 2; ++os) {
             float fb = res * (stage_[3] - 0.5f * filt_in);
             float x = se_tanh((filt_in - fb) * drive);
-            stage_[0] += (f * 0.5f) * (x - stage_[0]);
-            stage_[1] += (f * 0.5f) * (stage_[0] - stage_[1]);
-            stage_[2] += (f * 0.5f) * (stage_[1] - stage_[2]);
-            stage_[3] += (f * 0.5f) * (stage_[2] - stage_[3]);
+            stage_[0] += f * (x - stage_[0]);
+            stage_[1] += f * (stage_[0] - stage_[1]);
+            stage_[2] += f * (stage_[1] - stage_[2]);
+            stage_[3] += f * (stage_[2] - stage_[3]);
             lp = stage_[3];
         }
         out.filter_out = std::clamp(lp * 0.9f, -1.0f, 1.0f);
         float vca_in = ctrl.ext_vca_in ? ext_vca_in : out.filter_out;
-        out.main_out = std::clamp(dc_.Process(vca_in * out.env_out), -1.0f, 1.0f);
+        out.main_out = std::clamp(dc_.Process(vca_in), -1.0f, 1.0f);
         return out;
     }
 private:
