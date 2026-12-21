@@ -130,8 +130,10 @@ struct EuroTRKDisplay : TransparentWidget {
                 focused = true;
                 if (g_vcv_help) { g_vcv_hpage = (g_vcv_hpage + 1) % 9; e.consume(this); return; }
                 int tOff = ((g_trk.sel_track & 15u) >= 8) ? 8 : 0;
-                int t = tOff + (int)((xm - 13.2f) / 12.6f), r = (int)((ym - 20.5f) / 5.85f);
-                if (t >= 0 && t < 16) g_trk.sel_track = (uint8_t)t;
+                int col = (int)((xm - 13.2f) / 12.6f);
+                if (col < 0) col = 0; if (col > 7) col = 7;
+                g_trk.sel_track = (uint8_t)(tOff + col);
+                int r = (int)((ym - 20.5f) / 5.85f);
                 if (r >= 0 && r < 16) g_trk.sel_step = (uint8_t)r;
                 e.consume(this); return;
             } else focused = false;
@@ -301,8 +303,11 @@ struct EuroTRKDisplay : TransparentWidget {
             int tOff = ((g_trk.sel_track & 15u) >= 8) ? 8 : 0;
             for (int i = 0; i < 8; i++) {
                 int t = tOff + i;
-                char hd[6]; bool m = pat->tracks[t].mute != 0;
-                std::snprintf(hd, 6, m ? "M%02d" : "T%02d", t + 1);
+                char hd[8]; bool m = pat->tracks[t].mute != 0; uint8_t cd = pat->tracks[t].clk_div;
+                if (m) std::snprintf(hd, 8, "M%02d", t + 1);
+                else if (cd > 128u) std::snprintf(hd, 8, "T%dx%u", t + 1, cd - 128u);
+                else if (cd > 1u) std::snprintf(hd, 8, "T%d/%u", t + 1, cd);
+                else std::snprintf(hd, 8, "T%02d", t + 1);
                 float xm = 19.5f + i * 12.6f;
                 if (t == (g_trk.sel_track & 15u)) { Vec hp = mm2px(Vec(xm - 5.6f, 14.5f)), hs = mm2px(Vec(11.2f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, hp.x, hp.y, hs.x, hs.y); nvgFillColor(vg, nvgRGB(0,185,220)); nvgFill(vg); }
                 txt(vg, xm, 18.6f, 15.5f, m ? nvgRGB(255,110,110) : (t == (g_trk.sel_track & 15u) ? nvgRGB(10,15,20) : lbl), NVG_ALIGN_CENTER, hd);
@@ -317,8 +322,19 @@ struct EuroTRKDisplay : TransparentWidget {
                     int t = tOff + i;
                     float xm = 19.5f + i * 12.6f;
                     if (t == (g_trk.sel_track & 15u) && r == (g_trk.sel_step & 15u)) { Vec cp = mm2px(Vec(xm - 5.6f, ym - 3.7f)), cs = mm2px(Vec(11.2f, 5.1f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, g_vcv_rec ? nvgRGB(255,95,95) : nvgRGB(0, 185, 220)); nvgFill(vg); }
-                    trk_step_t* st = &pat->tracks[t].steps[r]; char cell[6];
-                    if (st->tie) std::strcpy(cell, "==="); else if (st->active) std::snprintf(cell, 6, "%s%d", NN[st->note % 12], (st->note / 12) - 1); else std::strcpy(cell, "---");
+                    trk_track_t* trk = &pat->tracks[t]; trk_step_t* st = &trk->steps[r]; char cell[8];
+                    if (trk->type == TRK_TYPE_CLK) {
+                        uint8_t cd = trk->clk_div ? trk->clk_div : 1u;
+                        if (cd > 128u) std::snprintf(cell, 8, "CL%u", cd - 128u);
+                        else if ((r % cd) == 0) std::strcpy(cell, "CLK");
+                        else std::strcpy(cell, "---");
+                    } else if (trk->type == TRK_TYPE_CVMOD) {
+                        if (st->tie) std::strcpy(cell, "==="); else if (st->active) std::snprintf(cell, 8, "%03u", st->note & 0x7Fu); else std::strcpy(cell, "---");
+                    } else if (trk->type == TRK_TYPE_TRIG) {
+                        if (st->active) std::strcpy(cell, "TRG"); else std::strcpy(cell, "---");
+                    } else {
+                        if (st->tie) std::strcpy(cell, "==="); else if (st->active) std::snprintf(cell, 8, "%s%d", NN[st->note % 12], (st->note / 12) - 1); else std::strcpy(cell, "---");
+                    }
                     txt(vg, xm, ym, 16.5f, (t == (g_trk.sel_track & 15u) && r == (g_trk.sel_step & 15u)) ? nvgRGB(10,15,20) : lbl, NVG_ALIGN_CENTER, cell);
                 }
             }
