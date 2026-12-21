@@ -129,9 +129,6 @@ static void open_midi_device(UINT dev_id) {
     } else snprintf(g_status, sizeof(g_status), "Warning: Could not open MIDI device");
 }
 
-static uint32_t r_be32(const uint8_t *p) { return ((uint32_t)p[0]<<24)|((uint32_t)p[1]<<16)|((uint32_t)p[2]<<8)|p[3]; }
-static uint16_t r_be16(const uint8_t *p) { return (uint16_t)(((uint16_t)p[0]<<8)|p[1]); }
-static uint32_t r_vlq(const uint8_t *p, size_t max, size_t *pos) {
     uint32_t v = 0;
     while (*pos < max) { uint8_t b = p[(*pos)++]; v = (v << 7) | (b & 0x7Fu); if (!(b & 0x80u)) break; }
     return v;

@@ -47,7 +47,6 @@ public:
         }
         out.filter_out = std::clamp(lp2_, -1.0f, 1.0f);
         float vca_in = ctrl.ext_vca_in ? ext_vca_in : out.filter_out;
-        float vca_gain = std::pow(out.env_out, 1.3f);
         out.main_out = std::clamp(dc_.Process(vca_in), -1.0f, 1.0f);
         return out;
     }
