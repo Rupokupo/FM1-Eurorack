@@ -72,7 +72,7 @@ public:
             s2_ = lp + v2;
             sig_acc += (ctrl.mode_type == 1) ? bp : (ctrl.mode_type == 2 ? hp : lp);
         }
-        float sig = sig_acc * 0.25f;
+        float sig = sig_acc * 0.5f;
 
         // Analogt de-aliasing & silk-filter (~13.5 kHz)
         float alpha = 1.0f - std::exp(-6.2831853f * 13500.0f / sr_);

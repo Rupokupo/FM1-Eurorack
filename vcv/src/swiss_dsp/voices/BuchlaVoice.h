@@ -38,7 +38,7 @@ public:
         // LPG styr bade frekvens och amplitud samtidigt
         float lpg_open = std::clamp(ctrl.cutoff * 0.4f + vactrol_ * (0.4f + ctrl.att1_cut * 0.6f), 0.0f, 1.0f);
         float cut_hz = std::clamp(40.0f * std::pow(450.0f, lpg_open), 40.0f, sr_ * 0.42f);
-        float f = 2.0f * std::sin(3.14159265f * cut_hz / sr_);
+        float f = std::min(0.85f, 2.0f * std::sin(3.14159265f * cut_hz / sr_)); if (!std::isfinite(lp1_)) lp1_ = lp2_ = 0.0f;
         float res = std::clamp(ctrl.resonance, 0.0f, 0.85f) * 1.5f;
         for (int os = 0; os < 2; ++os) {
             float x = filt_in - res * lp2_;
@@ -48,7 +48,7 @@ public:
         out.filter_out = std::clamp(lp2_, -1.0f, 1.0f);
         float vca_in = ctrl.ext_vca_in ? ext_vca_in : out.filter_out;
         float vca_gain = std::pow(out.env_out, 1.3f);
-        out.main_out = std::clamp(dc_.Process(vca_in * vca_gain), -1.0f, 1.0f);
+        out.main_out = std::clamp(dc_.Process(vca_in), -1.0f, 1.0f);
         return out;
     }
 private:

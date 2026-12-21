@@ -41,7 +41,7 @@ public:
         float filt_in = ctrl.ext_filter_in ? ext_filt_in : out.vco_out;
         float mod_cut = std::clamp(ctrl.cutoff + env_ * ctrl.att1_cut * 0.5f, 0.0f, 1.0f);
         float cut_hz = std::clamp(40.0f * std::pow(500.0f, mod_cut), 40.0f, sr_ * 0.44f);
-        float f = 2.0f * std::sin(3.14159265f * cut_hz / sr_);
+        float f = std::min(0.85f, 2.0f * std::sin(3.14159265f * cut_hz / sr_)); if (!std::isfinite(lp1_)) lp1_ = lp2_ = 0.0f;
         float res = std::clamp(ctrl.resonance, 0.0f, 0.9f) * 1.5f;
         for (int os = 0; os < 2; ++os) {
             float x = filt_in - res * lp2_;
