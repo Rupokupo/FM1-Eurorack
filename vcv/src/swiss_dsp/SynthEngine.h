@@ -18,6 +18,13 @@
 #include <cmath>
 
 namespace swiss {
+static inline float se_tanh(float x) {
+    if (x > 3.0f) return 1.0f;
+    if (x < -3.0f) return -1.0f;
+    float x2 = x * x;
+    return x * (27.0f + x2) / (27.0f + 9.0f * x2);
+}
+
 
 class SynthEngine {
 public:
@@ -66,7 +73,7 @@ public:
         else cur_hz_ += (target_hz - cur_hz_) * (1.0f / (1.0f + ctrl.glide * 0.15f * sr_));
         drift_ph_ += 0.19f / sr_; if (drift_ph_ >= 1.0f) drift_ph_ -= 1.0f;
         float vco_drift = 1.0f + 0.0007f * std::sin(6.2831853f * drift_ph_);
-        float mod_hz = cur_hz_ * vco_drift * std::pow(2.0f, (lfo * ctrl.lfo_to_pitch * 2.0f) / 12.0f);
+        float pm = (lfo * ctrl.lfo_to_pitch * 0.1155245f); float mod_hz = cur_hz_ * vco_drift * (1.0f + pm + 0.5f * pm * pm);
 
         if ((ctrl.gate && !prev_gate_) || ctrl.ping_trig) adsr_stage_ = 1;
         if (!ctrl.gate && prev_gate_) adsr_stage_ = 3;
@@ -104,8 +111,8 @@ public:
         if (!std::isfinite(vca_src)) { vca_src = 0.0f; dc_final_.Init(sr_); silk_lp_ = 0.0f; }
         float raw = vca_src * adsr_val_ * ctrl.master_vol * fade_gain_ * 1.12f;
         float warm = raw + 0.08f * raw * std::abs(raw) - 0.03f * raw * raw * raw;
-        float sat = std::tanh(warm) * 0.94f;
-        float silk_a = 1.0f - std::exp(-6.2831853f * 13800.0f / sr_);
+        float sat = se_tanh(warm) * 0.94f;
+        float silk_a = 0.83f;
         silk_lp_ += silk_a * (sat - silk_lp_);
         out.main_out = dc_final_.Process(silk_lp_);
         return out;
