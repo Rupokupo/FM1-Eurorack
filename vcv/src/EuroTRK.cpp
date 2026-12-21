@@ -11,6 +11,27 @@ static struct EuroTRK16* g_vcv_inst = nullptr;
 static bool g_vcv_help = false, g_vcv_rec = false;
 static int g_vcv_thm = 0, g_vcv_hpage = 0, g_vcv_bank = 0, g_vcv_chain = 0, g_vcv_bsel = 1, g_vcv_csel = 0;
 static char g_vcv_msg[64] = "";
+static bool vcvLoadTrkBuffer(const uint8_t* b, size_t n) {
+    if (!b || n < 16) return false;
+    bool ok = trk_deserialize_song(b, (uint32_t)n) != 0;
+    if (!ok && b[0] == 'T' && b[1] == 'R' && b[2] == 'K') {
+        trk_midi_panic();
+        trk_song_file_t* dst = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+        std::memset(dst, 0, sizeof(trk_song_file_t));
+        std::memcpy(dst, b, std::min(n, sizeof(trk_song_file_t)));
+        ok = true;
+    }
+    if (ok) {
+        g_trk.sel_pattern = 0; g_trk.sel_track = 0; g_trk.sel_step = 0;
+        for (int sl = 0; sl < 2; sl++) {
+            trk_song_file_t* sf = sl ? &g_trk.slot_b : &g_trk.slot_a;
+            sf->active_tracks = 16;
+            for (int pt = 0; pt < 2; pt++)
+                for (int i = 0; i < 16; i++) sf->patterns[pt].tracks[i].midi_ch = i;
+        }
+    }
+    return ok;
+}
 struct EuroTRK16 : Module {
     enum ParamId { PLAY_PARAM, STOP_PARAM, REC_PARAM, PAT_PARAM, SLOT_PARAM, GROOVE_PARAM, MUTE_PARAM, SOLO_PARAM, GEN_PARAM, COPY_PARAM, PASTE_PARAM, UNDO_PARAM, BANK_PARAM, ORDER_PARAM, CLEAR_PARAM, BPM_PARAM, CVPOL_PARAM, PRESET_PARAM, SAVE_PARAM, LOAD_PARAM, MANUAL_PARAM, CLKDIV_PARAM, OCTDN_PARAM, OCTUP_PARAM, TIE_PARAM, PROB_PARAM, TRSPUP_PARAM, TRSPDN_PARAM, DIR_PARAM, RATCH_PARAM, COND_PARAM, LEN_PARAM, SCALE_PARAM, TRKTYP_PARAM, SLIDE_PARAM, THEME_PARAM, TURING_PARAM, CHORD_PARAM, ARP_PARAM, LFO_PARAM, OCTV_PARAM, REV_PARAM, INV_PARAM, ROT_PARAM, FILL_PARAM, ACC_PARAM, GATEP_PARAM, HUM_PARAM, CCMOD_PARAM, PFILL_PARAM, PARAMS_LEN };
     enum InputId { CLK_INPUT, RST_INPUT, REC_VOCT_INPUT, REC_GATE_INPUT, INPUTS_LEN };
@@ -102,7 +123,7 @@ struct EuroTRK16 : Module {
         if (tCcMod.process(params[CCMOD_PARAM].getValue())) { static uint8_t ci=0; static const uint8_t CV[5]={0,32,64,96,127}; ci=(ci+1)%5; trk_tool_cc_mod((uint8_t)stp, CV[ci]); std::snprintf(g_vcv_msg,80,"Step CVMOD: %u/127",CV[ci]); }
         if (tPFill.process(params[PFILL_PARAM].getValue())) { g_trk.momentary_fill ^= 1u; std::snprintf(g_vcv_msg,80,"Performance FILL: %s",g_trk.momentary_fill?"ACTIVE":"OFF"); }
         if (tSave.process(params[SAVE_PARAM].getValue())) { std::string path = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l=trk_serialize_song(b,sizeof(b)); FILE* f=std::fopen(path.c_str(),"wb"); if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::snprintf(g_vcv_msg,80,"Saved BANK%02d.TRK",g_vcv_bsel);} }
-        if (tLoad.process(params[LOAD_PARAM].getValue())) { std::string path = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); FILE* f=std::fopen(path.c_str(),"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n=std::fread(b,1,sizeof(b),f);std::fclose(f);trk_deserialize_song(b,(uint32_t)n);std::snprintf(g_vcv_msg,80,"Loaded BANK%02d.TRK",g_vcv_bsel);} else std::snprintf(g_vcv_msg,80,"BANK%02d empty (Right-click to browse)",g_vcv_bsel); }
+        if (tLoad.process(params[LOAD_PARAM].getValue())) { std::string path = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); FILE* f=std::fopen(path.c_str(),"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n=std::fread(b,1,sizeof(b),f);std::fclose(f);if(vcvLoadTrkBuffer(b,n))std::snprintf(g_vcv_msg,80,"Loaded BANK%02d.TRK",g_vcv_bsel);else std::snprintf(g_vcv_msg,80,"Invalid BANK%02d.TRK",g_vcv_bsel);} else std::snprintf(g_vcv_msg,80,"BANK%02d empty (Right-click to browse)",g_vcv_bsel); }
         if (g_vcv_rec && inputs[REC_GATE_INPUT].isConnected() && tRecGt.process(inputs[REC_GATE_INPUT].getVoltage())) { int nn = (int)std::round(inputs[REC_VOCT_INPUT].getVoltage() * 12.f + 60.f); if (nn < 0) nn = 0; if (nn > 127) nn = 127; trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[tr].steps[stp]; st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50u; g_trk.sel_step = (stp + 1u) & 15u; }
         if (tRst.process(inputs[RST_INPUT].getVoltage())) { trk_stop(msNow); trk_play(); }
         if (!inputs[CLK_INPUT].isConnected()) s->bpm = (uint16_t)params[BPM_PARAM].getValue();
@@ -178,7 +199,7 @@ struct EuroTRKDisplay : TransparentWidget {
             if (k == GLFW_KEY_UP) { g_vcv_bsel = g_vcv_bsel > 1 ? g_vcv_bsel - 1 : 16; return true; }
             if (k == GLFW_KEY_DOWN) { g_vcv_bsel = g_vcv_bsel < 16 ? g_vcv_bsel + 1 : 1; return true; }
             if (k == GLFW_KEY_S) { std::string up = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); char fn[32]; std::snprintf(fn,32,"BANK%02d.TRK",g_vcv_bsel); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l=trk_serialize_song(b,sizeof(b)); FILE* f=std::fopen(up.c_str(),"wb"); if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::snprintf(g_vcv_msg,80,"Saved %s",fn);} return true; }
-            if (k == GLFW_KEY_ENTER || k == GLFW_KEY_L) { std::string up = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); char fn[32]; std::snprintf(fn,32,"BANK%02d.TRK",g_vcv_bsel); FILE* f=std::fopen(up.c_str(),"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n=std::fread(b,1,sizeof(b),f);std::fclose(f);trk_deserialize_song(b,(uint32_t)n);std::snprintf(g_vcv_msg,80,"Loaded %s",fn);} g_vcv_bank=0; return true; }
+            if (k == GLFW_KEY_ENTER || k == GLFW_KEY_L) { std::string up = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); char fn[32]; std::snprintf(fn,32,"BANK%02d.TRK",g_vcv_bsel); FILE* f=std::fopen(up.c_str(),"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n=std::fread(b,1,sizeof(b),f);std::fclose(f);if(vcvLoadTrkBuffer(b,n))std::snprintf(g_vcv_msg,80,"Loaded %s",fn);else std::snprintf(g_vcv_msg,80,"Invalid %s",fn);} g_vcv_bank=0; return true; }
             return true;
         }
         if (g_vcv_chain) {
@@ -437,7 +458,7 @@ struct EuroTRK16Widget : ModuleWidget {
         menu->addChild(createMenuItem("Load .TRK Song...", "", [=]() {
             osdialog_filters* flt = osdialog_filters_parse("EuroTRK Song:trk,TRK");
             char* path = osdialog_file(OSDIALOG_OPEN, nullptr, nullptr, flt); osdialog_filters_free(flt);
-            if (path) { FILE* f = std::fopen(path, "rb"); if (f) { static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n = std::fread(b,1,sizeof(b),f); std::fclose(f); trk_deserialize_song(b,(uint32_t)n); std::strcpy(g_vcv_msg,"Loaded .TRK Song"); } std::free(path); }
+            if (path) { FILE* f = std::fopen(path, "rb"); if (f) { static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n = std::fread(b,1,sizeof(b),f); std::fclose(f); if(vcvLoadTrkBuffer(b,n)) std::snprintf(g_vcv_msg,80,"Loaded .TRK (%u BPM)",(g_trk.active_slot?g_trk.slot_b:g_trk.slot_a).bpm); else std::strcpy(g_vcv_msg,"Error: Invalid .TRK file"); } std::free(path); }
         }));
         menu->addChild(createMenuItem("Save .TRK Song...", "", []() {
             osdialog_filters* flt = osdialog_filters_parse("EuroTRK Song:trk,TRK");
