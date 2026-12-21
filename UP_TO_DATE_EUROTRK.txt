@@ -77,3 +77,12 @@
 - Byt SAVE/LOAD-sökvägen i vcv/src/EuroTRK.cpp från relativ sökväg (som kan peka på skrivskyddad Program Files-mapp i Windows) till asset::user("EuroTRK_slotA.TRK") / OS-fildialog (osdialog_file) så att SAVE & LOAD alltid fungerar på Windows, Linux och macOS.
 - Lägg även in dataToJson() / dataFromJson() i EuroTRK16 så att hela trackerlåten (Slot A & Slot B) automatiskt sparas inuti själva .vcv-patchen när man sparar i VCV Rack 2!
 - Slutför Alt+D (spår-clock divider) i vcv/src/EuroTRK.cpp.
+
+--- SLUTCHECKLISTA INFÖR PUBLIK RELEASE v2.4.8 & VCV LIBRARY ---
+1. Verifiera/lägg till dataToJson() + dataFromJson() och asset::user() SAVE/LOAD i vcv/src/EuroTRK.cpp på Nyckelmaster (så att hela trackerlåten sparas inuti .vcv-patchen).
+2. Uppdatera inbyggda MANUAL-sidorna i vcv/src/EuroTRK.cpp samt docs/ (EN & SWE) + vcv/README.md med hela 5-modulssystemet:
+   - EuroTRK 2.4.8 Modul (66HP, 35 fysiska knappar, 8-kanalsvy med CLK/CVMOD/TRG direkt i rutnätet)
+   - SynthHord-12 (28HP, 12 varumärkesfria motorer, 4x-oversamplad gräddig CMOS Buzz, 12 Signature Presets + 3-sidig Manual)
+   - EuroKick-80, EuroSnare-80, EuroHat-80 (10HP vardera i matchande 80-tals målad stålplåt)
+3. Spara de 3 färdiga VCV Factory-patcharna i vcv/presets/EuroTRK16/ (enbart Rupokupo-moduler + VCV Mixer/Audio).
+4. Bygg Windows + Linux .vcvplugin, mergea v2.4.8-dev -> origin/main (utan Rack-SDK/ eller UP_TO_DATE_*.txt), skapa publik GitHub-release v2.4.8 och skicka in Rupokupo till VCV Library.
