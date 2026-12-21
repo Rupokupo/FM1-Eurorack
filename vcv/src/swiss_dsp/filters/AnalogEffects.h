@@ -47,8 +47,8 @@ public:
         lp_r_ += alpha * (tap_r - lp_r_);
 
         float fb = std::clamp(dly_fb, 0.0f, 0.85f);
-        delay_l_[d_write_] = std::tanh(sig_l + lp_r_ * fb);
-        delay_r_[d_write_] = std::tanh(sig_r + lp_l_ * fb);
+        delay_l_[d_write_] = se_tanh(sig_l + lp_r_ * fb);
+        delay_r_[d_write_] = se_tanh(sig_r + lp_l_ * fb);
         d_write_ = (d_write_ + 1) % delay_l_.size();
 
         float mix = std::clamp(dly_mix, 0.0f, 1.0f);

@@ -16,3 +16,7 @@ public:
     virtual AudioFrame Process(const ControlState& ctrl, float ext_filt_in, float ext_vca_in) = 0;
 };
 }
+
+namespace swiss {
+static inline float se_tanh(float x) { if (x > 3.0f) return 1.0f; if (x < -3.0f) return -1.0f; float x2 = x * x; return x * (27.0f + x2) / (27.0f + 9.0f * x2); }
+}

@@ -37,7 +37,7 @@ public:
         float saw2 = osc2_.NextSaw(freq * detune, sr_);
         float sub2 = osc2_.PulseFromCurrentPhase((freq * detune) / sr_, 0.5f) * 0.45f;
         float vco_mix = vco1 * 0.78f + (saw2 * 0.55f + sub2 * 0.45f) * (0.18f + ctrl.macro * 0.48f);
-        out.vco_out = std::clamp(std::tanh(vco_mix * 1.15f), -1.0f, 1.0f);
+        out.vco_out = std::clamp(se_tanh(vco_mix * 1.15f), -1.0f, 1.0f);
 
         if (ctrl.ping_trig) env_ = 1.0f;
         float target = ctrl.gate ? 1.0f : 0.0f;
@@ -60,7 +60,7 @@ public:
         float bite = 0.75f + ctrl.macro * 1.15f;
 
         float sig_acc = 0.0f;
-        for (int os = 0; os < 4; ++os) {
+        for (int os = 0; os < 2; ++os) {
             float x = CmosCreamy(filt_in * drive, bite);
             float bp_fb = CmosCreamy(s1_ * q, 0.85f);
             float hp = (x - bp_fb - s2_) / (1.0f + G * (G + 1.0f));
@@ -78,7 +78,7 @@ public:
         float alpha = 1.0f - std::exp(-6.2831853f * 13500.0f / sr_);
         post_lp_ += alpha * (sig - post_lp_);
 
-        out.filter_out = std::clamp(std::tanh(post_lp_ * 1.05f) * 0.88f, -1.0f, 1.0f);
+        out.filter_out = std::clamp(se_tanh(post_lp_ * 1.05f) * 0.88f, -1.0f, 1.0f);
         float vca_in = ctrl.ext_vca_in ? ext_vca_in : out.filter_out;
         out.main_out = std::clamp(dc_.Process(vca_in * out.env_out), -1.0f, 1.0f);
         return out;

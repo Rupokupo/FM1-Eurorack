@@ -40,7 +40,7 @@ public:
         float lp = 0.0f;
         for (int os = 0; os < 2; ++os) {
             float fb = res * (stage_[3] - 0.5f * filt_in);
-            float x = std::tanh((filt_in - fb) * drive);
+            float x = se_tanh((filt_in - fb) * drive);
             stage_[0] += (f * 0.5f) * (x - stage_[0]);
             stage_[1] += (f * 0.5f) * (stage_[0] - stage_[1]);
             stage_[2] += (f * 0.5f) * (stage_[1] - stage_[2]);

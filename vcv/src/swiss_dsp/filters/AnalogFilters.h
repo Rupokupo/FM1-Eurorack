@@ -40,8 +40,8 @@ public:
             : (G3 * p_[0].s + G2 * p_[1].s + G * p_[2].s + p_[3].s) / (1.0f + g0);
         float Gn = (poles == 3) ? G3 : G4;
 
-        float u = (in * (1.0f + k * bass_comp) - k * std::tanh(S)) / (1.0f + k * Gn);
-        u = std::tanh(u * drive);
+        float u = (in * (1.0f + k * bass_comp) - k * se_tanh(S)) / (1.0f + k * Gn);
+        u = se_tanh(u * drive);
 
         float y0 = p_[0].ProcessLP(u, g0);
         float y1 = p_[1].ProcessLP(y0, g1);
@@ -65,19 +65,19 @@ public:
         float kl = std::clamp(res, 0.0f, 0.98f) * 2.15f;
 
         // HP med resonant bas-boost
-        float h1 = hp1_.ProcessHP(in + std::tanh(hp2_.s * kh), gh);
+        float h1 = hp1_.ProcessHP(in + se_tanh(hp2_.s * kh), gh);
         float hp_out = hp2_.ProcessHP(h1, gh);
 
         // LP med diodklippning i feedback
-        float x = std::tanh(hp_out * drive);
+        float x = se_tanh(hp_out * drive);
         float fb = DiodeClip((lp1_.s - lp2_.s) * kl);
         float l1 = lp1_.ProcessLP(x + fb, gl);
         return lp2_.ProcessLP(l1, gl);
     }
 private:
     static float DiodeClip(float x) {
-        if (x > 0.32f) return 0.32f + std::tanh((x - 0.32f) * 2.2f) * 0.45f;
-        if (x < -0.32f) return -0.32f + std::tanh((x + 0.32f) * 2.2f) * 0.45f;
+        if (x > 0.32f) return 0.32f + se_tanh((x - 0.32f) * 2.2f) * 0.45f;
+        if (x < -0.32f) return -0.32f + se_tanh((x + 0.32f) * 2.2f) * 0.45f;
         return x;
     }
     TptOnePole hp1_, hp2_, lp1_, lp2_;
