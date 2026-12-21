@@ -369,16 +369,18 @@ struct EuroTRKDisplay : TransparentWidget {
             {"SAVE", "LOAD", "MANUAL", "THEME", "FILL"},
             {"ACCENT", "GATE %", "HUMANIZE", "CC MOD", "PERF FILL"}
         };
-        float bx[5] = {131.5f, 150.2f, 168.9f, 187.6f, 206.3f};
-        for (int r = 0; r < 10; r++) for (int c = 0; c < 5; c++) txt(vg, bx[c], 16.5f + r * 10.35f, 9.8f, lbl, NVG_ALIGN_CENTER, BL[r][c]);
+        float bx[5] = {128.0f, 143.8f, 159.6f, 175.4f, 191.2f};
+        txt(vg, 159.6f, 10.2f, 10.5f, cyan, NVG_ALIGN_CENTER, "TRACKER CONSOLE (50)");
+        for (int r = 0; r < 10; r++) for (int c = 0; c < 5; c++) txt(vg, bx[c], 17.6f + r * 10.25f, 8.4f, lbl, NVG_ALIGN_CENTER, BL[r][c]);
 
         static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "P.V/O", "P.GT", "P.CV"};
-        for (int i = 0; i < 8; i++) txt(vg, 238.14f, 13.0f + i * 13.8f, 9.2f, lbl, NVG_ALIGN_CENTER, VL[i]);
+        txt(vg, 212.8f, 10.2f, 9.8f, cyan, NVG_ALIGN_CENTER, "SYNC/IO");
+        for (int i = 0; i < 8; i++) txt(vg, 212.8f, 15.6f + i * 13.4f, 8.6f, lbl, NVG_ALIGN_CENTER, VL[i]);
 
-        txt(vg, 297.04f, 11.5f, 11.8f, lbl, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
-        for (int c = 0; c < 8; c++) { float y = 17.5f + c * 12.6f; char l1[6], l2[6]; std::snprintf(l1, 6, "T%02d", c + 1); std::snprintf(l2, 6, "T%02d", c + 9); txt(vg, 251.24f, y + 6.5f, 10.6f, lbl, NVG_ALIGN_LEFT, l1); txt(vg, 302.24f, y + 6.5f, 10.6f, lbl, NVG_ALIGN_LEFT, l2); }
-        txt(vg, 264.24f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "V/O"); txt(vg, 275.44f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "GT"); txt(vg, 286.64f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "MOD");
-        txt(vg, 315.24f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "V/O"); txt(vg, 326.44f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "GT"); txt(vg, 337.64f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "MOD");
+        txt(vg, 278.0f, 10.2f, 11.8f, lbl, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
+        for (int c = 0; c < 8; c++) { float y = 17.5f + c * 12.6f; char l1[6], l2[6]; std::snprintf(l1, 6, "T%02d", c + 1); std::snprintf(l2, 6, "T%02d", c + 9); txt(vg, 231.0f, y + 6.5f, 10.6f, lbl, NVG_ALIGN_LEFT, l1); txt(vg, 281.5f, y + 6.5f, 10.6f, lbl, NVG_ALIGN_LEFT, l2); }
+        txt(vg, 243.5f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "V/O"); txt(vg, 254.5f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "GT"); txt(vg, 265.5f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "MOD");
+        txt(vg, 294.0f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "V/O"); txt(vg, 305.0f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "GT"); txt(vg, 316.0f, 16.2f, 9.8f, lbl, NVG_ALIGN_CENTER, "MOD");
     }
 };
 struct EuroTRK16Widget : ModuleWidget {
@@ -400,28 +402,28 @@ struct EuroTRK16Widget : ModuleWidget {
             {EuroTRK16::SAVE_PARAM, EuroTRK16::LOAD_PARAM, EuroTRK16::MANUAL_PARAM, EuroTRK16::THEME_PARAM, EuroTRK16::FILL_PARAM},
             {EuroTRK16::ACC_PARAM, EuroTRK16::GATEP_PARAM, EuroTRK16::HUM_PARAM, EuroTRK16::CCMOD_PARAM, EuroTRK16::PFILL_PARAM}
         };
-        float bx[5] = {131.5f, 150.2f, 168.9f, 187.6f, 206.3f};
+        float bx[5] = {128.0f, 143.8f, 159.6f, 175.4f, 191.2f};
         for (int r = 0; r < 10; r++) for (int c = 0; c < 5; c++) {
-            float y = 20.3f + r * 10.35f;
+            float y = 21.3f + r * 10.25f;
             if (r == 7 && c == 0) addParam(createParamCentered<Trimpot>(mm2px(Vec(bx[c], y)), module, grid[r][c]));
             else addParam(createParamCentered<VCVButton>(mm2px(Vec(bx[c], y)), module, grid[r][c]));
         }
-        addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(124.2f, 20.3f)), module, EuroTRK16::PLAY_LIGHT));
-        addChild(createLightCentered<SmallLight<RedLight>>(mm2px(Vec(175.9f, 20.3f)), module, EuroTRK16::REC_LIGHT));
-        addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(124.2f, 30.65f)), module, EuroTRK16::SLOT_A_LIGHT));
-        addChild(createLightCentered<SmallLight<YellowLight>>(mm2px(Vec(138.8f, 30.65f)), module, EuroTRK16::SLOT_B_LIGHT));
+        addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(121.8f, 21.3f)), module, EuroTRK16::PLAY_LIGHT));
+        addChild(createLightCentered<SmallLight<RedLight>>(mm2px(Vec(165.8f, 21.3f)), module, EuroTRK16::REC_LIGHT));
+        addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(121.8f, 31.55f)), module, EuroTRK16::SLOT_A_LIGHT));
+        addChild(createLightCentered<SmallLight<YellowLight>>(mm2px(Vec(134.2f, 31.55f)), module, EuroTRK16::SLOT_B_LIGHT));
 
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(238.14f, 18.0f + 0 * 13.8f)), module, EuroTRK16::CLK_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(238.14f, 18.0f + 1 * 13.8f)), module, EuroTRK16::RST_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(238.14f, 18.0f + 2 * 13.8f)), module, EuroTRK16::REC_VOCT_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(238.14f, 18.0f + 3 * 13.8f)), module, EuroTRK16::REC_GATE_INPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(238.14f, 18.0f + 4 * 13.8f)), module, EuroTRK16::CLK_OUTPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(238.14f, 18.0f + 5 * 13.8f)), module, EuroTRK16::VOCT_OUTPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(238.14f, 18.0f + 6 * 13.8f)), module, EuroTRK16::GATE_OUTPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(238.14f, 18.0f + 7 * 13.8f)), module, EuroTRK16::CVMOD_OUTPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(212.8f, 20.4f + 0 * 13.4f)), module, EuroTRK16::CLK_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(212.8f, 20.4f + 1 * 13.4f)), module, EuroTRK16::RST_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(212.8f, 20.4f + 2 * 13.4f)), module, EuroTRK16::REC_VOCT_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(212.8f, 20.4f + 3 * 13.4f)), module, EuroTRK16::REC_GATE_INPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(212.8f, 20.4f + 4 * 13.4f)), module, EuroTRK16::CLK_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(212.8f, 20.4f + 5 * 13.4f)), module, EuroTRK16::VOCT_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(212.8f, 20.4f + 6 * 13.4f)), module, EuroTRK16::GATE_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(212.8f, 20.4f + 7 * 13.4f)), module, EuroTRK16::CVMOD_OUTPUT));
 
         for (int c = 0; c < 16; c++) {
-            float y = 23.2f + (c % 8) * 12.6f, x0 = (c < 8) ? 264.24f : 315.24f;
+            float y = 23.2f + (c % 8) * 12.6f, x0 = (c < 8) ? 243.5f : 294.0f;
             addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0, y)), module, EuroTRK16::MONO_VOCT + c));
             addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0 + 11.2f, y)), module, EuroTRK16::MONO_GATE + c));
             addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0 + 22.4f, y)), module, EuroTRK16::MONO_CVMOD + c));
