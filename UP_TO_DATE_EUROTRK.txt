@@ -86,3 +86,9 @@
    - EuroKick-80, EuroSnare-80, EuroHat-80 (10HP vardera i matchande 80-tals målad stålplåt)
 3. Spara de 3 färdiga VCV Factory-patcharna i vcv/presets/EuroTRK16/ (enbart Rupokupo-moduler + VCV Mixer/Audio).
 4. Bygg Windows + Linux .vcvplugin, mergea v2.4.8-dev -> origin/main (utan Rack-SDK/ eller UP_TO_DATE_*.txt), skapa publik GitHub-release v2.4.8 och skicka in Rupokupo till VCV Library.
+
+--- STATUS & ATT GÖRA EFTER v2.4.8 PUBLIC RELEASE ---
+[KLAR] Publik GitHub-release v2.4.8 skapad med alla 13 filer (VCV Win/Lin, FM-1 .bin, PC .exe, Linux, Pi arm64/armhf, Manualer EN/SWE + SHA256SUMS.txt).
+1. Skicka in EuroTRK v2.4.8 till VCV Library (https://github.com -> subdir: vcv, commit: main).
+2. Posta releasen + skärmbild på VCV Community Forum (Plugins & Modules) och r/vcvrack.
+3. Fortsätt testa & finjustera SynthHord-12 (12 motorer x 4 presets = 48 ljud) + EuroKick-80 / EuroSnare-80 / EuroHat-80 på v2.4.8-dev inför framtida v2.5.0.
