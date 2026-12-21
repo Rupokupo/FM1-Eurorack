@@ -74,7 +74,7 @@ struct EuroTRK16 : Module {
         else if (cmd == 0xE0u) { uint16_t v14 = (uint16_t)(d1 & 0x7Fu) | ((uint16_t)(d2 & 0x7Fu) << 7); cvmod[ch] = ((float)v14 - 8192.f) / 8192.f * 5.f; }
     }
     void process(const ProcessArgs& args) override {
-        g_vcv_inst = this; trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a; uint8_t tr = g_trk.sel_track & 15u, stp = g_trk.sel_step & 15u;
+        g_vcv_inst = this; trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a; uint8_t tr = g_trk.sel_track & 15u, stp = g_trk.sel_step & 127u;
         if (tPlay.process(params[PLAY_PARAM].getValue())) { trk_play(); std::strcpy(g_vcv_msg, "Playing"); }
         if (tStop.process(params[STOP_PARAM].getValue())) { trk_stop(msNow); std::memset(gate, 0, sizeof(gate)); std::strcpy(g_vcv_msg, "Stopped"); }
         if (tRec.process(params[REC_PARAM].getValue())) { g_vcv_rec = !g_vcv_rec; std::strcpy(g_vcv_msg, g_vcv_rec ? "STEP REC ON (Keys or REC V/O+GT)" : "Step Rec Off"); }
@@ -89,14 +89,14 @@ struct EuroTRK16 : Module {
         if (tUndo.process(params[UNDO_PARAM].getValue())) { trk_tool_undo(); std::strcpy(g_vcv_msg, "Undo"); }
         if (tBank.process(params[BANK_PARAM].getValue())) { g_vcv_bank ^= 1; g_vcv_chain = 0; g_vcv_help = false; }
         if (tOrd.process(params[ORDER_PARAM].getValue())) { g_vcv_chain ^= 1; g_vcv_bank = 0; g_vcv_help = false; }
-        if (tClr.process(params[CLEAR_PARAM].getValue())) { trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[tr].steps[stp]; st->active = 0; st->tie = 0; g_trk.sel_step = (stp + 1u) & 15u; std::strcpy(g_vcv_msg, "Cleared Step"); }
+        if (tClr.process(params[CLEAR_PARAM].getValue())) { trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[tr].steps[stp]; st->active = 0; st->tie = 0; g_trk.sel_step = (stp + 1u) & 127u; std::strcpy(g_vcv_msg, "Cleared Step"); }
         if (tPol.process(params[CVPOL_PARAM].getValue())) { uint8_t np = (g_trk.cv_pol[tr] + 1u) % 3u; static const char* PN[3]={"Bipolar -5..+5V","Unipolar 0..+5V","Invert/Ducking"}; trk_tool_cv_pol(np); std::snprintf(g_vcv_msg, 80, "CV T%02u: %s", tr+1, PN[np]); }
         if (tPre.process(params[PRESET_PARAM].getValue())) { presetIdx = (presetIdx + 1u) & 3u; static const char* PR[4]={"Techno","Amen Break","IDM","Bassline"}; trk_tool_preset(presetIdx); for(int i=0;i<16;i++){ s->patterns[0].tracks[i].midi_ch=i; s->patterns[1].tracks[i].midi_ch=i; } s->active_tracks=16; std::snprintf(g_vcv_msg, 80, "Preset: %s", PR[presetIdx]); }
         if (tMan.process(params[MANUAL_PARAM].getValue())) { g_vcv_help = !g_vcv_help; g_vcv_bank = 0; g_vcv_chain = 0; g_vcv_hpage = 0; }
         if (tClkDiv.process(params[CLKDIV_PARAM].getValue())) { uint8_t d = trk_step_clk_div(s->patterns[g_trk.sel_pattern & 1u].tracks[tr].clk_div, 1); s->patterns[g_trk.sel_pattern & 1u].tracks[tr].clk_div = d; if (d > 128u) std::snprintf(g_vcv_msg, 80, "Trk %02u ClkDiv: %ux (Fast)", tr + 1u, d - 128u); else std::snprintf(g_vcv_msg, 80, "Trk %02u ClkDiv: /%u", tr + 1u, d); }
         if (tOctDn.process(params[OCTDN_PARAM].getValue())) { if (g_trk.octave > -2) g_trk.octave--; std::snprintf(g_vcv_msg, 80, "Octave: %d", g_trk.octave); }
         if (tOctUp.process(params[OCTUP_PARAM].getValue())) { if (g_trk.octave < 3) g_trk.octave++; std::snprintf(g_vcv_msg, 80, "Octave: %d", g_trk.octave); }
-        if (tTie.process(params[TIE_PARAM].getValue())) { trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[tr].steps[stp]; st->active = 0; st->tie = 1; g_trk.sel_step = (stp + 1u) & 15u; std::strcpy(g_vcv_msg, "Inserted Tie ==="); }
+        if (tTie.process(params[TIE_PARAM].getValue())) { trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[tr].steps[stp]; st->active = 0; st->tie = 1; g_trk.sel_step = (stp + 1u) & 127u; std::strcpy(g_vcv_msg, "Inserted Tie ==="); }
         if (tProb.process(params[PROB_PARAM].getValue())) { trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[tr].steps[stp]; uint8_t np = (st->prob_2pct > 38u) ? 38u : (st->prob_2pct > 25u ? 25u : (st->prob_2pct > 13u ? 13u : 50u)); st->prob_2pct = np; std::snprintf(g_vcv_msg, 80, "Step Prob: %u%%", np * 2u); }
         if (tTrspUp.process(params[TRSPUP_PARAM].getValue())) { trk_tool_transpose(1); std::snprintf(g_vcv_msg, 80, "Transposed T%02u +1", tr + 1u); }
         if (tTrspDn.process(params[TRSPDN_PARAM].getValue())) { trk_tool_transpose(-1); std::snprintf(g_vcv_msg, 80, "Transposed T%02u -1", tr + 1u); }
@@ -124,7 +124,7 @@ struct EuroTRK16 : Module {
         if (tPFill.process(params[PFILL_PARAM].getValue())) { g_trk.momentary_fill ^= 1u; std::snprintf(g_vcv_msg,80,"Performance FILL: %s",g_trk.momentary_fill?"ACTIVE":"OFF"); }
         if (tSave.process(params[SAVE_PARAM].getValue())) { std::string path = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l=trk_serialize_song(b,sizeof(b)); FILE* f=std::fopen(path.c_str(),"wb"); if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::snprintf(g_vcv_msg,80,"Saved BANK%02d.TRK",g_vcv_bsel);} }
         if (tLoad.process(params[LOAD_PARAM].getValue())) { std::string path = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); FILE* f=std::fopen(path.c_str(),"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n=std::fread(b,1,sizeof(b),f);std::fclose(f);if(vcvLoadTrkBuffer(b,n))std::snprintf(g_vcv_msg,80,"Loaded BANK%02d.TRK",g_vcv_bsel);else std::snprintf(g_vcv_msg,80,"Invalid BANK%02d.TRK",g_vcv_bsel);} else std::snprintf(g_vcv_msg,80,"BANK%02d empty (Right-click to browse)",g_vcv_bsel); }
-        if (g_vcv_rec && inputs[REC_GATE_INPUT].isConnected() && tRecGt.process(inputs[REC_GATE_INPUT].getVoltage())) { int nn = (int)std::round(inputs[REC_VOCT_INPUT].getVoltage() * 12.f + 60.f); if (nn < 0) nn = 0; if (nn > 127) nn = 127; trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[tr].steps[stp]; st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50u; g_trk.sel_step = (stp + 1u) & 15u; }
+        if (g_vcv_rec && inputs[REC_GATE_INPUT].isConnected() && tRecGt.process(inputs[REC_GATE_INPUT].getVoltage())) { int nn = (int)std::round(inputs[REC_VOCT_INPUT].getVoltage() * 12.f + 60.f); if (nn < 0) nn = 0; if (nn > 127) nn = 127; trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[tr].steps[stp]; st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50u; g_trk.sel_step = (stp + 1u) & 127u; }
         if (tRst.process(inputs[RST_INPUT].getVoltage())) { trk_stop(msNow); trk_play(); }
         if (!inputs[CLK_INPUT].isConnected()) s->bpm = (uint16_t)params[BPM_PARAM].getValue();
         else if (tClk.process(inputs[CLK_INPUT].getVoltage())) trk_midi_rx_realtime(0xF8u, msNow);
@@ -226,19 +226,19 @@ struct EuroTRKDisplay : TransparentWidget {
             return true;
         }
         trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
-        trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[g_trk.sel_track & 15u].steps[g_trk.sel_step & 15u];
-        if (k == GLFW_KEY_UP) { g_trk.sel_step = (g_trk.sel_step + 15u) & 15u; return true; }
-        if (k == GLFW_KEY_DOWN) { g_trk.sel_step = (g_trk.sel_step + 1u) & 15u; return true; }
+        trk_step_t* st = &s->patterns[g_trk.sel_pattern & 1u].tracks[g_trk.sel_track & 15u].steps[g_trk.sel_step & 127u];
+        if (k == GLFW_KEY_UP) { g_trk.sel_step = (g_trk.sel_step + 127u) & 127u; return true; }
+        if (k == GLFW_KEY_DOWN) { g_trk.sel_step = (g_trk.sel_step + 1u) & 127u; return true; }
         if (k == GLFW_KEY_LEFT) { g_trk.sel_track = (g_trk.sel_track + 15u) & 15u; return true; }
         if (k == GLFW_KEY_RIGHT) { g_trk.sel_track = (g_trk.sel_track + 1u) & 15u; return true; }
         if (k == GLFW_KEY_SPACE) { g_trk.playing ? trk_stop(0) : trk_play(); return true; }
         if (k == GLFW_KEY_TAB) { g_trk.sel_pattern ^= 1u; return true; }
         if (k == GLFW_KEY_F1 && g_trk.octave > -2) { g_trk.octave--; return true; }
         if (k == GLFW_KEY_F2 && g_trk.octave < 3) { g_trk.octave++; return true; }
-        if (k == GLFW_KEY_BACKSPACE || k == GLFW_KEY_DELETE) { st->active = 0; st->tie = 0; g_trk.sel_step = (g_trk.sel_step + 1u) & 15u; return true; }
-        if (k == GLFW_KEY_MINUS || k == GLFW_KEY_SLASH) { st->active = 0; st->tie = 1; g_trk.sel_step = (g_trk.sel_step + 1u) & 15u; return true; }
+        if (k == GLFW_KEY_BACKSPACE || k == GLFW_KEY_DELETE) { st->active = 0; st->tie = 0; g_trk.sel_step = (g_trk.sel_step + 1u) & 127u; return true; }
+        if (k == GLFW_KEY_MINUS || k == GLFW_KEY_SLASH) { st->active = 0; st->tie = 1; g_trk.sel_step = (g_trk.sel_step + 1u) & 127u; return true; }
         int sm = keySemi(k);
-        if (sm >= 0) { int nn = 48 + g_trk.octave * 12 + sm; if (nn < 0) nn = 0; if (nn > 127) nn = 127; st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50u; g_trk.sel_step = (g_trk.sel_step + 1u) & 15u; return true; }
+        if (sm >= 0) { int nn = 48 + g_trk.octave * 12 + sm; if (nn < 0) nn = 0; if (nn > 127) nn = 127; st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50u; g_trk.sel_step = (g_trk.sel_step + 1u) & 127u; return true; }
         return false;
     }
     void onSelectKey(const SelectKeyEvent& e) override { if ((e.action == GLFW_PRESS || e.action == GLFW_REPEAT) && handleKey(e.key, e.mods)) { e.consume(this); return; } TransparentWidget::onSelectKey(e); }
@@ -332,7 +332,8 @@ struct EuroTRKDisplay : TransparentWidget {
             }
         } else {
             trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
-            uint8_t pi = g_trk.sel_pattern & 1u, cur = g_trk.cur_step[0] & 15u;
+            uint8_t pi = g_trk.sel_pattern & 1u, cur = g_trk.cur_step[0] & 127u;
+            int rOff = g_trk.playing ? ((cur / 16u) * 16) : (((g_trk.sel_step & 127u) / 16u) * 16);
             trk_pattern_t* pat = &s->patterns[pi];
             char hdr[96]; std::snprintf(hdr, sizeof(hdr), "EUROTRK-16 | %.8s | SL:%c | P%u | %uBPM | [%s]%s", s->name, g_trk.active_slot ? 'B' : 'A', pi + 1, s->bpm, g_trk.playing ? "PLAY" : "STOP", g_vcv_rec ? " [REC]" : (focused ? " [KBD]" : ""));
             txt(vg, 7.5f, 12.8f, 13.2f, g_vcv_rec ? nvgRGB(255,105,105) : (g_trk.playing ? grn : cyan), NVG_ALIGN_LEFT, hdr);
@@ -350,15 +351,16 @@ struct EuroTRKDisplay : TransparentWidget {
                 txt(vg, xm, 18.6f, 15.5f, m ? nvgRGB(255,110,110) : (t == (g_trk.sel_track & 15u) ? nvgRGB(10,15,20) : lbl), NVG_ALIGN_CENTER, hd);
             }
             static const char* NN[12] = {"C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"};
-            for (int r = 0; r < 16; r++) {
-                float ym = 24.8f + r * 5.85f;
+            for (int row = 0; row < 16; row++) {
+                int r = rOff + row;
+                float ym = 24.8f + row * 5.85f;
                 if ((r % 4) == 0) { Vec b4 = mm2px(Vec(6.8f, ym - 3.8f)), s4 = mm2px(Vec(111.4f, 5.3f)); nvgBeginPath(vg); nvgRect(vg, b4.x, b4.y, s4.x, s4.y); nvgFillColor(vg, nvgRGBA(255,255,255,22)); nvgFill(vg); }
                 if (r == cur && g_trk.playing) { Vec bp = mm2px(Vec(6.8f, ym - 3.8f)), bs = mm2px(Vec(111.4f, 5.3f)); nvgBeginPath(vg); nvgRect(vg, bp.x, bp.y, bs.x, bs.y); nvgFillColor(vg, nvgRGBA(0,185,220,75)); nvgFill(vg); }
-                char rn[4]; std::snprintf(rn, 4, "%02d", r); txt(vg, 7.6f, ym, 14.5f, lbl, NVG_ALIGN_LEFT, rn);
+                char rn[5]; std::snprintf(rn, 5, "%03d", r); txt(vg, 7.2f, ym, 12.8f, lbl, NVG_ALIGN_LEFT, rn);
                 for (int i = 0; i < 8; i++) {
                     int t = tOff + i;
                     float xm = 19.5f + i * 12.6f;
-                    if (t == (g_trk.sel_track & 15u) && r == (g_trk.sel_step & 15u)) { Vec cp = mm2px(Vec(xm - 5.6f, ym - 3.7f)), cs = mm2px(Vec(11.2f, 5.1f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, g_vcv_rec ? nvgRGB(255,95,95) : nvgRGB(0, 185, 220)); nvgFill(vg); }
+                    if (t == (g_trk.sel_track & 15u) && r == (g_trk.sel_step & 127u)) { Vec cp = mm2px(Vec(xm - 5.6f, ym - 3.7f)), cs = mm2px(Vec(11.2f, 5.1f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, g_vcv_rec ? nvgRGB(255,95,95) : nvgRGB(0, 185, 220)); nvgFill(vg); }
                     trk_track_t* trk = &pat->tracks[t]; trk_step_t* st = &trk->steps[r]; char cell[8];
                     if (trk->type == TRK_TYPE_CLK) {
                         uint8_t cd = trk->clk_div ? trk->clk_div : 1u;
@@ -372,7 +374,7 @@ struct EuroTRKDisplay : TransparentWidget {
                     } else {
                         if (st->tie) std::strcpy(cell, "==="); else if (st->active) std::snprintf(cell, 8, "%s%d", NN[st->note % 12], (st->note / 12) - 1); else std::strcpy(cell, "---");
                     }
-                    txt(vg, xm, ym, 16.5f, (t == (g_trk.sel_track & 15u) && r == (g_trk.sel_step & 15u)) ? nvgRGB(10,15,20) : lbl, NVG_ALIGN_CENTER, cell);
+                    txt(vg, xm, ym, 16.5f, (t == (g_trk.sel_track & 15u) && r == (g_trk.sel_step & 127u)) ? nvgRGB(10,15,20) : lbl, NVG_ALIGN_CENTER, cell);
                 }
             }
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
