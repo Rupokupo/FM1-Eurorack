@@ -225,3 +225,4 @@ uint32_t trk_export_mid(uint8_t *dst, uint32_t max_len);
 uint8_t trk_easter_egg_name(const char *name);
 uint8_t trk_easter_egg_konami(uint8_t dir);
 #endif /* FM1_TRACKER_H */
+int trk_import_mid(const uint8_t *buf, size_t fsize);

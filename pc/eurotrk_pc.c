@@ -137,80 +137,15 @@ static uint32_t r_vlq(const uint8_t *p, size_t max, size_t *pos) {
     return v;
 }
 static int import_midi_file(const char *path) {
-    FILE *f = fopen(path, "rb");
-    if (!f) return 0;
+    FILE *f = fopen(path, "rb"); if (!f) return 0;
     fseek(f, 0, SEEK_END); long fsize = ftell(f); fseek(f, 0, SEEK_SET);
     if (fsize < 14 || fsize > 4 * 1024 * 1024) { fclose(f); return 0; }
     uint8_t *buf = (uint8_t *)malloc((size_t)fsize);
     if (!buf) { fclose(f); return 0; }
     fread(buf, 1, (size_t)fsize, f); fclose(f);
-    if (memcmp(buf, "MThd", 4) != 0) { free(buf); return 0; }
-    uint32_t hdr_len = r_be32(buf + 4);
-    uint16_t div = r_be16(buf + 12);
-    if (div == 0 || (div & 0x8000u)) div = 480;
-    uint32_t tp16 = (div / 4u) ? (div / 4u) : 1u;
-
-    trk_midi_panic(); trk_save_undo();
-    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
-    trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
-    for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) {
-        pat->tracks[t].length = 64u; pat->tracks[t].midi_ch = t;
-        for (uint32_t i = 0; i < TRK_MAX_STEPS; i++) {
-            memset(&pat->tracks[t].steps[i], 0, sizeof(trk_step_t));
-            pat->tracks[t].steps[i].prob_2pct = 50u; pat->tracks[t].steps[i].ratchet = 1u;
-        }
-    }
-    uint8_t act_n[16]; uint32_t st_step[16];
-    memset(act_n, 0xFF, sizeof(act_n)); memset(st_step, 0, sizeof(st_step));
-    size_t pos = 8 + hdr_len; uint8_t max_ch = 4; uint32_t max_st = 16;
-
-    while (pos + 8 <= (size_t)fsize) {
-        uint32_t clen = r_be32(buf + pos + 4); pos += 8;
-        if (pos + clen > (size_t)fsize) break;
-        if (memcmp(buf + pos - 8, "MTrk", 4) == 0) {
-            size_t tp = pos, te = pos + clen; uint32_t ticks = 0; uint8_t rstat = 0;
-            while (tp < te) {
-                ticks += r_vlq(buf, te, &tp);
-                if (tp >= te) break;
-                uint8_t st = buf[tp];
-                if (st & 0x80u) { tp++; if (st < 0xF0u) rstat = st; } else st = rstat;
-                if (st == 0xFFu) {
-                    if (tp >= te) break;
-                    uint8_t mt = buf[tp++]; uint32_t ml = r_vlq(buf, te, &tp);
-                    if (mt == 0x51u && ml == 3 && tp + 3 <= te) {
-                        uint32_t us = ((uint32_t)buf[tp]<<16)|((uint32_t)buf[tp+1]<<8)|buf[tp+2];
-                        if (us > 0) { uint32_t b = 60000000u / us; if (b >= 40 && b <= 240) s->bpm = (uint16_t)b; }
-                    }
-                    tp += ml;
-                } else if (st == 0xF0u || st == 0xF7u) { tp += r_vlq(buf, te, &tp); }
-                else {
-                    uint8_t cmd = st & 0xF0u, ch = st & 0x0Fu;
-                    uint8_t d1 = (tp < te) ? buf[tp++] : 0;
-                    uint8_t d2 = (cmd != 0xC0u && cmd != 0xD0u && tp < te) ? buf[tp++] : 0;
-                    uint32_t step = (ticks + tp16 / 2u) / tp16;
-                    if (cmd == 0x90u && d2 > 0 && step < TRK_MAX_STEPS) {
-                        trk_step_t *ts = &pat->tracks[ch].steps[step];
-                        ts->active = 1u; ts->tie = 0u; ts->note = d1 & 0x7Fu;
-                        ts->accent = (d2 >= 115) ? 2u : (d2 <= 75 ? 1u : 0u);
-                        act_n[ch] = d1 & 0x7Fu; st_step[ch] = step;
-                        if (ch + 1 > max_ch) max_ch = (uint8_t)(ch + 1);
-                        if (step + 1 > max_st) max_st = step + 1;
-                    } else if ((cmd == 0x80u || (cmd == 0x90u && d2 == 0)) && act_n[ch] == (d1 & 0x7Fu)) {
-                        uint32_t end = step < TRK_MAX_STEPS ? step : TRK_MAX_STEPS;
-                        for (uint32_t k = st_step[ch] + 1; k < end; k++)
-                            if (!pat->tracks[ch].steps[k].active) pat->tracks[ch].steps[k].tie = 1u;
-                        act_n[ch] = 0xFFu;
-                    }
-                }
-            }
-        }
-        pos += clen;
-    }
-    uint8_t slen = (max_st <= 16) ? 16 : (max_st <= 32 ? 32 : (max_st <= 64 ? 64 : 128));
-    s->active_tracks = max_ch > TRK_MAX_TRACKS ? TRK_MAX_TRACKS : max_ch;
-    for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) pat->tracks[t].length = slen;
-    free(buf);
-    snprintf(g_status, sizeof(g_status), "Imported MIDI (%u tracks, %u steps, %u BPM)", s->active_tracks, slen, s->bpm);
+    int pats = trk_import_mid(buf, (size_t)fsize); free(buf);
+    if (!pats) return 0;
+    snprintf(g_status, sizeof(g_status), "Imported MIDI (%u tracks, %d pat%s, %u BPM)", g_trk.slot_a.active_tracks, pats, pats > 1 ? "s (P1->P2)" : "", g_trk.slot_a.bpm);
     return 1;
 }
 

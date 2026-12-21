@@ -467,6 +467,27 @@ struct EuroTRK16Widget : ModuleWidget {
             char* path = osdialog_file(OSDIALOG_SAVE, nullptr, "SONG01.TRK", flt); osdialog_filters_free(flt);
             if (path) { static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l = trk_serialize_song(b,sizeof(b)); FILE* f = std::fopen(path,"wb"); if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::strcpy(g_vcv_msg,"Saved .TRK Song");} std::free(path); }
         }));
+        menu->addChild(createMenuItem("Import .MID File...", "", []() {
+            osdialog_filters* flt = osdialog_filters_parse("Standard MIDI:mid,midi,MID");
+            char* path = osdialog_file(OSDIALOG_OPEN, nullptr, nullptr, flt); osdialog_filters_free(flt);
+            if (path) {
+                FILE* f = std::fopen(path, "rb");
+                if (f) {
+                    std::fseek(f, 0, SEEK_END); long sz = std::ftell(f); std::fseek(f, 0, SEEK_SET);
+                    if (sz > 14 && sz < 4 * 1024 * 1024) {
+                        std::vector<uint8_t> mb((size_t)sz);
+                        std::fread(mb.data(), 1, (size_t)sz, f);
+                        int np = trk_import_mid(mb.data(), mb.size());
+                        if (np > 0) {
+                            g_trk.slot_a.active_tracks = g_trk.slot_b.active_tracks = 16;
+                            std::snprintf(g_vcv_msg, 80, "Imported .MID (%d pat%s, %u BPM)", np, np > 1 ? "s P1->P2" : "", g_trk.slot_a.bpm);
+                        } else std::strcpy(g_vcv_msg, "Invalid .MID File");
+                    }
+                    std::fclose(f);
+                }
+                std::free(path);
+            }
+        }));
         menu->addChild(createMenuItem("Export .MID File...", "", []() {
             osdialog_filters* flt = osdialog_filters_parse("Standard MIDI:mid,MID");
             char* path = osdialog_file(OSDIALOG_SAVE, nullptr, "EuroTRK.mid", flt); osdialog_filters_free(flt);
