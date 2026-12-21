@@ -370,7 +370,6 @@ struct EuroTRKDisplay : TransparentWidget {
             {"ACCENT", "GATE %", "HUMANIZE", "CC MOD", "PERF FILL"}
         };
         float bx[5] = {131.1f, 147.1f, 163.1f, 179.1f, 195.1f};
-        txt(vg, 159.6f, 10.2f, 10.5f, cyan, NVG_ALIGN_CENTER, "TRACKER CONSOLE (50)");
         for (int r = 0; r < 10; r++) for (int c = 0; c < 5; c++) txt(vg, bx[c], 17.6f + r * 10.25f, 8.4f, lbl, NVG_ALIGN_CENTER, BL[r][c]);
 
         static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "P.V/O", "P.GT", "P.CV"};
