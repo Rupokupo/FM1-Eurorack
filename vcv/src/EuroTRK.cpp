@@ -385,16 +385,16 @@ struct EuroTRKDisplay : TransparentWidget {
             {"PLAY", "STOP", "REC", "PAT", "TURING"},
             {"SLOT A/B", "GROOVE", "CLK DIV", "DIR", "CHORD"},
             {"OCT -", "OCT +", "RATCHET", "COND", "ARP"},
-            {"MUTE", "SOLO", "GEN", "LEN", "AUTO LFO"},
-            {"COPY", "PASTE", "UNDO", "TIE ===", "OCTAVIZE"},
+            {"MUTE", "SOLO", "GEN", "LEN", "AUTOLFO"},
+            {"COPY", "PASTE", "UNDO", "TIE ===", "OCTVIZE"},
             {"PROB", "TRSP +1", "TRSP -1", "SCALE", "REVERSE"},
             {"BANK", "ORDER", "CLEAR", "TRK TYP", "INVERT"},
             {"BPM", "CV-POL", "PRESET", "SLIDE", "ROTATE"},
             {"SAVE", "LOAD", "MANUAL", "THEME", "FILL"},
-            {"ACCENT", "GATE %", "HUMANIZE", "CC MOD", "PERF FILL"}
+            {"ACCENT", "GATE %", "HUMANIZ", "CC MOD", "P.FILL"}
         };
         float bx[5] = {131.1f, 147.1f, 163.1f, 179.1f, 195.1f};
-        for (int r = 0; r < 10; r++) for (int c = 0; c < 5; c++) txt(vg, bx[c], 17.6f + r * 10.25f, 8.4f, lbl, NVG_ALIGN_CENTER, BL[r][c]);
+        for (int r = 0; r < 10; r++) for (int c = 0; c < 5; c++) txt(vg, bx[c], 17.5f + r * 10.25f, 10.2f, nvgRGB(255,255,255), NVG_ALIGN_CENTER, BL[r][c]);
 
         static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "P.V/O", "P.GT", "P.CV"};
         txt(vg, 217.2f, 10.2f, 9.8f, cyan, NVG_ALIGN_CENTER, "SYNC/IO");

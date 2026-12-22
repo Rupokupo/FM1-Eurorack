@@ -102,3 +102,6 @@
 6. Uppdatera de inbyggda MANUAL-sidorna (1-9) i EuroTRK VCV-modulen med 67HP 50-knapparskonsolen, 16 patterns (2048 steg) och automatisk Song Order.
 7. Bygg om Linux-desktop (linux/eurotrk_linux.c) med samma 16-patterns (2048 steg) motor och synka ut den färdiga v2.4.8-uppdateringen till publika origin/main.
 8. Skicka in EuroTRK till VCV Library och posta skärmbild på VCV Community Forum + r/vcvrack.
+
+--- UTVÄRDERING / FRAMTIDA IDÉ ---
+9. [UTVÄRDERING] Minska antalet fysiska knappar i VCV-modulen (från 50 st) genom att ge enskilda knappar dubbla funktioner (t.ex. SHIFT-knapp / kort vs långt tryck / kontextberoende knappar) för en ännu kompaktare och renare panel.
