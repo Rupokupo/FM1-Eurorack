@@ -168,7 +168,8 @@ struct EuroTRKDisplay : TransparentWidget {
                 if (g_vcv_help) { g_vcv_hpage = (g_vcv_hpage + 1) % 9; e.consume(this); return; }
                 int tOff = ((g_trk.sel_track & 15u) >= 8) ? 8 : 0;
                 int col = (int)((xm - 13.2f) / 12.6f);
-                if (col < 0) col = 0; if (col > 7) col = 7;
+                if (col < 0) col = 0;
+                if (col > 7) col = 7;
                 g_trk.sel_track = (uint8_t)(tOff + col);
                 int r = (int)((ym - 20.5f) / 5.85f);
                 if (r >= 0 && r < 16) g_trk.sel_step = (uint8_t)r;
@@ -347,8 +348,8 @@ struct EuroTRKDisplay : TransparentWidget {
                 else if (cd > 1u) std::snprintf(hd, 8, "T%d/%u", t + 1, cd);
                 else std::snprintf(hd, 8, "T%02d", t + 1);
                 float xm = 19.5f + i * 12.6f;
-                if (t == (g_trk.sel_track & 15u)) { Vec hp = mm2px(Vec(xm - 5.6f, 14.5f)), hs = mm2px(Vec(11.2f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, hp.x, hp.y, hs.x, hs.y); nvgFillColor(vg, nvgRGB(0,185,220)); nvgFill(vg); }
-                txt(vg, xm, 18.6f, 15.5f, m ? nvgRGB(255,110,110) : (t == (g_trk.sel_track & 15u) ? nvgRGB(10,15,20) : lbl), NVG_ALIGN_CENTER, hd);
+                if (t == (int)(g_trk.sel_track & 15u)) { Vec hp = mm2px(Vec(xm - 5.6f, 14.5f)), hs = mm2px(Vec(11.2f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, hp.x, hp.y, hs.x, hs.y); nvgFillColor(vg, nvgRGB(0,185,220)); nvgFill(vg); }
+                txt(vg, xm, 18.6f, 15.5f, m ? nvgRGB(255,110,110) : (t == (int)(g_trk.sel_track & 15u) ? nvgRGB(10,15,20) : lbl), NVG_ALIGN_CENTER, hd);
             }
             static const char* NN[12] = {"C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"};
             for (int row = 0; row < 16; row++) {
@@ -360,7 +361,7 @@ struct EuroTRKDisplay : TransparentWidget {
                 for (int i = 0; i < 8; i++) {
                     int t = tOff + i;
                     float xm = 19.5f + i * 12.6f;
-                    if (t == (g_trk.sel_track & 15u) && r == (g_trk.sel_step & 127u)) { Vec cp = mm2px(Vec(xm - 5.6f, ym - 3.7f)), cs = mm2px(Vec(11.2f, 5.1f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, g_vcv_rec ? nvgRGB(255,95,95) : nvgRGB(0, 185, 220)); nvgFill(vg); }
+                    if (t == (int)(g_trk.sel_track & 15u) && r == (int)(g_trk.sel_step & 127u)) { Vec cp = mm2px(Vec(xm - 5.6f, ym - 3.7f)), cs = mm2px(Vec(11.2f, 5.1f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, g_vcv_rec ? nvgRGB(255,95,95) : nvgRGB(0, 185, 220)); nvgFill(vg); }
                     trk_track_t* trk = &pat->tracks[t]; trk_step_t* st = &trk->steps[r]; char cell[8];
                     if (trk->type == TRK_TYPE_CLK) {
                         uint8_t cd = trk->clk_div ? trk->clk_div : 1u;
@@ -374,7 +375,7 @@ struct EuroTRKDisplay : TransparentWidget {
                     } else {
                         if (st->tie) std::strcpy(cell, "==="); else if (st->active) std::snprintf(cell, 8, "%s%d", NN[st->note % 12], (st->note / 12) - 1); else std::strcpy(cell, "---");
                     }
-                    txt(vg, xm, ym, 16.5f, (t == (g_trk.sel_track & 15u) && r == (g_trk.sel_step & 127u)) ? nvgRGB(10,15,20) : lbl, NVG_ALIGN_CENTER, cell);
+                    txt(vg, xm, ym, 16.5f, (t == (int)(g_trk.sel_track & 15u) && r == (int)(g_trk.sel_step & 127u)) ? nvgRGB(10,15,20) : lbl, NVG_ALIGN_CENTER, cell);
                 }
             }
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);

@@ -4,7 +4,8 @@
 #include <algorithm>
 
 static inline float drum_tanh(float x) {
-    if (x > 2.8f) return 1.f; if (x < -2.8f) return -1.f;
+    if (x > 2.8f) return 1.f;
+    if (x < -2.8f) return -1.f;
     float x2 = x * x; return x * (27.f + x2) / (27.f + 9.f * x2);
 }
 static inline void dtxt(NVGcontext* vg, Widget* w, float xm, float ym, float sz, NVGcolor col, const char* s) {
