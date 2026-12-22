@@ -26,7 +26,7 @@ static bool vcvLoadTrkBuffer(const uint8_t* b, size_t n) {
         for (int sl = 0; sl < 2; sl++) {
             trk_song_file_t* sf = sl ? &g_trk.slot_b : &g_trk.slot_a;
             sf->active_tracks = 16;
-            for (int pt = 0; pt < 2; pt++)
+            for (int pt = 0; pt < (int)TRK_PATTERNS_MAX; pt++)
                 for (int i = 0; i < 16; i++) sf->patterns[pt].tracks[i].midi_ch = i;
         }
     }
@@ -148,7 +148,7 @@ struct EuroTRK16 : Module {
         json_t* j = json_object_get(root, "songHex");
         if (j && json_is_string(j)) {
             std::vector<uint8_t> d = string::fromBase64(json_string_value(j));
-            if (!d.empty()) { trk_deserialize_song(d.data(), (uint32_t)d.size()); for (int sl = 0; sl < 2; sl++) { trk_song_file_t* sf = sl ? &g_trk.slot_b : &g_trk.slot_a; sf->active_tracks = 16; for (int pt = 0; pt < 2; pt++) for (int i = 0; i < 16; i++) sf->patterns[pt].tracks[i].midi_ch = i; } }
+            if (!d.empty()) { trk_deserialize_song(d.data(), (uint32_t)d.size()); for (int sl = 0; sl < 2; sl++) { trk_song_file_t* sf = sl ? &g_trk.slot_b : &g_trk.slot_a; sf->active_tracks = 16; for (int pt = 0; pt < (int)TRK_PATTERNS_MAX; pt++) for (int i = 0; i < 16; i++) sf->patterns[pt].tracks[i].midi_ch = i; } }
         }
     }
 };

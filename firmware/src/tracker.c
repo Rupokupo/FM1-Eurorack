@@ -1140,7 +1140,7 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
             trk_track_t *tr = &s->patterns[p].tracks[t];
             memset(tr, 0, sizeof(trk_track_t));
             tr->length = 128u;
-            tr->midi_ch = t;
+            tr->midi_ch = t; tr->clk_div = 1u; tr->clk_note = 60u; tr->turing_lock = 100u;
             for (uint32_t i = 0; i < TRK_MAX_STEPS; i++) {
                 tr->steps[i].prob_2pct = 50u;
                 tr->steps[i].ratchet = 1u;
