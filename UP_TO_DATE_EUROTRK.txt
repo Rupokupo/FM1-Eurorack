@@ -132,3 +132,7 @@
    - Krymper .TRK-filer från ~134 KB till ~3-8 KB och ger tillbaka ~130 KB SRAM (inklusive Slot B) på M-VAVE FM-1.
 2. Storstädning & borttagning av död kod i firmware/src/:
    - Ta bort oanvända gamla Felucca-synt/FX/sample-filer som inte längre används av EuroTRK så att hela kodbasen blir kortare, renare och ännu snabbare att kompilera.
+
+--- ARKITEKTUR & REPO-STRUKTUR (EFTER v2.4.9) ---
+- Bryt ut SynthHord-12 (SwissArmySynth) och trummodulerna (EuroKick-80, EuroSnare-80, EuroHat-80) ur FM1-Eurorack till ett eget separat GitHub-repo och VCV Rack 2-pluginpaket.
+- Behåll FM1-Eurorack 100 % renodlat för EuroTRK (16-spårs Eurorack & MIDI-tracker för FM-1, VCV Rack 2, Windows, Linux och Raspberry Pi) inför inlämning till VCV Library.
