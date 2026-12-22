@@ -56,8 +56,6 @@ static void init_alsa(void) {
     alsa_connect(0);
 }
 
-static trk_pattern_t g_undo_pat;
-static int g_has_undo = 0;
 
 
 static unsigned long rgb(uint8_t r, uint8_t g, uint8_t b) { return ((unsigned long)r << 16) | ((unsigned long)g << 8) | b; }
