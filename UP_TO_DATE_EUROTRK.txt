@@ -117,4 +117,4 @@
 2. Alternativa minnesbesparingar för __PI32V2__ (FM-1 SRAM):
    - Variant A (1-Pattern Undo/Snapshot): Låt undo_buf och pat_snap spara aktivt pattern (trk_pattern_t) istället för hela låten (~16 KB sparat direkt med 100% .TRK-kompatibilitet).
    - Variant B (Slot B på SD-kort/Flash): Växla Slot A/B via tempfil på SD-kortet istället för dubbla låtar i RAM (~16 KB sparat).
-   - Variant C (64-stegs tak på FM-1): TRK_MAX_STEPS=64 enbart på __PI32V2__ (~28 KB sparat, ger plats för 4-8 patterns).
+   - REGEL: Samma TRK_MAX_STEPS=128 och 100% binär .TRK-kompatibilitet behålls ALLTID mellan FM-1, PC, Linux, Pi och VCV Rack 2.
