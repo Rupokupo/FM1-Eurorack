@@ -59,10 +59,6 @@ static void init_alsa(void) {
 static trk_pattern_t g_undo_pat;
 static int g_has_undo = 0;
 
-static void save_undo(void) {
-    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
-    g_undo_pat = s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX]; g_has_undo = 1;
-}
 
 static unsigned long rgb(uint8_t r, uint8_t g, uint8_t b) { return ((unsigned long)r << 16) | ((unsigned long)g << 8) | b; }
 static void save_c64_cfg(void) { FILE *f=fopen(".eurotrk_c64","wb"); if(f){fwrite("1",1,1,f);fclose(f);} }
