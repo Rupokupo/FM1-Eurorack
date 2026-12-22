@@ -118,3 +118,11 @@
    - Variant A (1-Pattern Undo/Snapshot): Låt undo_buf och pat_snap spara aktivt pattern (trk_pattern_t) istället för hela låten (~16 KB sparat direkt med 100% .TRK-kompatibilitet).
    - Variant B (Slot B på SD-kort/Flash): Växla Slot A/B via tempfil på SD-kortet istället för dubbla låtar i RAM (~16 KB sparat).
    - REGEL: Samma TRK_MAX_STEPS=128 och 100% binär .TRK-kompatibilitet behålls ALLTID mellan FM-1, PC, Linux, Pi och VCV Rack 2.
+
+--- V2.5.0 ROADMAP: KLASSISKA TRACKER-FUNKTIONER ANPASSADE FÖR EURORACK ---
+1. FT2 Classic Step Arpeggio (0xy - SID/Amiga-snabb växling på 1V/Oct per steg):
+   - Växlar tonhöjd (t.ex. 037 moll, 047 dur, 07C oktav+kvint) varje tick inom ett steg på monofonisk 1V/Oct för klassiska C64/Amiga-ackord på en enda analog VCO.
+2. NerdSEQ CVMOD Envelope Curves (Linjär / Exponentiell pluck / Log-svällning per steg):
+   - Låter varje steg forma 14-bitars CVMOD-utgången som en programmerbar funktionsgenerator (linjär ramp, exponentiell pluck eller logaritmisk swell) in i VCF, LPG eller VCA.
+3. Per-Track Groove & Micro-Timing (individuell shuffle/offset per spår):
+   - Individuell swing/shuffle och millisekund-offset per spår (T01-T16), så kick/bas kan gå spikrakt medan hi-hats har tung shuffle och lead ligger lätt tillbakalutad.
