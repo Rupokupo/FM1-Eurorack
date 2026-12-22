@@ -105,3 +105,6 @@
 
 --- UTVÄRDERING / FRAMTIDA IDÉ ---
 9. [UTVÄRDERING] Minska antalet fysiska knappar i VCV-modulen (från 50 st) genom att ge enskilda knappar dubbla funktioner (t.ex. SHIFT-knapp / kort vs långt tryck / kontextberoende knappar) för en ännu kompaktare och renare panel.
+
+--- NÄSTA PUBLIKA RELEASE: v2.4.9 ---
+* Allt i release-v2.4.9/ (67HP 50-kontrolls VCV-konsol, 16 patterns = 2048 steg, auto-Song Order vid .MID-import, auto-pattern vid editering, 0-warning bygge och uppdaterade EN/SWE-manualer) släpps samlat som publik v2.4.9 när du känner dig helt klar med testerna.
