@@ -62,6 +62,7 @@ typedef struct {
     uint8_t root_note;
     uint8_t scale;
     uint8_t turing_lock;
+    uint8_t pitch_follow;
     trk_step_t steps[TRK_MAX_STEPS];
 } trk_track_t;
 
@@ -136,6 +137,7 @@ typedef struct {
     uint8_t c64_unlocked;
     uint8_t ui_theme;
     uint8_t konami_pos;
+    uint8_t midi_thru;
 } trk_engine_t;
 
 extern trk_engine_t g_trk;
@@ -228,3 +230,6 @@ uint8_t trk_easter_egg_konami(uint8_t dir);
 int trk_import_mid(const uint8_t *buf, size_t fsize);
 void trk_step_cursor(int delta);
 const char* trk_load_demo_preset(uint8_t idx);
+void trk_midi_thru(uint8_t status, uint8_t d1, uint8_t d2);
+void trk_tool_pitch_follow(uint8_t src_track);
+const char* trk_tool_rhythm_preset(uint8_t style);

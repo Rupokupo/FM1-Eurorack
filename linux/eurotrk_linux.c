@@ -96,7 +96,7 @@ direct_io:
             fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET);
             if (sz > 0 && sz < 1024*1024) {
                 uint8_t *mb = (uint8_t *)malloc((size_t)sz);
-                if (mb && fread(mb,1,(size_t)sz,f) == (size_t)sz && trk_deserialize_song(mb,(uint32_t)sz))
+                if (mb && fread(mb,1,(size_t)sz,f) == (size_t)sz && trk_import_mid(mb,(size_t)sz))
                     snprintf(g_status, sizeof(g_status), "Imported MIDI: %s", path);
                 free(mb);
             }
@@ -141,11 +141,12 @@ static void poll_alsa_in(int *dirty) {
         else if (ev->type == SND_SEQ_EVENT_STOP) trk_midi_rx_realtime(0xFCu, 0);
         else if (ev->type == SND_SEQ_EVENT_NOTEON && ev->data.note.velocity > 0 && g_trk.step_rec) { trk_midi_rx_note(ev->data.note.note, ev->data.note.velocity); *dirty = 1; }
         else if (ev->type == SND_SEQ_EVENT_NOTEON && ev->data.note.velocity > 0) {
+            trk_midi_thru((uint8_t)(0x90u | (ev->data.note.channel & 0x0Fu)), ev->data.note.note, ev->data.note.velocity);
             trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
             trk_track_t *tr = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track];
             trk_step_t *st = &tr->steps[g_trk.sel_step];
             st->active = 1; st->tie = 0; st->note = ev->data.note.note & 0x7Fu; st->prob_2pct = 50;
-            g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
+            trk_step_cursor(1);
             *dirty = 1;
         }
     }
@@ -428,6 +429,8 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_g) tr->midi_ch = (uint8_t)((tr->midi_ch + 1u) % 16u);
                     else if (ks == XK_e) trk_tool_euclidean(5, tr->length ? tr->length : 16, 60);
                     else if (ks == XK_a) trk_tool_arp_dir(0, 0);
+                    else if (ks == XK_f) { uint8_t nf = (tr->pitch_follow + 1u) % 5u; trk_tool_pitch_follow(nf); snprintf(g_status,sizeof(g_status),nf?"Track %d Follows T%02u Pitch":"Track %d Pitch Follow: OFF",g_trk.sel_track+1,nf); }
+                    else if (ks == XK_x) { static uint8_t rp=0; const char* nm=trk_tool_rhythm_preset(rp++); snprintf(g_status,sizeof(g_status),"Rhythm: %s",nm); }
                     else if (ks == XK_u) { trk_tool_humanize(2); strcpy(g_status, "Humanized"); }
                     else if (ks == XK_q) { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%TRK_PATTERNS_MAX); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued P%u",nq+1); }
                     else if (ks == XK_l) trk_tool_auto_lfo(2);
@@ -467,7 +470,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_F11) tr->length = tr->length > 1u ? tr->length - 1u : 128u;
                     else if (ks == XK_F12) tr->length = tr->length < 128u ? tr->length + 1u : 1u;
                     else if (ks == XK_Delete || ks == XK_BackSpace) { trk_save_undo(); memset(st, 0, sizeof(*st)); st->prob_2pct = 50; }
-                    else if (ks == XK_T) { trk_enter_tie(); g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); }
+                    else if (ks == XK_T) { trk_enter_tie(); trk_step_cursor(1); }
                     else {
                         int semi = key_to_semi(ks);
                         if (semi >= 0) {
@@ -475,7 +478,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                             if (nn < 0) nn = 0; if (nn > 127) nn = 127;
                             st->active = 1; st->tie = 0; st->note = trk_snap_to_scale((uint8_t)nn, 0, tr->scale); st->prob_2pct = 50;
                             if (g_preview) trk_hw_midi_send((uint8_t)(0x90u | tr->midi_ch), (uint8_t)nn, 100);
-                            g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
+                            trk_step_cursor(1);
                         }
                     }
                 }

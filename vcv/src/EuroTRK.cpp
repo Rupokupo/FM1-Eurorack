@@ -481,6 +481,18 @@ struct EuroTRK16Widget : ModuleWidget {
     void appendContextMenu(Menu* menu) override {
         menu->addChild(new MenuSeparator);
         menu->addChild(createMenuItem("Cycle Screen Theme (Grey / Olive / Blue)", "Alt+B", []() { g_vcv_thm = (g_vcv_thm + 1) % 3; }));
+        menu->addChild(createMenuItem("Toggle Soft MIDI / CV Thru & Merge", "", []() { g_trk.midi_thru ^= 1u; std::snprintf(g_vcv_msg, 80, "Soft MIDI/CV Thru: %s", g_trk.midi_thru ? "ON" : "OFF"); }));
+        menu->addChild(createMenuItem("Track Pitch Follow (OFF / T01 / T02 / T03 / T04)", "", []() {
+            trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+            trk_track_t* tt = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track & 15u];
+            uint8_t nf = (tt->pitch_follow + 1u) % 5u; trk_tool_pitch_follow(nf);
+            if (nf == 0) std::snprintf(g_vcv_msg, 80, "T%02u Pitch Follow: OFF", (g_trk.sel_track & 15u) + 1u);
+            else std::snprintf(g_vcv_msg, 80, "T%02u Follows Pitch of T%02u", (g_trk.sel_track & 15u) + 1u, nf);
+        }));
+        menu->addChild(createMenuItem("Apply Clave / Filter Rhythm Preset", "", []() {
+            static uint8_t rp = 0; const char* nm = trk_tool_rhythm_preset(rp++);
+            std::snprintf(g_vcv_msg, 80, "T%02u Rhythm: %s", (g_trk.sel_track & 15u) + 1u, nm);
+        }));
         menu->addChild(createMenuItem("EuroTRK Ecosystem (PC / Pi / FM-1)", "", []() { g_vcv_help = true; g_vcv_hpage = 5; }));
         menu->addChild(createMenuItem("Download EuroTRK for PC / Pi / FM-1...", "", []() { system::openBrowser("https://github.com/Rupokupo/FM1-Eurorack/releases/latest"); }));
         menu->addChild(createMenuItem("Open / Close Manual", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }));

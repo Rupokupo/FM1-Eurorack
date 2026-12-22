@@ -291,7 +291,10 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
         send_cc(ch, 74u, CC_VALS[st->cc_mod & 3u]);
     }
     int32_t raw_n = (int32_t)st->note;
-    if (tr->mod_mode == 1u && t_idx > 0u && g_trk.active_note[0] != 0xFFu) raw_n += ((int32_t)g_trk.active_note[0] - 60);
+    if (tr->pitch_follow > 0u && tr->pitch_follow <= TRK_MAX_TRACKS) {
+        uint8_t m_idx = (uint8_t)(tr->pitch_follow - 1u);
+        if (m_idx != t_idx && g_trk.active_note[m_idx] != 0xFFu) raw_n += ((int32_t)g_trk.active_note[m_idx] - 60);
+    } else if (tr->mod_mode == 1u && t_idx > 0u && g_trk.active_note[0] != 0xFFu) raw_n += ((int32_t)g_trk.active_note[0] - 60);
     if (raw_n < 0) raw_n = 0; if (raw_n > 127) raw_n = 127;
     uint8_t out_note = trk_snap_to_scale((uint8_t)raw_n, tr->root_note, tr->scale);
     if (t_idx == 0u) {
@@ -1238,4 +1241,54 @@ const char* trk_load_demo_preset(uint8_t idx) {
         if (LEAD[p][i]) { pat->tracks[3].steps[i].active = 1u; pat->tracks[3].steps[i].note = LEAD[p][i]; }
     }
     return NAMES[p];
+}
+
+
+void trk_midi_thru(uint8_t status, uint8_t d1, uint8_t d2) {
+    if (!g_trk.midi_thru) return;
+    uint8_t cmd = status & 0xF0u;
+    if (cmd < 0x80u || cmd >= 0xF0u) return;
+    trk_track_t *tr = cur_track();
+    uint8_t ch = tr->midi_ch & 0x0Fu;
+    if (cmd == 0x90u || cmd == 0x80u) {
+        uint8_t qn = trk_snap_to_scale(d1 & 0x7Fu, tr->root_note, tr->scale);
+        trk_hw_midi_send((uint8_t)(cmd | ch), qn, d2 & 0x7Fu);
+    } else {
+        trk_hw_midi_send((uint8_t)(cmd | ch), d1 & 0x7Fu, d2 & 0x7Fu);
+    }
+}
+
+void trk_tool_pitch_follow(uint8_t src_track) {
+    trk_track_t *tr = cur_track();
+    trk_save_undo();
+    tr->pitch_follow = (src_track <= TRK_MAX_TRACKS) ? src_track : 0u;
+}
+
+const char* trk_tool_rhythm_preset(uint8_t style) {
+    static const char* NAMES[4] = {"SON CLAVE (3-2)", "RUMBA CLAVE", "16TH FILTER PULSE", "OFF-BEAT PUMP"};
+    static const uint8_t PAT[4][16] = {
+        {2,0,0,2, 0,0,2,0, 0,0,2,0, 2,0,0,0},
+        {2,0,0,2, 0,0,0,2, 0,0,2,0, 2,0,0,0},
+        {2,1,2,1, 2,1,2,1, 2,1,2,1, 2,1,2,1},
+        {1,0,2,0, 1,0,2,0, 1,0,2,0, 1,0,2,0}
+    };
+    static const uint8_t CCM[4][16] = {
+        {3,1,0,3, 1,0,3,1, 0,1,3,1, 3,1,0,0},
+        {3,1,0,3, 1,0,1,3, 0,1,3,1, 3,1,0,0},
+        {3,1,2,0, 3,1,2,0, 3,1,2,0, 3,1,2,0},
+        {0,1,3,2, 0,1,3,2, 0,1,3,2, 0,1,3,2}
+    };
+    uint8_t st = style & 3u;
+    trk_track_t *tr = cur_track();
+    uint8_t len = tr->length ? tr->length : 16u;
+    trk_save_undo();
+    for (uint32_t i = 0; i < len && i < TRK_MAX_STEPS; i++) {
+        uint8_t p = PAT[st][i & 15u];
+        tr->steps[i].cc_mod = CCM[st][i & 15u];
+        if (p > 0u) {
+            tr->steps[i].active = 1u; tr->steps[i].tie = 0u; tr->steps[i].accent = p;
+            if (tr->steps[i].note == 0u) tr->steps[i].note = tr->clk_note ? tr->clk_note : 60u;
+        }
+    }
+    return NAMES[st];
 }
