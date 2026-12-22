@@ -118,7 +118,7 @@ static void note_to_str(uint8_t note, char out[4])
 
 static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 {
-    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    trk_song_file_t *s = &g_trk.slot_a;
     trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
     char buf[42];
 
@@ -264,7 +264,7 @@ static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             case 12: trk_fmt(line, 35, "13. HUMANIZE  <%d%%>", v); break;
             case 13: trk_fmt(line, 35, "14. CC74 MOD  <LVL %d>", v & 3); break;
             case 14: trk_fmt(line, 35, "15. ARP <%s %s>", CHORDS[(v+50)%5], ADIRS[g_trk_ui.arp_dir%4u]); break;
-            case 15: trk_fmt(line, 35, "16. ORDER LIST [OCT+] (%u)", (g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a)->chain_len); break;
+            case 15: trk_fmt(line, 35, "16. ORDER LIST [OCT+] (%u)", (&g_trk.slot_a)->chain_len); break;
             case 16: trk_fmt(line, 35, "17. CLEAR     <%s>", (v&1)?"PATTERN":"TRACK"); break;
             case 17: trk_fmt(line, 35, "18. DELAY     <%d/6>", v); break;
             case 18: trk_fmt(line, 35, "19. OCTAVIZE  <%s>", (v&1)?"RND SCALE":"OCT +-12"); break;
@@ -480,7 +480,7 @@ static void render_help_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 
 static void render_chain_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 {
-    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    trk_song_file_t *s = &g_trk.slot_a;
     char line[38];
     fill_rect(fb, 0, 0, TRK_LCD_W, 15, C_WHITE);
     trk_fmt(line, 37, "ORDER LIST LEN:%02u [K4] [SEQ]OK", s->chain_len);
@@ -523,7 +523,7 @@ void trk_ui_render(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 
     /* Visa exakta FX-värden för markerat steg om det har Prob/Ratchet/Glide */
     char foot[36];
-    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    trk_song_file_t *s = &g_trk.slot_a;
     trk_step_t *st = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track].steps[g_trk.sel_step];
     if (g_trk_ui.view == VIEW_TRACKER && st->active && (st->prob_2pct < 50u || st->ratchet > 1u || st->glide || st->delay)) {
         trk_fmt(foot, 35, "FX: P:%u%% R:X%u D:%u/6 %s", (unsigned)(st->prob_2pct * 2u), st->ratchet, st->delay, st->glide ? "GLIDE~" : "");

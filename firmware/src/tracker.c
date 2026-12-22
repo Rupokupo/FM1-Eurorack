@@ -43,7 +43,11 @@ static uint32_t trk_rand100(void)
 
 static trk_song_file_t *cur_song(void)
 {
+    #if defined(__PI32V2__)
+    return &g_trk.slot_a;
+#else
     return g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+#endif
 }
 
 static trk_pattern_t *cur_pattern(void)
@@ -141,7 +145,9 @@ void trk_init(void)
     uint32_t t;
     memset(&g_trk, 0, sizeof(g_trk));
     init_song_defaults(&g_trk.slot_a, "AAA001");
+    #if !defined(__PI32V2__)
     init_song_defaults(&g_trk.slot_b, "BBB001");
+#endif
     for (t = 0; t < TRK_MAX_TRACKS; t++) {
         g_trk.active_note[t] = 0xFFu;
         g_trk.glide_state[t] = 0xFFu;
@@ -493,7 +499,11 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
                         if (g_trk.chain_rep_cnt >= s->chain[g_trk.chain_pos].repeats) {
                             g_trk.chain_rep_cnt = 0u;
                             if (g_trk.chain_pos + 1u >= s->chain_len) {
+                                #if defined(__PI32V2__)
+                                trk_song_file_t *other = &g_trk.slot_a;
+#else
                                 trk_song_file_t *other = g_trk.active_slot ? &g_trk.slot_a : &g_trk.slot_b;
+#endif
                                 if (other->chain_len > 0u) { g_trk.active_slot ^= 1u; s = other; }
                                 g_trk.chain_pos = 0u;
                             } else { g_trk.chain_pos++; }
@@ -573,8 +583,13 @@ void trk_paste_pattern(void) { if (trk_pat_clip_ok) cur_song()->patterns[g_trk.s
 void trk_queue_pattern(uint8_t p) { g_trk.queued_pattern = (uint8_t)(p % TRK_PATTERNS_MAX); }
 void trk_copy_track(void) { g_trk.clip_track = *cur_track(); g_trk.has_clip_track = 1u; }
 void trk_paste_track(void) { if (!g_trk.has_clip_track) return; trk_save_undo(); *cur_track() = g_trk.clip_track; }
+#if defined(__PI32V2__)
+void trk_save_undo(void) { g_trk.undo_buf = *cur_pattern(); g_trk.has_undo = 1u; }
+void trk_tool_undo(void) { if (!g_trk.has_undo) return; *cur_pattern() = g_trk.undo_buf; g_trk.has_undo = 0u; }
+#else
 void trk_save_undo(void) { g_trk.undo_buf = *cur_song(); g_trk.has_undo = 1u; }
 void trk_tool_undo(void) { if (!g_trk.has_undo) return; *cur_song() = g_trk.undo_buf; g_trk.has_undo = 0u; }
+#endif
 
 uint8_t trk_snap_to_scale(uint8_t note, uint8_t root, uint8_t scale)
 {
@@ -753,7 +768,11 @@ void trk_tool_glide(uint8_t step_idx, uint8_t enable)
 int trk_validate_header(const void *buf, size_t len)
 {
     const uint8_t *p = (const uint8_t *)buf;
+#if defined(__PI32V2__)
     if (!p || len < sizeof(trk_song_file_t)) return 0;
+#else
+    if (!p || len < offsetof(trk_song_file_t, patterns) + sizeof(trk_pattern_t) * 2u) return 0;
+#endif
     return p[0] == TRK_MAGIC_0 && p[1] == TRK_MAGIC_1 && p[2] == TRK_MAGIC_2 && p[3] == TRK_MAGIC_3;
 }
 
@@ -807,7 +826,14 @@ int trk_deserialize_song(const uint8_t *src, size_t len)
 {
     if (!trk_validate_header(src, len)) return 0;
     trk_midi_panic();
+#if defined(__PI32V2__)
     memcpy(cur_song(), src, sizeof(trk_song_file_t));
+#else
+    trk_song_file_t *dst = cur_song();
+    init_song_defaults(dst, "AAA001");
+    size_t cp = len < sizeof(trk_song_file_t) ? len : sizeof(trk_song_file_t);
+    memcpy(dst, src, cp);
+#endif
     trk_emit_pattern_pc();
     return 1;
 }
@@ -1005,8 +1031,13 @@ uint8_t trk_easter_egg_konami(uint8_t dir) {
     } else g_trk.konami_pos = (dir == 0u) ? 1u : 0u;
     return 0u;
 }
+#if defined(__PI32V2__)
+void trk_pattern_snapshot(void) { g_trk.pat_snap = *cur_pattern(); g_trk.has_pat_snap = 1u; }
+void trk_pattern_reload(void) { if (g_trk.has_pat_snap) { trk_save_undo(); *cur_pattern() = g_trk.pat_snap; } }
+#else
 void trk_pattern_snapshot(void) { uint8_t p=g_trk.sel_pattern%TRK_PATTERNS_MAX; g_trk.pat_snap[p]=cur_song()->patterns[p]; g_trk.has_pat_snap[p]=1u; }
 void trk_pattern_reload(void) { uint8_t p=g_trk.sel_pattern%TRK_PATTERNS_MAX; if (g_trk.has_pat_snap[p]) { trk_save_undo(); cur_song()->patterns[p]=g_trk.pat_snap[p]; } }
+#endif
 void trk_tool_step_rec(uint8_t en) { g_trk.step_rec = en ? 1u : 0u; }
 void trk_midi_rx_note(uint8_t note, uint8_t vel) {
     if (!g_trk.step_rec || vel == 0u) return;

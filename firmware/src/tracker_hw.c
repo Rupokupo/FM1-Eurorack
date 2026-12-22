@@ -52,7 +52,7 @@ static int trk_flash_save_slot(uint8_t slot_idx)
 {
     uint32_t off = TRK_FLASH_BASE + (uint32_t)(slot_idx % TRK_FLASH_SLOTS) * TRK_FLASH_SLOT_STEP;
     uint32_t total = sizeof(trk_song_file_t);
-    const uint8_t *src = (const uint8_t *)(g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a);
+    const uint8_t *src = (const uint8_t *)(&g_trk.slot_a);
     uint32_t pos = 0;
     if (!flash_ok) return -1;
     while (pos < total) {
@@ -72,7 +72,7 @@ static int trk_flash_load_slot(uint8_t slot_idx)
     uint8_t idx = slot_idx % TRK_FLASH_SLOTS;
     uint32_t off = TRK_FLASH_BASE + (uint32_t)idx * TRK_FLASH_SLOT_STEP;
     uint32_t total = sizeof(trk_song_file_t);
-    trk_song_file_t *dst = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    trk_song_file_t *dst = &g_trk.slot_a;
     if (!flash_ok || !g_trk_ui.flash_valid[idx]) return -1;
     trk_midi_panic();
     if (st_read(off, (uint8_t *)dst, total) != 0) return -2;
@@ -204,7 +204,7 @@ static void trk_hw_poll_inputs(void)
         g_trk_ui.screen_dimmed = 1u;
     }
 
-    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    trk_song_file_t *s = &g_trk.slot_a;
     trk_track_t *tr = &s->patterns[g_trk.sel_pattern].tracks[g_trk.sel_track];
     int shift_held = ((btns >> panel.btn[B_FX]) & 1u) != 0;
     if (g_trk_ui.confirm_save_mode != 0) {

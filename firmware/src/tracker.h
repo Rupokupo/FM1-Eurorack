@@ -26,7 +26,7 @@ static inline char *trk_strcpy(char *d, const char *s) { char *r = d; while ((*d
 #define TRK_MAX_STEPS    128u
 #define TRK_CHAIN_MAX    32u
 #if defined(__PI32V2__)
-#define TRK_PATTERNS_MAX 2u
+#define TRK_PATTERNS_MAX 16u
 #else
 #define TRK_PATTERNS_MAX 16u
 #endif
@@ -90,8 +90,14 @@ typedef struct {
 
 typedef struct {
     trk_song_file_t slot_a;
+    #if !defined(__PI32V2__)
     trk_song_file_t slot_b;
+#endif
+    #if defined(__PI32V2__)
+    trk_pattern_t undo_buf;
+#else
     trk_song_file_t undo_buf;
+#endif
     uint8_t has_undo;
     uint8_t active_slot;
     trk_track_t clip_track;
@@ -135,8 +141,13 @@ typedef struct {
     uint16_t cv_target[TRK_MAX_TRACKS];
     uint16_t cv_cur[TRK_MAX_TRACKS];
     uint16_t cv_last_tx[TRK_MAX_TRACKS];
+    #if defined(__PI32V2__)
+    trk_pattern_t pat_snap;
+    uint8_t has_pat_snap;
+#else
     trk_pattern_t pat_snap[TRK_PATTERNS_MAX];
     uint8_t has_pat_snap[TRK_PATTERNS_MAX];
+#endif
     uint8_t step_rec;
     uint8_t c64_unlocked;
     uint8_t ui_theme;
