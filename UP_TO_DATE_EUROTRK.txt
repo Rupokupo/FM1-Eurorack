@@ -126,3 +126,9 @@
    - Låter varje steg forma 14-bitars CVMOD-utgången som en programmerbar funktionsgenerator (linjär ramp, exponentiell pluck eller logaritmisk swell) in i VCF, LPG eller VCA.
 3. Per-Track Groove & Micro-Timing (individuell shuffle/offset per spår):
    - Individuell swing/shuffle och millisekund-offset per spår (T01-T16), så kick/bas kan gå spikrakt medan hi-hats har tung shuffle och lead ligger lätt tillbakalutad.
+
+--- MILSTOLPE: STÄDA, RENSA OANVÄND KOD & RLE-MINNESOPTIMERING ---
+1. RLE-komprimering av inaktiva patterns i RAM och .TRK-filer (TRK3 med bakåtkompatibilitet för TRK2):
+   - Krymper .TRK-filer från ~134 KB till ~3-8 KB och ger tillbaka ~130 KB SRAM (inklusive Slot B) på M-VAVE FM-1.
+2. Storstädning & borttagning av död kod i firmware/src/:
+   - Ta bort oanvända gamla Felucca-synt/FX/sample-filer som inte längre används av EuroTRK så att hela kodbasen blir kortare, renare och ännu snabbare att kompilera.
