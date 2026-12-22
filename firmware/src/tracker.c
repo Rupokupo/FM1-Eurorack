@@ -295,7 +295,8 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
         uint8_t m_idx = (uint8_t)(tr->pitch_follow - 1u);
         if (m_idx != t_idx && g_trk.active_note[m_idx] != 0xFFu) raw_n += ((int32_t)g_trk.active_note[m_idx] - 60);
     } else if (tr->mod_mode == 1u && t_idx > 0u && g_trk.active_note[0] != 0xFFu) raw_n += ((int32_t)g_trk.active_note[0] - 60);
-    if (raw_n < 0) raw_n = 0; if (raw_n > 127) raw_n = 127;
+    if (raw_n < 0) raw_n = 0;
+    if (raw_n > 127) raw_n = 127;
     uint8_t out_note = trk_snap_to_scale((uint8_t)raw_n, tr->root_note, tr->scale);
     if (t_idx == 0u) {
         trk_pattern_t *cp = cur_pattern();
@@ -472,7 +473,8 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
                             if (tr->steps[si].active && trk_rand100() < mut_chance) {
                                 int32_t delta = (int32_t)(trk_rand100() % 15u) - 7;
                                 int32_t nn = (int32_t)tr->steps[si].note + delta;
-                                if (nn < 24) nn = 24; if (nn > 108) nn = 108;
+                                if (nn < 24) nn = 24;
+                                if (nn > 108) nn = 108;
                                 tr->steps[si].note = trk_snap_to_scale((uint8_t)nn, tr->root_note, tr->scale);
                             }
                         }
@@ -1097,10 +1099,10 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
     uint32_t tp16 = (div / 4u) ? (div / 4u) : 1u;
     trk_midi_panic(); trk_save_undo();
     g_trk.active_slot = 0u; g_trk.sel_pattern = 0u; g_trk.chain_pos = 0u; g_trk.chain_rep_cnt = 0u; g_trk.chain_step_cnt = 0u;
-    for (int ci = 0; ci < TRK_CHAIN_MAX; ci++) g_trk.chain_block_len[ci] = 0u;
+    for (uint32_t ci = 0; ci < TRK_CHAIN_MAX; ci++) g_trk.chain_block_len[ci] = 0u;
 
     trk_song_file_t *s = &g_trk.slot_a;
-    for (int p = 0; p < TRK_PATTERNS_MAX; p++) {
+    for (uint32_t p = 0; p < TRK_PATTERNS_MAX; p++) {
         for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) {
             s->patterns[p].tracks[t].length = 128u;
             s->patterns[p].tracks[t].midi_ch = t;
@@ -1161,7 +1163,7 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
 
     int npats = (int)((ms + TRK_MAX_STEPS - 1u) / TRK_MAX_STEPS);
     if (npats < 1) npats = 1;
-    if (npats > TRK_PATTERNS_MAX) npats = TRK_PATTERNS_MAX;
+    if (npats > (int)TRK_PATTERNS_MAX) npats = (int)TRK_PATTERNS_MAX;
 
     s->active_tracks = (mc > TRK_MAX_TRACKS) ? TRK_MAX_TRACKS : mc;
     for (int p = 0; p < npats; p++) {
@@ -1173,7 +1175,7 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
 
     // Bygg Song Order-kedjan automatiskt (P01 -> P02 -> ... -> Pnpats)
     if (npats > 1) {
-        s->chain_len = (uint8_t)(npats > TRK_CHAIN_MAX ? TRK_CHAIN_MAX : npats);
+        s->chain_len = (uint8_t)(npats > (int)TRK_CHAIN_MAX ? (int)TRK_CHAIN_MAX : npats);
         for (uint8_t i = 0; i < s->chain_len; i++) {
             s->chain[i].pattern_idx = i;
             s->chain[i].repeats = 1u;
@@ -1192,13 +1194,13 @@ void trk_step_cursor(int delta) {
     int cIdx = 0;
     if (s->chain_len > 1u) {
         for (int i = 0; i < s->chain_len; i++)
-            if ((s->chain[i].pattern_idx % TRK_PATTERNS_MAX) == curP) { cIdx = i; break; }
+            if ((int)(s->chain[i].pattern_idx % TRK_PATTERNS_MAX) == curP) { cIdx = i; break; }
     }
     int ns = (int)(g_trk.sel_step & 127u) + delta;
     if (ns >= 128) {
         ns = 0;
         if (s->chain_len > 1u) { cIdx = (cIdx + 1) % maxP; g_trk.sel_pattern = s->chain[cIdx].pattern_idx % TRK_PATTERNS_MAX; }
-        else if (curP + 1 < TRK_PATTERNS_MAX) { g_trk.sel_pattern = (uint8_t)(curP + 1); }
+        else if (curP + 1 < (int)TRK_PATTERNS_MAX) { g_trk.sel_pattern = (uint8_t)(curP + 1); }
     } else if (ns < 0) {
         ns = 127;
         if (s->chain_len > 1u) { cIdx = (cIdx + maxP - 1) % maxP; g_trk.sel_pattern = s->chain[cIdx].pattern_idx % TRK_PATTERNS_MAX; }
