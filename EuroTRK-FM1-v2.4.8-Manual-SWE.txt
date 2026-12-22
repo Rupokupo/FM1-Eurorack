@@ -141,3 +141,10 @@ NYTT I EUROTRK v2.4.8 (41/41 VERIFIERADE FUNKTIONER + VCV RACK 2-PLUGIN)
 41. VCV Rack 2-plugin (vcv/EuroTRK-16):
     18 HP VCV Rack 2-modul driven av exakt samma C-motor med 16-kanals
     polyfonisk 1V/Oct, Gate och 14-bitars CVMOD-utgångar.
+
+================================================================================
+v2.4.9 UPPDATERING: 16 PATTERNS (2 048 STEG) & MOTORNYHETER
+================================================================================
+* Fulla 16 Patterns x 128 Steg (2 048 steg per låt, P01-P16) ryms nu i FM-1 SRAM
+  med 100 % binär .TRK-kompatibilitet mellan FM-1, VCV Rack 2, Windows, Linux & Pi.
+* Soft MIDI Thru & Merge, Track Pitch Follow samt Clave/Filter Rhythm Presets.
