@@ -1133,19 +1133,23 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
     for (uint32_t ci = 0; ci < TRK_CHAIN_MAX; ci++) g_trk.chain_block_len[ci] = 0u;
 
     trk_song_file_t *s = &g_trk.slot_a;
+    init_song_defaults(s, "MID001");
+    s->active_tracks = 16u;
     for (uint32_t p = 0; p < TRK_PATTERNS_MAX; p++) {
         for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) {
-            s->patterns[p].tracks[t].length = 128u;
-            s->patterns[p].tracks[t].midi_ch = t;
+            trk_track_t *tr = &s->patterns[p].tracks[t];
+            memset(tr, 0, sizeof(trk_track_t));
+            tr->length = 128u;
+            tr->midi_ch = t;
             for (uint32_t i = 0; i < TRK_MAX_STEPS; i++) {
-                memset(&s->patterns[p].tracks[t].steps[i], 0, sizeof(trk_step_t));
-                s->patterns[p].tracks[t].steps[i].prob_2pct = 50u;
-                s->patterns[p].tracks[t].steps[i].ratchet = 1u;
+                tr->steps[i].prob_2pct = 50u;
+                tr->steps[i].ratchet = 1u;
             }
         }
     }
 
-    uint8_t an[16]; uint32_t ss[16]; memset(an, 0xFF, 16); memset(ss, 0, sizeof(ss));
+    uint8_t an[16]; uint32_t ss[16]; int got_tempo = 0;
+    memset(an, 0xFF, 16); memset(ss, 0, sizeof(ss));
     size_t pos = 8 + hl; uint8_t mc = 4; uint32_t ms = 16;
     const uint32_t MAXS = TRK_MAX_STEPS * TRK_PATTERNS_MAX; // 16 x 128 = 2048 steg!
 
@@ -1161,9 +1165,9 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
                 if (st == 0xFFu) {
                     if (tp >= te) break;
                     uint8_t mt = buf[tp++]; uint32_t ml = m_vlq(buf, te, &tp);
-                    if (mt == 0x51u && ml == 3 && tp + 3 <= te) {
+                    if (mt == 0x51u && ml == 3 && tp + 3 <= te && !got_tempo) {
                         uint32_t us = ((uint32_t)buf[tp]<<16)|((uint32_t)buf[tp+1]<<8)|buf[tp+2];
-                        if (us > 0) { uint32_t b = 60000000u / us; if (b >= 40 && b <= 240) s->bpm = (uint16_t)b; }
+                        if (us > 0) { uint32_t b = 60000000u / us; if (b >= 40 && b <= 240) { s->bpm = (uint16_t)b; got_tempo = 1; } }
                     }
                     tp += ml;
                 } else if (st == 0xF0u || st == 0xF7u) tp += m_vlq(buf, te, &tp);

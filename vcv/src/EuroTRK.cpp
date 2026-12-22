@@ -519,7 +519,7 @@ struct EuroTRK16Widget : ModuleWidget {
                         int np = trk_import_mid(mb.data(), mb.size());
                         if (np > 0) {
                             g_trk.slot_a.active_tracks = g_trk.slot_b.active_tracks = 16;
-                            std::snprintf(g_vcv_msg, 80, "Imported .MID (%d pat%s, %u BPM)", np, np > 1 ? "s P1->P2" : "", g_trk.slot_a.bpm);
+                            std::snprintf(g_vcv_msg, 80, "Imported .MID (%d pat%s, %u BPM)", np, np > 1 ? "s P1->Pn" : "", g_trk.slot_a.bpm);
                         } else std::strcpy(g_vcv_msg, "Invalid .MID File");
                     }
                     std::fclose(f);
