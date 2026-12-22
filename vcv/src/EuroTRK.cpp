@@ -10,7 +10,7 @@ extern "C" {
 static struct EuroTRK16* g_vcv_inst = nullptr;
 static bool g_vcv_help = false, g_vcv_rec = false;
 static int g_vcv_thm = 0, g_vcv_hpage = 0, g_vcv_bank = 0, g_vcv_chain = 0, g_vcv_bsel = 1, g_vcv_csel = 0;
-static char g_vcv_msg[64] = "";
+static char g_vcv_msg[96] = "";
 static bool vcvLoadTrkBuffer(const uint8_t* b, size_t n) {
     if (!b || n < 16) return false;
     bool ok = trk_deserialize_song(b, (uint32_t)n) != 0;
@@ -199,8 +199,8 @@ struct EuroTRKDisplay : TransparentWidget {
             if (k == GLFW_KEY_ESCAPE || k == GLFW_KEY_F2) { g_vcv_bank = 0; return true; }
             if (k == GLFW_KEY_UP) { g_vcv_bsel = g_vcv_bsel > 1 ? g_vcv_bsel - 1 : 16; return true; }
             if (k == GLFW_KEY_DOWN) { g_vcv_bsel = g_vcv_bsel < 16 ? g_vcv_bsel + 1 : 1; return true; }
-            if (k == GLFW_KEY_S) { std::string up = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); char fn[32]; std::snprintf(fn,32,"BANK%02d.TRK",g_vcv_bsel); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l=trk_serialize_song(b,sizeof(b)); FILE* f=std::fopen(up.c_str(),"wb"); if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::snprintf(g_vcv_msg,80,"Saved %s",fn);} return true; }
-            if (k == GLFW_KEY_ENTER || k == GLFW_KEY_L) { std::string up = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); char fn[32]; std::snprintf(fn,32,"BANK%02d.TRK",g_vcv_bsel); FILE* f=std::fopen(up.c_str(),"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n=std::fread(b,1,sizeof(b),f);std::fclose(f);if(vcvLoadTrkBuffer(b,n))std::snprintf(g_vcv_msg,80,"Loaded %s",fn);else std::snprintf(g_vcv_msg,80,"Invalid %s",fn);} g_vcv_bank=0; return true; }
+            if (k == GLFW_KEY_S) { std::string up = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); char fn[64]; std::snprintf(fn,32,"BANK%02d.TRK",g_vcv_bsel); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l=trk_serialize_song(b,sizeof(b)); FILE* f=std::fopen(up.c_str(),"wb"); if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::snprintf(g_vcv_msg,80,"Saved %s",fn);} return true; }
+            if (k == GLFW_KEY_ENTER || k == GLFW_KEY_L) { std::string up = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); char fn[64]; std::snprintf(fn,32,"BANK%02d.TRK",g_vcv_bsel); FILE* f=std::fopen(up.c_str(),"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n=std::fread(b,1,sizeof(b),f);std::fclose(f);if(vcvLoadTrkBuffer(b,n))std::snprintf(g_vcv_msg,80,"Loaded %s",fn);else std::snprintf(g_vcv_msg,80,"Invalid %s",fn);} g_vcv_bank=0; return true; }
             return true;
         }
         if (g_vcv_chain) {
@@ -343,9 +343,9 @@ struct EuroTRKDisplay : TransparentWidget {
             txt(vg, 7.5f, 14.f, 11.8f, cyan, NVG_ALIGN_LEFT, "SONG BANK (B01-B16) | [UP/DN] Select [S] Save [ENTER] Load [ESC] Close");
             for (int i = 0; i < 16; i++) {
                 float ym = 21.f + i * 5.8f; int sel = (i + 1 == g_vcv_bsel);
-                char fn[64], row[80]; std::string up = asset::user(string::f("EuroTRK_BANK%02d.TRK", i + 1)); std::snprintf(fn, 64, "BANK%02d.TRK", i + 1);
+                char fn[64], row[96]; std::string up = asset::user(string::f("EuroTRK_BANK%02d.TRK", i + 1)); std::snprintf(fn, 64, "BANK%02d.TRK", i + 1);
                 FILE* fp = std::fopen(up.c_str(), "rb"); int ex = 0; if (fp) { ex = 1; std::fclose(fp); }
-                std::snprintf(row, 80, "%s BANK %02d : %-18s [%s]", sel ? ">>" : "  ", i + 1, ex ? fn : "<EMPTY>", ex ? "READY" : "FREE");
+                std::snprintf(row, 96, "%s BANK %02d : %-18s [%s]", sel ? ">>" : "  ", i + 1, ex ? fn : "<EMPTY>", ex ? "READY" : "FREE");
                 txt(vg, 8.5f, ym, 12.2f, sel ? grn : (ex ? lbl : dim), NVG_ALIGN_LEFT, row);
             }
         } else if (g_vcv_chain) {
@@ -353,8 +353,8 @@ struct EuroTRKDisplay : TransparentWidget {
             if (cs->chain_len == 0) trk_chain_edit(0, 0, 1, 1);
             txt(vg, 7.5f, 14.f, 11.4f, cyan, NVG_ALIGN_LEFT, "SONG ORDER LIST | [UP/DN] Row [L/R] Pat [R] Reps [INS/DEL] [ESC] Close");
             for (int i = 0; i < cs->chain_len && i < 15; i++) {
-                float ym = 21.5f + i * 6.0f; char row[80];
-                std::snprintf(row, 80, "%s Pos %02d : Pattern P%u  |  Repeats: x%u  %s", i == g_vcv_csel ? ">>" : "  ", i + 1, cs->chain[i].pattern_idx + 1, cs->chain[i].repeats, (g_trk.playing && i == g_trk.chain_pos) ? "[PLAYING]" : "");
+                float ym = 21.5f + i * 6.0f; char row[96];
+                std::snprintf(row, 96, "%s Pos %02d : Pattern P%u  |  Repeats: x%u  %s", i == g_vcv_csel ? ">>" : "  ", i + 1, cs->chain[i].pattern_idx + 1, cs->chain[i].repeats, (g_trk.playing && i == g_trk.chain_pos) ? "[PLAYING]" : "");
                 txt(vg, 8.5f, ym, 10.6f, i == g_vcv_csel ? grn : lbl, NVG_ALIGN_LEFT, row);
             }
         } else {
@@ -515,7 +515,7 @@ struct EuroTRK16Widget : ModuleWidget {
                     std::fseek(f, 0, SEEK_END); long sz = std::ftell(f); std::fseek(f, 0, SEEK_SET);
                     if (sz > 14 && sz < 4 * 1024 * 1024) {
                         std::vector<uint8_t> mb((size_t)sz);
-                        std::fread(mb.data(), 1, (size_t)sz, f);
+                        if (std::fread(mb.data(), 1, (size_t)sz, f) != (size_t)sz) sz = 0;
                         int np = trk_import_mid(mb.data(), mb.size());
                         if (np > 0) {
                             g_trk.slot_a.active_tracks = g_trk.slot_b.active_tracks = 16;
