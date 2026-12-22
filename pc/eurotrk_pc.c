@@ -69,7 +69,6 @@ static void handle_midi_in_msg(DWORD msg) {
         trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
         trk_track_t *tr = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track];
         uint8_t note = trk_snap_to_scale(d1, tr->root_note, tr->scale);
-        uint8_t tlen = tr->length ? tr->length : 16;
         trk_save_undo();
         trk_step_t *ts = &tr->steps[g_trk.sel_step];
         ts->note = note; ts->active = 1u; ts->tie = 0u;
@@ -77,7 +76,7 @@ static void handle_midi_in_msg(DWORD msg) {
         trk_hw_midi_send((uint8_t)(0x90u | (tr->midi_ch & 0x0Fu)), note, d2);
         g_trk.active_note[g_trk.sel_track] = note;
         g_trk.gate_samples_left[g_trk.sel_track] = 8820u;
-        g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1) % tlen);
+        trk_step_cursor(1);
     }
 }
 
@@ -129,10 +128,6 @@ static void open_midi_device(UINT dev_id) {
     } else snprintf(g_status, sizeof(g_status), "Warning: Could not open MIDI device");
 }
 
-    uint32_t v = 0;
-    while (*pos < max) { uint8_t b = p[(*pos)++]; v = (v << 7) | (b & 0x7Fu); if (!(b & 0x80u)) break; }
-    return v;
-}
 static int import_midi_file(const char *path) {
     FILE *f = fopen(path, "rb"); if (!f) return 0;
     fseek(f, 0, SEEK_END); long fsize = ftell(f); fseek(f, 0, SEEK_SET);
@@ -512,7 +507,6 @@ static void enter_note_step(uint8_t raw_note, uint8_t vel) {
     trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
     trk_track_t *tr = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track];
     uint8_t note = trk_snap_to_scale(raw_note, tr->root_note, tr->scale);
-    uint8_t tlen = tr->length ? tr->length : 16;
     trk_save_undo();
     trk_step_t *ts = &tr->steps[g_trk.sel_step];
     if (ts->active && ts->note == note) { ts->active = 0u; ts->tie = 0u; }
@@ -525,7 +519,7 @@ static void enter_note_step(uint8_t raw_note, uint8_t vel) {
             g_trk.gate_samples_left[g_trk.sel_track] = 8820u;
         }
     }
-    g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1) % tlen);
+    trk_step_cursor(1);
 }
 
 static void cycle_midi_out(void) {
@@ -684,11 +678,12 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
                 case 'Q': { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%TRK_PATTERNS_MAX); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued Pattern P%u (bar boundary)", nq+1); } break;
                 case '1': case VK_OEM_4: trk_set_active_tracks(s->active_tracks > 1 ? s->active_tracks - 1 : 1); break;
                 case '2': case VK_OEM_6: trk_set_active_tracks(s->active_tracks < 16 ? s->active_tracks + 1 : 16); break;
-                case VK_UP: trk_tool_transpose(1); break; case VK_DOWN: trk_tool_transpose(-1); break;
+                case VK_UP: trk_step_cursor(-1); break;
                 case VK_LEFT: trk_tool_rotate(-1); break; case VK_RIGHT: trk_tool_rotate(1); break;
             }
             InvalidateRect(hw,NULL,FALSE); return 0;
         }
+        if (ctrl && wp=='P') { static uint8_t dp=0; const char* nm=trk_load_demo_preset(dp++); snprintf(g_status,sizeof(g_status),"Preset: %s",nm); InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && wp=='Z') { trk_tool_undo(); InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && wp=='K') { static uint8_t bl=4; trk_copy_block(g_trk.sel_step, bl); snprintf(g_status,sizeof(g_status),"Copied %u-step block @ %03u (Ctrl+K cycles 4/8/16)", bl, g_trk.sel_step); bl=(bl==4?8:(bl==8?16:4)); InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && wp=='L') { trk_save_undo(); trk_paste_block(g_trk.sel_step); snprintf(g_status,sizeof(g_status),"Pasted block @ %03u", g_trk.sel_step); InvalidateRect(hw,NULL,FALSE); return 0; }
@@ -705,17 +700,16 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
         if (ctrl && (wp==VK_OEM_PLUS || wp==VK_ADD || wp==VK_PRIOR)) { if (g_font_adj < 16) g_font_adj += 2; InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && (wp==VK_OEM_MINUS || wp==VK_SUBTRACT || wp==VK_NEXT)) { if (g_font_adj > -6) g_font_adj -= 2; InvalidateRect(hw,NULL,FALSE); return 0; }
         if (ctrl && wp=='0') { g_font_adj = 0; InvalidateRect(hw,NULL,FALSE); return 0; }
-        uint8_t tlen = pat->tracks[g_trk.sel_track].length ? pat->tracks[g_trk.sel_track].length : 16;
         switch (wp) {
             case VK_SPACE: if (g_trk.playing) trk_stop(GetTickCount()); else trk_play(); break;
             case VK_ESCAPE: if (g_show_help) g_show_help = 0; else trk_midi_panic(); break;
-            case VK_UP: g_trk.sel_step = g_trk.sel_step ? g_trk.sel_step - 1 : tlen - 1; break;
-            case VK_DOWN: g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1) % tlen); break;
+            case VK_UP: trk_step_cursor(-1); break;
+            case VK_DOWN: trk_step_cursor(1); break;
             case VK_LEFT: if (g_trk.sel_track > 0) g_trk.sel_track--; break;
             case VK_RIGHT: if (g_trk.sel_track + 1 < s->active_tracks) g_trk.sel_track++; break;
             case VK_DELETE: case VK_BACK: trk_save_undo(); pat->tracks[g_trk.sel_track].steps[g_trk.sel_step].active = 0;
-                pat->tracks[g_trk.sel_track].steps[g_trk.sel_step].tie = 0; g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1) % tlen); break;
-            case 'T': trk_enter_tie(); g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1) % tlen); break;
+                pat->tracks[g_trk.sel_track].steps[g_trk.sel_step].tie = 0; trk_step_cursor(1); break;
+            case 'T': trk_enter_tie(); trk_step_cursor(1); break;
             case VK_OEM_PLUS: case VK_ADD: if (s->bpm < 240) s->bpm++; break;
             case VK_OEM_MINUS: case VK_SUBTRACT: if (s->bpm > 40) s->bpm--; break;
             case VK_F1: case VK_NEXT: if (g_trk.octave > -2) g_trk.octave--; break;

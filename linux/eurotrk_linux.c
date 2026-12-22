@@ -61,7 +61,7 @@ static int g_has_undo = 0;
 
 static void save_undo(void) {
     trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
-    g_undo_pat = s->patterns[g_trk.sel_pattern % 2]; g_has_undo = 1;
+    g_undo_pat = s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX]; g_has_undo = 1;
 }
 
 static unsigned long rgb(uint8_t r, uint8_t g, uint8_t b) { return ((unsigned long)r << 16) | ((unsigned long)g << 8) | b; }
@@ -148,7 +148,7 @@ static void poll_alsa_in(int *dirty) {
         else if (ev->type == SND_SEQ_EVENT_NOTEON && ev->data.note.velocity > 0 && g_trk.step_rec) { trk_midi_rx_note(ev->data.note.note, ev->data.note.velocity); *dirty = 1; }
         else if (ev->type == SND_SEQ_EVENT_NOTEON && ev->data.note.velocity > 0) {
             trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
-            trk_track_t *tr = &s->patterns[g_trk.sel_pattern % 2].tracks[g_trk.sel_track];
+            trk_track_t *tr = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track];
             trk_step_t *st = &tr->steps[g_trk.sel_step];
             st->active = 1; st->tie = 0; st->note = ev->data.note.note & 0x7Fu; st->prob_2pct = 50;
             g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
@@ -168,7 +168,7 @@ static void xft_txt(Display *dpy, int x, int y, const char *str, int len) {
 }
 static void render_ui(Display *dpy, Window win, Pixmap pix, GC gc, int w, int h) {
     trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
-    trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % 2];
+    trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
     trk_track_t *tr = &pat->tracks[g_trk.sel_track];
     unsigned long bg_main = thm(rgb(46,54,42), rgb(64,64,64), rgb(26,30,38));
     unsigned long bg_beat = thm(rgb(56,65,51), rgb(74,74,74), rgb(34,40,50));
@@ -180,7 +180,7 @@ static void render_ui(Display *dpy, Window win, Pixmap pix, GC gc, int w, int h)
 
     char top[256];
     snprintf(top, sizeof(top), "EUROTRK LINUX v2.4.8 | SONG:%.8s | PAT:P%u | BPM:%u | OCT:%d | [%s] | %s",
-             s->name, (g_trk.sel_pattern % 2) + 1, s->bpm, g_trk.octave, g_trk.playing ? "PLAYING" : "STOPPED", g_midi_name);
+             s->name, (g_trk.sel_pattern % TRK_PATTERNS_MAX) + 1, s->bpm, g_trk.octave, g_trk.playing ? "PLAYING" : "STOPPED", g_midi_name);
     g_cur_col = fg_txt; xft_txt(dpy, 10, 18, top, (int)strlen(top));
 
     int vcnt = g_zoom == 1 ? 1 : (g_zoom == 2 ? 8 : (g_zoom == 3 ? 4 : 16));
@@ -347,7 +347,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                 KeySym ks = XLookupKeysym(&ev.xkey, 0);
                 int alt = (ev.xkey.state & Mod1Mask) != 0, ctrl = (ev.xkey.state & ControlMask) != 0;
                 trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
-                trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % 2];
+                trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
                 trk_track_t *tr = &pat->tracks[g_trk.sel_track];
                 trk_step_t *st = &tr->steps[g_trk.sel_step];
                 if (g_chain_ui) {
@@ -381,6 +381,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_s) file_action(1);
                     else if (ks == XK_i) file_action(2);
                     else if (ks == XK_z) { trk_tool_undo(); strcpy(g_status, "Undo"); }
+                    else if (ks == XK_p) { static uint8_t dp=0; const char* nm=trk_load_demo_preset(dp++); snprintf(g_status,sizeof(g_status),"Preset: %s",nm); }
                     else if (ks == XK_F8) { trk_init(); strcpy(g_status, "New Song"); }
                     else if (ks >= XK_1 && ks <= XK_8) { uint8_t sc = (uint8_t)(ks - XK_1); if (ev.xkey.state & ShiftMask) { trk_mute_scene_save(sc); snprintf(g_status, sizeof(g_status), "Saved Mute Scene %u", sc + 1u); } else { trk_mute_scene_load(sc); snprintf(g_status, sizeof(g_status), "Loaded Mute Scene %u", sc + 1u); } }
                     else if (ks == XK_c) { if (ev.xkey.state & ShiftMask) { trk_copy_pattern(); strcpy(g_status, "Copied Pattern"); } else { trk_copy_track(); strcpy(g_status, "Copied Track"); } }
@@ -434,7 +435,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                     else if (ks == XK_e) trk_tool_euclidean(5, tr->length ? tr->length : 16, 60);
                     else if (ks == XK_a) trk_tool_arp_dir(0, 0);
                     else if (ks == XK_u) { trk_tool_humanize(2); strcpy(g_status, "Humanized"); }
-                    else if (ks == XK_q) { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%2u); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued P%u",nq+1); }
+                    else if (ks == XK_q) { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%TRK_PATTERNS_MAX); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued P%u",nq+1); }
                     else if (ks == XK_l) trk_tool_auto_lfo(2);
                     else if (ks == XK_F8) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS; uint8_t np=(uint8_t)((g_trk.cv_pol[t]+1u)%3u); static const char *PN[3]={"BIPOLAR (-1..+1V)","UNIPOLAR (0..+2V)","INVERT / DUCKING"}; trk_tool_cv_pol(np); snprintf(g_status,sizeof(g_status),"Track %u CVMOD: %s",t+1u,PN[np]); }
                     else if (ks == XK_BackSpace) { if (ev.xkey.state & ShiftMask) trk_pattern_snapshot(); else trk_pattern_reload(); strcpy(g_status, (ev.xkey.state & ShiftMask) ? "Pattern Snapshot Saved" : "Pattern Reloaded"); }
@@ -452,9 +453,9 @@ int main(int argc, char **argv) { int g_fs = 0;
                     if (ks == XK_F10) g_help = 1;
                     else if (ks == XK_space) { g_trk.playing ? trk_stop(0) : trk_play(); }
                     else if (ks == XK_Escape) trk_midi_panic();
-                    else if (ks == XK_Tab || ks == XK_ISO_Left_Tab) { if (ev.xkey.state & ShiftMask) { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%2u); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued P%u",nq+1); } else g_trk.sel_pattern=(uint8_t)((g_trk.sel_pattern+1u)%2u); }
-                    else if (ks == XK_Up) g_trk.sel_step = (uint8_t)((g_trk.sel_step + (tr->length ? tr->length : 16) - 1) % (tr->length ? tr->length : 16));
-                    else if (ks == XK_Down) g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1) % (tr->length ? tr->length : 16));
+                    else if (ks == XK_Tab || ks == XK_ISO_Left_Tab) { if (ev.xkey.state & ShiftMask) { uint8_t nq=(uint8_t)((g_trk.sel_pattern+1)%TRK_PATTERNS_MAX); trk_queue_pattern(nq); snprintf(g_status,sizeof(g_status),"Queued P%u",nq+1); } else g_trk.sel_pattern=(uint8_t)((g_trk.sel_pattern+1u)%TRK_PATTERNS_MAX); }
+                    else if (ks == XK_Up) trk_step_cursor(-1);
+                    else if (ks == XK_Down) trk_step_cursor(1);
                     else if (ks == XK_Left) g_trk.sel_track = (uint8_t)((g_trk.sel_track + 15u) % 16u);
                     else if (ks == XK_Right) g_trk.sel_track = (uint8_t)((g_trk.sel_track + 1u) % 16u);
                     else if (ks == XK_Page_Up || ks == XK_F2) { if (g_trk.octave < 4) g_trk.octave++; }
