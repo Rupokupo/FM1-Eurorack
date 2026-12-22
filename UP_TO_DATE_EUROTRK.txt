@@ -108,3 +108,13 @@
 
 --- NÄSTA PUBLIKA RELEASE: v2.4.9 ---
 * Allt i release-v2.4.9/ (67HP 50-kontrolls VCV-konsol, 16 patterns = 2048 steg, auto-Song Order vid .MID-import, auto-pattern vid editering, 0-warning bygge och uppdaterade EN/SWE-manualer) släpps samlat som publik v2.4.9 när du känner dig helt klar med testerna.
+
+--- V2.5.0 ROADMAP: MINNESOPTIMERING FÖR FM-1 & KOMPAKTA .TRK-FILER ---
+1. [HUVUDMÅL v2.5.0] Sparse Event Pool (Gles lagring):
+   - Spara enbart rader/steg som faktiskt innehåller en not eller parameterfunktion ([pattern, track, step, trk_step_t] = 7 bytes/event).
+   - Tomma rader (---) tar 0 bytes i både .TRK-filen (~2-5 KB istället för 131 KB) och i FM-1 SRAM (~12 KB pool för 2 000 aktiva noter).
+   - Ger M-VAVE FM-1 samma 16 patterns x 128 steg (2 048 steg) som PC, Linux, Pi och VCV Rack 2!
+2. Alternativa minnesbesparingar för __PI32V2__ (FM-1 SRAM):
+   - Variant A (1-Pattern Undo/Snapshot): Låt undo_buf och pat_snap spara aktivt pattern (trk_pattern_t) istället för hela låten (~16 KB sparat direkt med 100% .TRK-kompatibilitet).
+   - Variant B (Slot B på SD-kort/Flash): Växla Slot A/B via tempfil på SD-kortet istället för dubbla låtar i RAM (~16 KB sparat).
+   - Variant C (64-stegs tak på FM-1): TRK_MAX_STEPS=64 enbart på __PI32V2__ (~28 KB sparat, ger plats för 4-8 patterns).
