@@ -406,11 +406,11 @@ struct EuroTRKDisplay : TransparentWidget {
             }
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
-        txt(vg, 178.55f, 9.4f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1-DEV #105");
+        txt(vg, 178.55f, 9.4f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1-DEV #109");
         txt(vg, 122.0f, 11.4f, 7.6f, cyan, NVG_ALIGN_LEFT, "SYSTEM & SONG");
         txt(vg, 122.0f, 53.2f, 7.6f, grn, NVG_ALIGN_LEFT, "ENGINE & TRACK");
         txt(vg, 122.0f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_LEFT, "STEP & NOTE");
-        txt(vg, 200.5f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_LEFT, "EFFECTS & TOOLS");
+        txt(vg, 199.5f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_LEFT, "EFFECTS & TOOLS");
         static const char* BL[8][5] = {
             {"PLAY", "STOP", "REC", "PAT", "SLOT A/B"},
             {"BPM", "ORDER", "BANK", "PRESET", "CLEAR"},
@@ -435,6 +435,14 @@ struct EuroTRKDisplay : TransparentWidget {
         for (int r = 0; r < 8; r++) for (int c = 0; c < 2; c++) {
             bool resv = (FX_BL[r][c][0] == '2' && FX_BL[r][c][1] == '.');
             txt(vg, fxx[c], 17.0f + r * 13.4f, 9.2f, resv ? nvgRGBA(160, 175, 190, 120) : nvgRGB(255, 255, 255), NVG_ALIGN_CENTER, FX_BL[r][c]);
+        }
+        for (int r = 0; r < 8; r++) for (int c = 0; c < 5; c++) {
+            if (r == 5 && c >= 3) continue;
+            NVGcolor rc = (r < 3) ? nvgRGBA(0,195,230,190) : (r < 6) ? nvgRGBA(80,225,135,190) : nvgRGBA(255,195,70,190);
+            Vec cp = mm2px(Vec(bx[c], by_lbl[r] + 3.8f)); nvgBeginPath(vg); nvgCircle(vg, cp.x, cp.y, 12.6f); nvgStrokeWidth(vg, 1.5f); nvgStrokeColor(vg, rc); nvgStroke(vg);
+        }
+        for (int r = 0; r < 6; r++) for (int c = 0; c < 2; c++) {
+            Vec cp = mm2px(Vec(fxx[c], 20.8f + r * 12.9f)); nvgBeginPath(vg); nvgCircle(vg, cp.x, cp.y, 12.6f); nvgStrokeWidth(vg, 1.5f); nvgStrokeColor(vg, nvgRGBA(215,130,255,190)); nvgStroke(vg);
         }
         static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "P.V/O", "P.GT", "P.CV"};
         txt(vg, 252.2f, 10.2f, 9.6f, cyan, NVG_ALIGN_CENTER, "SYNC/IO");
