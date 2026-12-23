@@ -406,21 +406,42 @@ struct EuroTRKDisplay : TransparentWidget {
             }
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
-        txt(vg, 167.15f, 11.5f, 12.2f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.4.8 MODUL");
-        static const char* BL[10][5] = {
-            {"PLAY", "STOP", "REC", "PAT", "TURING"},
-            {"SLOT A/B", "GROOVE", "CLK DIV", "DIR", "CHORD"},
-            {"OCT -", "OCT +", "RATCHET", "COND", "ARP"},
-            {"MUTE", "SOLO", "GEN", "LEN", "AUTOLFO"},
-            {"COPY", "PASTE", "UNDO", "TIE ===", "OCTVIZE"},
-            {"PROB", "TRSP +1", "TRSP -1", "SCALE", "REVERSE"},
-            {"BANK", "ORDER", "CLEAR", "TRK TYP", "INVERT"},
-            {"BPM", "CV-POL", "PRESET", "SLIDE", "ROTATE"},
-            {"SAVE", "LOAD", "MANUAL", "THEME", "FILL"},
-            {"ACCENT", "GATE %", "HUMANIZ", "CC MOD", "P.FILL"}
+        txt(vg, 163.1f, 9.6f, 11.8f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1-DEV");
+        struct BoxGrp { float y0, h; const char* title; NVGcolor col; };
+        BoxGrp grps[4] = {
+            {11.6f, 30.8f, "SYSTEM & SONG",   nvgRGBA(0, 195, 230, 140)},
+            {43.6f, 30.8f, "ENGINE & TRACK",  nvgRGBA(80, 225, 135, 140)},
+            {75.6f, 21.4f, "STEP & NOTE",     nvgRGBA(255, 195, 70, 140)},
+            {98.2f, 29.4f, "EFFECTS & TOOLS", nvgRGBA(215, 130, 255, 140)}
+        };
+        for (int g = 0; g < 4; g++) {
+            Vec p0 = mm2px(Vec(123.6f, grps[g].y0)), sz = mm2px(Vec(79.0f, grps[g].h));
+            nvgBeginPath(vg); nvgRoundedRect(vg, p0.x, p0.y, sz.x, sz.y, 4.0f);
+            nvgFillColor(vg, nvgRGBA(12, 16, 22, 110)); nvgFill(vg);
+            nvgStrokeWidth(vg, 1.1f); nvgStrokeColor(vg, grps[g].col); nvgStroke(vg);
+            Vec tp = mm2px(Vec(126.2f, grps[g].y0 - 0.8f)), ts = mm2px(Vec(34.0f, 2.2f));
+            nvgBeginPath(vg); nvgRect(vg, tp.x, tp.y, ts.x, ts.y); nvgFillColor(vg, nvgRGB(26, 30, 36)); nvgFill(vg);
+            txt(vg, 127.0f, grps[g].y0 + 1.0f, 8.2f, grps[g].col, NVG_ALIGN_LEFT, grps[g].title);
+        }
+        static const char* BL[11][5] = {
+            {"PLAY", "STOP", "REC", "PAT", "SLOT A/B"},
+            {"BPM", "ORDER", "BANK", "PRESET", "CLEAR"},
+            {"SAVE", "LOAD", "UNDO", "THEME", "MANUAL"},
+            {"TRK TYP", "SCALE", "DIR", "CLK DIV", "LEN"},
+            {"CHORD", "ARP", "TURING", "AUTOLFO", "CV-POL"},
+            {"MUTE", "SOLO", "GROOVE", "2.5 ARP", "2.5 CRV"},
+            {"OCT -", "OCT +", "TRSP +1", "TRSP -1", "TIE ==="},
+            {"SLIDE", "GATE %", "ACCENT", "COPY", "PASTE"},
+            {"PROB", "RATCHET", "COND", "CC MOD", "HUMANIZ"},
+            {"GEN", "FILL", "P.FILL", "OCTVIZE", "REVERSE"},
+            {"INVERT", "ROTATE", "2.5 GRV", "2.5 ---", "2.5 ---"}
         };
         float bx[5] = {131.1f, 147.1f, 163.1f, 179.1f, 195.1f};
-        for (int r = 0; r < 10; r++) for (int c = 0; c < 5; c++) txt(vg, bx[c], 17.5f + r * 10.25f, 10.2f, nvgRGB(255,255,255), NVG_ALIGN_CENTER, BL[r][c]);
+        float by_lbl[11] = {15.5f, 24.8f, 34.1f,  47.5f, 56.8f, 66.1f,  79.3f, 88.6f,  101.8f, 110.6f, 119.4f};
+        for (int r = 0; r < 11; r++) for (int c = 0; c < 5; c++) {
+            bool resv = (BL[r][c][0] == '2' && BL[r][c][1] == '.');
+            txt(vg, bx[c], by_lbl[r], 9.4f, resv ? nvgRGBA(160, 175, 190, 120) : nvgRGB(255, 255, 255), NVG_ALIGN_CENTER, BL[r][c]);
+        }
 
         static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "P.V/O", "P.GT", "P.CV"};
         txt(vg, 217.2f, 10.2f, 9.8f, cyan, NVG_ALIGN_CENTER, "SYNC/IO");
@@ -439,28 +460,31 @@ struct EuroTRK16Widget : ModuleWidget {
         addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH))); addChild(createWidget<ScrewSilver>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
         auto* disp = new EuroTRKDisplay(module); disp->box.pos = Vec(0, 0); disp->box.size = box.size; addChild(disp);
 
-        int grid[10][5] = {
-            {EuroTRK16::PLAY_PARAM, EuroTRK16::STOP_PARAM, EuroTRK16::REC_PARAM, EuroTRK16::PAT_PARAM, EuroTRK16::TURING_PARAM},
-            {EuroTRK16::SLOT_PARAM, EuroTRK16::GROOVE_PARAM, EuroTRK16::CLKDIV_PARAM, EuroTRK16::DIR_PARAM, EuroTRK16::CHORD_PARAM},
-            {EuroTRK16::OCTDN_PARAM, EuroTRK16::OCTUP_PARAM, EuroTRK16::RATCH_PARAM, EuroTRK16::COND_PARAM, EuroTRK16::ARP_PARAM},
-            {EuroTRK16::MUTE_PARAM, EuroTRK16::SOLO_PARAM, EuroTRK16::GEN_PARAM, EuroTRK16::LEN_PARAM, EuroTRK16::LFO_PARAM},
-            {EuroTRK16::COPY_PARAM, EuroTRK16::PASTE_PARAM, EuroTRK16::UNDO_PARAM, EuroTRK16::TIE_PARAM, EuroTRK16::OCTV_PARAM},
-            {EuroTRK16::PROB_PARAM, EuroTRK16::TRSPUP_PARAM, EuroTRK16::TRSPDN_PARAM, EuroTRK16::SCALE_PARAM, EuroTRK16::REV_PARAM},
-            {EuroTRK16::BANK_PARAM, EuroTRK16::ORDER_PARAM, EuroTRK16::CLEAR_PARAM, EuroTRK16::TRKTYP_PARAM, EuroTRK16::INV_PARAM},
-            {EuroTRK16::BPM_PARAM, EuroTRK16::CVPOL_PARAM, EuroTRK16::PRESET_PARAM, EuroTRK16::SLIDE_PARAM, EuroTRK16::ROT_PARAM},
-            {EuroTRK16::SAVE_PARAM, EuroTRK16::LOAD_PARAM, EuroTRK16::MANUAL_PARAM, EuroTRK16::THEME_PARAM, EuroTRK16::FILL_PARAM},
-            {EuroTRK16::ACC_PARAM, EuroTRK16::GATEP_PARAM, EuroTRK16::HUM_PARAM, EuroTRK16::CCMOD_PARAM, EuroTRK16::PFILL_PARAM}
+        int grid[11][5] = {
+            {EuroTRK16::PLAY_PARAM, EuroTRK16::STOP_PARAM, EuroTRK16::REC_PARAM, EuroTRK16::PAT_PARAM, EuroTRK16::SLOT_PARAM},
+            {EuroTRK16::BPM_PARAM, EuroTRK16::ORDER_PARAM, EuroTRK16::BANK_PARAM, EuroTRK16::PRESET_PARAM, EuroTRK16::CLEAR_PARAM},
+            {EuroTRK16::SAVE_PARAM, EuroTRK16::LOAD_PARAM, EuroTRK16::UNDO_PARAM, EuroTRK16::THEME_PARAM, EuroTRK16::MANUAL_PARAM},
+            {EuroTRK16::TRKTYP_PARAM, EuroTRK16::SCALE_PARAM, EuroTRK16::DIR_PARAM, EuroTRK16::CLKDIV_PARAM, EuroTRK16::LEN_PARAM},
+            {EuroTRK16::CHORD_PARAM, EuroTRK16::ARP_PARAM, EuroTRK16::TURING_PARAM, EuroTRK16::LFO_PARAM, EuroTRK16::CVPOL_PARAM},
+            {EuroTRK16::MUTE_PARAM, EuroTRK16::SOLO_PARAM, EuroTRK16::GROOVE_PARAM, -1, -1},
+            {EuroTRK16::OCTDN_PARAM, EuroTRK16::OCTUP_PARAM, EuroTRK16::TRSPUP_PARAM, EuroTRK16::TRSPDN_PARAM, EuroTRK16::TIE_PARAM},
+            {EuroTRK16::SLIDE_PARAM, EuroTRK16::GATEP_PARAM, EuroTRK16::ACC_PARAM, EuroTRK16::COPY_PARAM, EuroTRK16::PASTE_PARAM},
+            {EuroTRK16::PROB_PARAM, EuroTRK16::RATCH_PARAM, EuroTRK16::COND_PARAM, EuroTRK16::CCMOD_PARAM, EuroTRK16::HUM_PARAM},
+            {EuroTRK16::GEN_PARAM, EuroTRK16::FILL_PARAM, EuroTRK16::PFILL_PARAM, EuroTRK16::OCTV_PARAM, EuroTRK16::REV_PARAM},
+            {EuroTRK16::INV_PARAM, EuroTRK16::ROT_PARAM, -1, -1, -1}
         };
         float bx[5] = {131.1f, 147.1f, 163.1f, 179.1f, 195.1f};
-        for (int r = 0; r < 10; r++) for (int c = 0; c < 5; c++) {
-            float y = 21.3f + r * 10.25f;
-            if (r == 7 && c == 0) addParam(createParamCentered<Trimpot>(mm2px(Vec(bx[c], y)), module, grid[r][c]));
+        float by_btn[11] = {18.9f, 28.2f, 37.5f,  50.9f, 60.2f, 69.5f,  82.7f, 92.0f,  105.0f, 113.8f, 122.6f};
+        for (int r = 0; r < 11; r++) for (int c = 0; c < 5; c++) {
+            if (grid[r][c] < 0) continue;
+            float y = by_btn[r];
+            if (grid[r][c] == EuroTRK16::BPM_PARAM) addParam(createParamCentered<Trimpot>(mm2px(Vec(bx[c], y)), module, grid[r][c]));
             else addParam(createParamCentered<VCVButton>(mm2px(Vec(bx[c], y)), module, grid[r][c]));
         }
-        addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(124.8f, 21.3f)), module, EuroTRK16::PLAY_LIGHT));
-        addChild(createLightCentered<SmallLight<RedLight>>(mm2px(Vec(169.1f, 21.3f)), module, EuroTRK16::REC_LIGHT));
-        addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(124.8f, 31.55f)), module, EuroTRK16::SLOT_A_LIGHT));
-        addChild(createLightCentered<SmallLight<YellowLight>>(mm2px(Vec(137.3f, 31.55f)), module, EuroTRK16::SLOT_B_LIGHT));
+        addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(125.0f, 18.9f)), module, EuroTRK16::PLAY_LIGHT));
+        addChild(createLightCentered<SmallLight<RedLight>>(mm2px(Vec(157.0f, 18.9f)), module, EuroTRK16::REC_LIGHT));
+        addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(189.2f, 18.9f)), module, EuroTRK16::SLOT_A_LIGHT));
+        addChild(createLightCentered<SmallLight<YellowLight>>(mm2px(Vec(200.8f, 18.9f)), module, EuroTRK16::SLOT_B_LIGHT));
 
         addInput(createInputCentered<PJ301MPort>(mm2px(Vec(217.2f, 20.4f + 0 * 13.4f)), module, EuroTRK16::CLK_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm2px(Vec(217.2f, 20.4f + 1 * 13.4f)), module, EuroTRK16::RST_INPUT));
