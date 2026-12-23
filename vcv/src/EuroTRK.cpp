@@ -36,7 +36,7 @@ struct EuroTRK16 : Module {
     enum ParamId { PLAY_PARAM, STOP_PARAM, REC_PARAM, PAT_PARAM, SLOT_PARAM, GROOVE_PARAM, MUTE_PARAM, SOLO_PARAM, GEN_PARAM, COPY_PARAM, PASTE_PARAM, UNDO_PARAM, BANK_PARAM, ORDER_PARAM, CLEAR_PARAM, BPM_PARAM, CVPOL_PARAM, PRESET_PARAM, SAVE_PARAM, LOAD_PARAM, MANUAL_PARAM, CLKDIV_PARAM, OCTDN_PARAM, OCTUP_PARAM, TIE_PARAM, PROB_PARAM, TRSPUP_PARAM, TRSPDN_PARAM, DIR_PARAM, RATCH_PARAM, COND_PARAM, LEN_PARAM, SCALE_PARAM, TRKTYP_PARAM, SLIDE_PARAM, THEME_PARAM, TURING_PARAM, CHORD_PARAM, ARP_PARAM, LFO_PARAM, OCTV_PARAM, REV_PARAM, INV_PARAM, ROT_PARAM, FILL_PARAM, ACC_PARAM, GATEP_PARAM, HUM_PARAM, CCMOD_PARAM, PFILL_PARAM, PARAMS_LEN };
     enum InputId { CLK_INPUT, RST_INPUT, REC_VOCT_INPUT, REC_GATE_INPUT, INPUTS_LEN };
     enum OutputId { VOCT_OUTPUT, GATE_OUTPUT, CVMOD_OUTPUT, CLK_OUTPUT, ENUMS(MONO_VOCT, 16), ENUMS(MONO_GATE, 16), ENUMS(MONO_CVMOD, 16), OUTPUTS_LEN };
-    enum LightId { PLAY_LIGHT, REC_LIGHT, SLOT_A_LIGHT, SLOT_B_LIGHT, LIGHTS_LEN };
+    enum LightId { PLAY_LIGHT, REC_LIGHT, SLOT_A_LIGHT, SLOT_B_LIGHT, GRP_BLUE, GRP_GRN, GRP_YEL, GRP_RED, LIGHTS_LEN };
     float voct[16] = {}, gate[16] = {}, cvmod[16] = {};
     uint8_t presetIdx = 0, grooveIdx = 0, genIdx = 0;
     dsp::SchmittTrigger tPlay, tStop, tRec, tPat, tSlot, tGrv, tMute, tSolo, tGen, tCopy, tPaste, tUndo, tBank, tOrd, tClr, tPol, tPre, tSave, tLoad, tMan, tClkDiv, tOctDn, tOctUp, tTie, tProb, tTrspUp, tTrspDn, tDir, tRatch, tCond, tLen, tScale, tTrkTyp, tSlide, tTheme, tTuring, tChord, tArp, tLfo, tOctv, tRev, tInv, tRot, tFill, tAcc, tGateP, tHum, tCcMod, tPFill, tClk, tRst, tRecGt;
@@ -136,6 +136,7 @@ struct EuroTRK16 : Module {
         outputs[VOCT_OUTPUT].setChannels(16); outputs[GATE_OUTPUT].setChannels(16); outputs[CVMOD_OUTPUT].setChannels(16);
         for (int c = 0; c < 16; c++) { outputs[VOCT_OUTPUT].setVoltage(voct[c], c); outputs[GATE_OUTPUT].setVoltage(gate[c], c); outputs[CVMOD_OUTPUT].setVoltage(cvmod[c], c); outputs[MONO_VOCT + c].setVoltage(voct[c]); outputs[MONO_GATE + c].setVoltage(gate[c]); outputs[MONO_CVMOD + c].setVoltage(cvmod[c]); }
         lights[PLAY_LIGHT].setBrightness(g_trk.playing ? 1.f : 0.f); lights[REC_LIGHT].setBrightness(g_vcv_rec ? 1.f : 0.f); lights[SLOT_A_LIGHT].setBrightness(g_trk.active_slot == 0 ? 1.f : 0.f); lights[SLOT_B_LIGHT].setBrightness(g_trk.active_slot == 1 ? 1.f : 0.f);
+        lights[GRP_BLUE].setBrightness(0.55f); lights[GRP_GRN].setBrightness(0.55f); lights[GRP_YEL].setBrightness(0.55f); lights[GRP_RED].setBrightness(0.55f);
     }
     json_t* dataToJson() override {
         json_t* root = json_object();
@@ -374,7 +375,7 @@ struct EuroTRKDisplay : TransparentWidget {
                 else if (cd > 1u) std::snprintf(hd, 8, "T%d/%u", t + 1, cd);
                 else std::snprintf(hd, 8, "T%02d", t + 1);
                 float xm = 19.5f + i * 12.6f;
-                if (t == (int)(g_trk.sel_track & 15u)) { Vec hp = mm2px(Vec(xm - 5.6f, 14.5f)), hs = mm2px(Vec(11.2f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, hp.x, hp.y, hs.x, hs.y); nvgFillColor(vg, nvgRGB(0,185,220)); nvgFill(vg); }
+                if (t == (int)(g_trk.sel_track & 15u)) { Vec hp = mm2px(Vec(xm - 4.8f, 14.5f)), hs = mm2px(Vec(11.2f, 5.2f)); nvgBeginPath(vg); nvgRect(vg, hp.x, hp.y, hs.x, hs.y); nvgFillColor(vg, nvgRGB(0,185,220)); nvgFill(vg); }
                 txt(vg, xm, 18.6f, 15.5f, m ? nvgRGB(255,110,110) : (t == (int)(g_trk.sel_track & 15u) ? nvgRGB(10,15,20) : lbl), NVG_ALIGN_CENTER, hd);
             }
             static const char* NN[12] = {"C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"};
@@ -387,7 +388,7 @@ struct EuroTRKDisplay : TransparentWidget {
                 for (int i = 0; i < 8; i++) {
                     int t = tOff + i;
                     float xm = 19.5f + i * 12.6f;
-                    if (t == (int)(g_trk.sel_track & 15u) && r == (int)(g_trk.sel_step & 127u)) { Vec cp = mm2px(Vec(xm - 5.6f, ym - 3.7f)), cs = mm2px(Vec(11.2f, 5.1f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, g_vcv_rec ? nvgRGB(255,95,95) : nvgRGB(0, 185, 220)); nvgFill(vg); }
+                    if (t == (int)(g_trk.sel_track & 15u) && r == (int)(g_trk.sel_step & 127u)) { Vec cp = mm2px(Vec(xm - 4.8f, ym - 3.7f)), cs = mm2px(Vec(11.2f, 5.1f)); nvgBeginPath(vg); nvgRect(vg, cp.x, cp.y, cs.x, cs.y); nvgFillColor(vg, g_vcv_rec ? nvgRGB(255,95,95) : nvgRGB(0, 185, 220)); nvgFill(vg); }
                     trk_track_t* trk = &pat->tracks[t]; trk_step_t* st = &trk->steps[r]; char cell[8];
                     if (trk->type == TRK_TYPE_CLK) {
                         uint8_t cd = trk->clk_div ? trk->clk_div : 1u;
@@ -406,11 +407,11 @@ struct EuroTRKDisplay : TransparentWidget {
             }
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
-        txt(vg, 178.55f, 9.4f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1-DEV #109");
+        txt(vg, 179.0f, 9.4f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1-DEV #118");
         txt(vg, 122.0f, 11.4f, 7.6f, cyan, NVG_ALIGN_LEFT, "SYSTEM & SONG");
         txt(vg, 122.0f, 53.2f, 7.6f, grn, NVG_ALIGN_LEFT, "ENGINE & TRACK");
         txt(vg, 122.0f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_LEFT, "STEP & NOTE");
-        txt(vg, 199.5f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_LEFT, "EFFECTS & TOOLS");
+        txt(vg, 200.5f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_LEFT, "EFFECTS & TOOLS");
         static const char* BL[8][5] = {
             {"PLAY", "STOP", "REC", "PAT", "SLOT A/B"},
             {"BPM", "ORDER", "BANK", "PRESET", "CLEAR"},
@@ -435,14 +436,6 @@ struct EuroTRKDisplay : TransparentWidget {
         for (int r = 0; r < 8; r++) for (int c = 0; c < 2; c++) {
             bool resv = (FX_BL[r][c][0] == '2' && FX_BL[r][c][1] == '.');
             txt(vg, fxx[c], 17.0f + r * 13.4f, 9.2f, resv ? nvgRGBA(160, 175, 190, 120) : nvgRGB(255, 255, 255), NVG_ALIGN_CENTER, FX_BL[r][c]);
-        }
-        for (int r = 0; r < 8; r++) for (int c = 0; c < 5; c++) {
-            if (r == 5 && c >= 3) continue;
-            NVGcolor rc = (r < 3) ? nvgRGBA(0,195,230,190) : (r < 6) ? nvgRGBA(80,225,135,190) : nvgRGBA(255,195,70,190);
-            Vec cp = mm2px(Vec(bx[c], by_lbl[r] + 3.8f)); nvgBeginPath(vg); nvgCircle(vg, cp.x, cp.y, 12.6f); nvgStrokeWidth(vg, 1.5f); nvgStrokeColor(vg, rc); nvgStroke(vg);
-        }
-        for (int r = 0; r < 6; r++) for (int c = 0; c < 2; c++) {
-            Vec cp = mm2px(Vec(fxx[c], 20.8f + r * 12.9f)); nvgBeginPath(vg); nvgCircle(vg, cp.x, cp.y, 12.6f); nvgStrokeWidth(vg, 1.5f); nvgStrokeColor(vg, nvgRGBA(215,130,255,190)); nvgStroke(vg);
         }
         static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "P.V/O", "P.GT", "P.CV"};
         txt(vg, 252.2f, 10.2f, 9.6f, cyan, NVG_ALIGN_CENTER, "SYNC/IO");
@@ -475,7 +468,7 @@ struct EuroTRK16Widget : ModuleWidget {
         for (int r = 0; r < 8; r++) for (int c = 0; c < 5; c++) {
             if (grid[r][c] < 0) continue;
             if (grid[r][c] == EuroTRK16::BPM_PARAM) addParam(createParamCentered<Trimpot>(mm2px(Vec(bx[c], by_btn[r])), module, grid[r][c]));
-            else addParam(createParamCentered<VCVButton>(mm2px(Vec(bx[c], by_btn[r])), module, grid[r][c]));
+            else addParam((r < 3) ? (ParamWidget*)createLightParamCentered<VCVLightBezel<BlueLight>>(mm2px(Vec(bx[c], by_btn[r])), module, grid[r][c], EuroTRK16::GRP_BLUE) : (r < 6) ? (ParamWidget*)createLightParamCentered<VCVLightBezel<GreenLight>>(mm2px(Vec(bx[c], by_btn[r])), module, grid[r][c], EuroTRK16::GRP_GRN) : (ParamWidget*)createLightParamCentered<VCVLightBezel<YellowLight>>(mm2px(Vec(bx[c], by_btn[r])), module, grid[r][c], EuroTRK16::GRP_YEL));
         }
         int fx_grid[8][2] = {
             {EuroTRK16::PROB_PARAM, EuroTRK16::RATCH_PARAM}, {EuroTRK16::COND_PARAM, EuroTRK16::CCMOD_PARAM},
