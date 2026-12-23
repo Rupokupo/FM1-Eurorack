@@ -1,5 +1,7 @@
 # EuroTRK v2.5.1 — Roadmap & TODO
 
+- [ ] **0. FM-1 SRAM # EuroTRK v2.5.1 — Roadmap & TODO Flash Memory Hunt:** Mät och krymp `.data` + `.bss` och stackanvändningen i `firmware/` så att FM-1 har maximal RAM-marginal som live- och backupspelare.
+
 - [ ] **1. Dead Code Cleanup:** Städa bort oanvänd/gammal kod, gamla UI-rester och kompilatorvarningar i `firmware/`, `vcv/`, `pc/` och `linux/`.
 - [ ] **2. VCV Factory Presets (`vcv/presets/EuroTRK16/`):** Skapa 3 färdiga startpatchar (*Acid 303 & Turing*, *Marinelli Rhythm Split*, *16-Track Polymetric Ambient*).
 - [ ] **3. VCV Console & LCD Indicators:** Fyll de 3 sista `2.5`-knapparna (*Pitch Follow*, *Rhythm Presets*, *Pattern Reload*) och visa aktiva `ARP 0xy` / `CV CURV` / `TRK GRV`-lägen i LCD-headern.
