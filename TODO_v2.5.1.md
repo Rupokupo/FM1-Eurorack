@@ -7,3 +7,9 @@
 - [ ] **5. Automated Test Suite (`tests/test_v25.c`):** Lägg till automatiska enhetstester för alla 47+ funktioner i `tests/`.
 - [ ] **6. Split SynthHord-12 & EuroDrums-80:** Bryt ut synt- och trummodulerna till ett eget separat VCV Rack 2-pluginrepo.
 - [ ] **7. Release & Manuals Discipline:** Uppdatera alltid de 4 manualerna i `docs/` (`EN/SWE` för FM-1 & Desktop) vid varje release och bifoga dem tillsammans med binärerna (ARM byggs endast vid behov).
+
+## Final Feature-Complete Milestone (v2.6.0 — 51/51 Functions, Feature Freeze)
+- [ ] **#48 VCV CV Modulation Inputs (`CV IN 1–4`):** Extern CV-modulering av Turing Lock, Probability, Transpose och Pattern Select i VCV Rack 2.
+- [ ] **#49 Order List Mute Scenes (`S1–S8` per Chain Step):** Koppla valfri Mute Scene till varje rad i Song Order List för automatiska arrangemang.
+- [ ] **#50 Polyphonic Round-Robin Voice Allocation:** Fördela polyfoni och ackord över 2–4 analoga Eurorack-spår.
+- [ ] **#51 Built-in Demo Songs & VCV Factory Presets:** Färdiga `.TRK`-låtar och VCV-patchar som demonstrerar hela ekosystemet.
