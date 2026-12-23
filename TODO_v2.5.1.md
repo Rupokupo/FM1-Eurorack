@@ -13,3 +13,9 @@
 - [ ] **#49 Order List Mute Scenes (`S1–S8` per Chain Step):** Koppla valfri Mute Scene till varje rad i Song Order List för automatiska arrangemang.
 - [ ] **#50 Polyphonic Round-Robin Voice Allocation:** Fördela polyfoni och ackord över 2–4 analoga Eurorack-spår.
 - [ ] **#51 Built-in Demo Songs & VCV Factory Presets:** Färdiga `.TRK`-låtar och VCV-patchar som demonstrerar hela ekosystemet.
+
+## Final Feature-Complete Milestone (v2.6.0 — 51/51 Functions, Feature Freeze)
+- [ ] **#48 VCV CV Modulation Inputs (`CV IN 1–4`):** Extern CV-modulering av Turing Lock, Probability, Transpose och Pattern Select i VCV Rack 2.
+- [ ] **#49 Order List Mute Scenes (`S1–S8` per Chain Step):** Koppla valfri Mute Scene till varje rad i Song Order List för automatiska arrangemang.
+- [ ] **#50 Polyphonic Round-Robin Voice Allocation:** Fördela polyfoni och ackord över 2–4 analoga Eurorack-spår.
+- [ ] **#51 Built-in Demo Songs & VCV Factory Presets:** Färdiga `.TRK`-låtar och VCV-patchar som demonstrerar hela ekosystemet.
