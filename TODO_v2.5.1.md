@@ -6,3 +6,4 @@
 - [ ] **4. PC, Linux & FM-1 Hardware Parity:** Lägg till menyer och kortkommandon för `ARP 0xy`, `CV CURV` och `TRK GRV` i desktop- och FM-1-gränssnitten.
 - [ ] **5. Automated Test Suite (`tests/test_v25.c`):** Lägg till automatiska enhetstester för alla 47+ funktioner i `tests/`.
 - [ ] **6. Split SynthHord-12 & EuroDrums-80:** Bryt ut synt- och trummodulerna till ett eget separat VCV Rack 2-pluginrepo.
+- [ ] **7. Release & Manuals Discipline:** Uppdatera alltid de 4 manualerna i `docs/` (`EN/SWE` för FM-1 & Desktop) vid varje release och bifoga dem tillsammans med binärerna (ARM byggs endast vid behov).

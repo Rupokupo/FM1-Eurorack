@@ -1,0 +1,152 @@
+================================================================================
+  EUROTRK FM-1 v2.5.0 // HARDWARE USER MANUAL (M-VAVE FM-1 EURORACK TRACKER)
+================================================================================
+  Firmware: EuroTRK-FM1-v2.5.0.fwsc | File Format: TRK2 (.TRK) | License: GPL-3.0
+================================================================================
+
+[ 1. HARDWARE KNOBS & NAVIGATION ]
+- Knob 1 (K1)         : Select Active Track (1 - 16). Hold FX + K1: Set visible tracks.
+- Knob 2 (K2)         : Move Row cursor (1 - 128). Hold FX + K2: Jump 16 rows.
+- Knob 3 (K3)         : Track Mode (NOTE / TRIG / CLK / CVMD). Hold FX + K3: Div/Mult or Drum note.
+- Knob 4 (K4)         : Tempo BPM (40 - 240). Hold FX + K4: Fast BPM +/-5.
+- OCT- / OCT+         : Shift Octave (-2 to +4). Hold FX + OCT-/+: Track Length (1 - 128).
+- SEQ                 : Open / Close 32 SEQ Tools menu.
+- FX + SEQ            : Open / Close 13-item FILES & Edit menu (scrolls smoothly 1-13).
+
+[ 2. NOTE ENTRY & LIVE PERFORMANCE ]
+- Keys 1 - 16         : Enter scale-quantized note at cursor + live MIDI preview.
+- OCT- + OCT+         : Enter Gapless Tie (===) to sustain note into next step.
+- REC (Hold)          : Clear / Rest active step (---).
+- FX + Key 1 - 16     : Mute / Unmute Track 1 - 16 live.
+- REC + Key 1 - 16    : Solo Track 1 - 16 live (press again to exit Solo).
+- PLAY                : Start / Stop playback (auto-locks to incoming USB MIDI Clock).
+- FX + PLAY (Hold)    : Live Fill mode (activates FILL trig conditions while held).
+- 2x REC (<450 ms)    : Hardware MIDI Panic (sends CC 64/65/120/123 across all 16 ch).
+
+[ 3. RAM SLOTS, PATTERN QUEUE & ORDER LIST ]
+- SAVE                : Toggle between RAM Slot A and Slot B (2 full songs in RAM).
+- FX + SAVE + 2x OCT+ : Save numbered song variant (AAA001 -> AAA002) to SPI Flash.
+- Pattern Queue       : Open FX + SEQ -> item 10 (QUEUE NEXT PATTERN P1/P2). Queues
+                        pattern with * and switches cleanly on beat 1 of next bar.
+- Order List          : Open SEQ -> tool 9 (ORDER) to chain P1/P2 with repeats (1x-8x).
+
+[ 4. TRACK MODES & 14-BIT CVMOD (BEHRINGER CM1A) ]
+- NOTE                : Standard melodic MIDI notes + gate + per-step CC 74.
+- TRIG                : Fixed percussive trigger note (set note with FX + K3).
+- CLK                 : Sends clock trigger pulses on every active step.
+- CVMD                : 14-bit Pitch Bend CV Modulator — holds a silent gate (C-3) and
+                        converts Auto-LFO, CC 74, Velocity Accents & AD Envelope into
+                        smooth analog CV via Behringer CM1A (set Pitch Bend +/-12 semi,
+                        or use CM1A Duophonic Mode: T1 = Pitch/Gate, T2 CVMD = CV2 mod).
+
+[ 5. FLASH FILE SYSTEM & COPY/PASTE (FX + SEQ) ]
+- 32 Song Slots in 512 KB SPI Flash (confirm writes with 2x OCT+):
+  1. LOAD FROM SELECTED SLOT      8. COPY ACTIVE PATTERN
+  2. SAVE (OVERWRITE CURRENT)     9. PASTE PATTERN TO ACTIVE
+  3. SAVE VARIANT (AAA001->002)  10. QUEUE NEXT PATTERN (P1/P2)
+  4. SAVE AS NEW (AAA001->AAB001)11. COPY 4-STEP BLOCK
+  5. SWITCH RAM SLOT A / B       12. PASTE 4-STEP BLOCK
+  6. COPY ACTIVE TRACK           13. BUILT-IN MANUAL (1-12)
+  7. PASTE TRACK TO ACTIVE
+- Boot + REC          : Mounts FM-1 SPI Flash over USB as a Mass Storage drive to
+                        drag-and-drop .TRK songs directly to/from Windows or Linux.
+
+[ 6. STEP MARKERS ON THE FM-1 LCD ]
+- C-4 / C-4? / C-42..4: Clean note / Probability (<100%) / Ratchet x2..x4 per step.
+- C-4~ / C-4^ / C-4*  : Glide (CC 65) / Filter-Mod (CC 74) / Multiple FX active.
+- ===                 : Gapless Tie (sustains previous note into next step).
+
+[ 7. ALL 32 SEQ TOOLS EXPLAINED (PRESS [SEQ] -> KNOB 2 / OCT+ TO APPLY) ]
+- 1.  TRSP (Transpose): Shifts all notes on active track +/- semitones in scale.
+- 2.  ROT  (Rotate)   : Shifts all steps on active track left or right by 1 step.
+- 3.  EUCL (Euclidean): Generates evenly spaced Euclidean techno/electro rhythms.
+- 4.  FILL (Fill %)   : Fills active track with notes at chosen density (0-100%).
+- 5.  PROB (Prob %)   : Sets trigger probability (0-100%) for organic variation.
+- 6.  SCALE           : Sets track scale (CHROM, MAJ, MIN, PENT, DOR, MIX, PHRYG).
+- 7.  RATCH (Ratchet) : Repeats note 1x-4x inside a single step for rolls/trills.
+- 8.  SWING           : Adjusts groove swing from 50% (straight) up to 75% (shuffle).
+- 9.  ORDER           : Opens Pattern Chain / Order List editor (P1/P2, 1x-8x reps).
+- 10. UNDO            : Reverts your last edit on the active song.
+- 11. GLIDE           : Toggles MIDI CC 65 portamento slide on the active step.
+- 12. GATE            : Sets note gate duration for the active track.
+- 13. HUMAN (Humanize): Adds subtle velocity and micro-timing groove variations.
+- 14. CC74            : Sets per-step MIDI CC 74 level (0-3) & shapes CVMD voltage.
+- 15. ARP             : Smart Arpeggiator — turns notes into rising/falling runs.
+- 16. CHAN            : Sets outgoing MIDI Channel (CH 1 - 16) for active track.
+- 17. CLEAR           : Clears all steps on active track (or entire pattern).
+- 18. DELAY           : Micro-timing delay (0..5/6 ticks) behind the beat grid.
+- 19. OCTAV (Octavize): Adds acid-style +/-1 octave jumps in the active scale.
+- 20. LFO (Auto-LFO)  : Writes smooth LFO wave (TRI/RMP/RND) to CC 74 & CVMD CV.
+- 21. PC (Prog Change): Sends MIDI Bank / Program Change on pattern start.
+- 22. COND (Trig Cond): Sets Elektron-style step conditions (1/2, 1ST, FILL, PRE).
+- 23. ACC (Accent)    : Sets velocity accent (NORM, SOFT, ACC!, MUTE) + CVMD boost.
+- 24. DIR (Play Dir)  : Sets track playback direction (FWD, REV, PING, RND).
+- 25. TURING          : Turing Machine Lock (0-100%): mutates notes inside scale.
+- 26. SCENES          : Loads or saves Mute Scenes S1-S8 for instant live muting.
+- 27. CHORD           : Polyphonic Chord Engine (OFF, TRIAD, 7TH, SUS4, 5+OCT).
+- 28. RESET           : Resets all polymetric tracks back to step 1 on next bar.
+- 29. MOD/CHK         : Cross-track routing: Track 1 modulates pitch or chokes track.
+- 30. CC ENV          : Snappy AD Envelope (OFF, FAST, MED, SLOW) for CC 74 / CVMD.
+- 31. PRESETS         : Instant genre pattern generators (TECHNO, AMEN, ELECTRO, IDM).
+- 32. CLK OFFSET      : Shifts external clock timing (-50 ms to +50 ms) for tight sync.
+- Built-in LCD Guide  : Open FX + SEQ -> item 13 to browse all 12 pages (1/12-12/12)
+                        on the FM-1 screen using Knob 2 or OCT- / OCT+.
+================================================================================
+
+[ 8. WHY CVMOD (CVMD) IS UNIQUE & EURORACK PATCHING ]
+- 14-Bit Analog CV      : Basic MIDI-to-CV boxes (Behringer CM1A, Doepfer MCV4) ignore
+                        7-bit MIDI CC (128 steps). CVMD converts Auto-LFO, CC 74,
+                        Accents & AD Envelope into 14-bit Pitch Bend (16,384 steps)
+                        around a silent C-3 gate for stair-step-free analog CV.
+- CM1A Duophonic Tip  : Set CM1A Pitch Bend to +/-12 semi. Patch Track 1 (NOTE) to
+                        CV1/TRIG1 (Pitch+Gate) and Track 2 (CVMD) to CV2 (Filter/VCA).
+================================================================================
+
+[ FILE NAMING CONVENTION (AAA001.TRK) & EMBEDDED WORKFLOW ]
+- Hardware Format       : FM-1 and Linux/Pi --embedded mode use 8.3 names like
+                        AAA001.TRK (AAA = Song ID, 001 = Version). Saving a new
+                        version auto-increments to AAA002.TRK; new song -> AAB001.TRK.
+- Why It Helps          : Eliminates slow on-screen keyboards and external OS file
+                        popups on FM-1 and Raspberry Pi kiosk setups, giving instant
+                        1-button version backups during live jams.
+- Optional on Desktop   : On Windows and Linux desktop, AAA001.TRK is completely
+                        OPTIONAL — use Ctrl+S / Ctrl+O to save or load any custom
+                        filename you like, while staying 100% compatible with FM-1.
+================================================================================
+
+========================================================================
+NEW IN EUROTRK v2.5.0 (47/47 VERIFIED FEATURES + VCV RACK 2 PLUGIN)
+========================================================================
+35. Velocity Groove Curves (Alt+J / FM-1 SEQ #33):
+    Applies musical velocity accents across tracks: 4/4 Off-Beat Push,
+    3/4 Waltz, Triangle LFO Wave, or Polyrhythm 5.
+36. Visual Song Order List Editor & FT2 Variable Block Length (Alt+F7):
+    Opens a full-screen Song Order List editor where each chain row can
+    have its own FastTracker II-style block length (1-128 steps or AUTO).
+37. CVMOD Unipolar (0..+2V), Invert/Ducking, Slew & Deadband (Alt+F8/F9):
+    Switches 14-bit CVMOD between Bipolar (-1..+1V), Unipolar (0..+2V)
+    for VCA/filter inputs, and Invert/Ducking (sidechain drop on accent),
+    plus 4-stage CV Slew Limiter (OFF/FAST/MED/SLOW) & MIDI deadband.
+38. Live Pattern Reload / Snapshot (Shift+Alt+Backspace / Alt+Backspace):
+    Snapshots the active pattern before live tweaking and reloads it
+    instantly without stopping playback (FM-1 SEQ #36).
+39. Standard MIDI File Export (.TRK -> .MID, Ctrl+E):
+    Exports the active pattern as a 96 PPQN Type-0 .MID file for any DAW.
+40. MIDI-In Step Record (Alt+F11 / FM-1 SEQ #37):
+    Records incoming USB/DIN MIDI notes directly into the active track,
+    quantized to the track scale with automatic step advance.
+41. VCV Rack 2 Plugin (vcv/EuroTRK-16):
+    18 HP VCV Rack 2 module powered by the exact same C engine with
+    16-channel polyphonic 1V/Oct, Gate, and 14-bit CVMOD outputs.
+
+================================================================================
+v2.5.0 UPDATE: 16 PATTERNS (2,048 STEPS) & ENGINE ENHANCEMENTS
+================================================================================
+* Full 16 Patterns x 128 Steps (2,048 steps per song, P01-P16) now fit in FM-1 SRAM
+  with 100% binary .TRK compatibility across FM-1, VCV Rack 2, Windows, Linux & Pi.
+* Soft MIDI Thru & Merge, Track Pitch Follow, and Clave/Filter Rhythm Presets.
+
+42-44. v2.4.9 Engine: 16 Patterns (2,048 steps in FM-1 SRAM), Soft MIDI Thru & Merge, Track Pitch Follow & Rhythm Presets.
+45. FT2 Classic Step Arpeggio (ARP 0xy): 25 Hz Amiga/SID arpeggio per step on 1V/Oct & MIDI.
+46. NerdSEQ CVMOD Envelope Curves (CV CURV): STEP/HOLD, LIN RAMP, EXP PLUCK, LOG SWELL on 14-bit CVMOD.
+47. Per-Track Groove & Micro-Timing (TRK GRV): Independent swing per track (GLOBAL, 50%, 58%, 66%, 72% MPC).
