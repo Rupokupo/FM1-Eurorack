@@ -508,8 +508,8 @@ struct EuroTRK16Widget : ModuleWidget {
         for (int c = 0; c < 16; c++) {
             float y = 23.2f + (c % 8) * 12.6f, x0 = (c < 8) ? 277.0f : 324.0f;
             addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0, y)), module, EuroTRK16::MONO_VOCT + c));
-            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0 + 10.4f, y)), module, EuroTRK16::MONO_GATE + c));
-            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0 + 20.8f, y)), module, EuroTRK16::MONO_CVMOD + c));
+            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0 + 8.8f, y)), module, EuroTRK16::MONO_GATE + c));
+            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x0 + 17.6f, y)), module, EuroTRK16::MONO_CVMOD + c));
         }
     }
     void appendContextMenu(Menu* menu) override {
