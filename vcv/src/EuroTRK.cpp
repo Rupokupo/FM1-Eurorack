@@ -407,7 +407,7 @@ struct EuroTRKDisplay : TransparentWidget {
             }
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
-        txt(vg, 179.0f, 9.4f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1-DEV #118");
+        txt(vg, 179.0f, 9.4f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1-DEV #120");
         txt(vg, 122.0f, 11.4f, 7.6f, cyan, NVG_ALIGN_LEFT, "SYSTEM & SONG");
         txt(vg, 122.0f, 53.2f, 7.6f, grn, NVG_ALIGN_LEFT, "ENGINE & TRACK");
         txt(vg, 122.0f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_LEFT, "STEP & NOTE");
