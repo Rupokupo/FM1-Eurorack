@@ -429,7 +429,7 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
         uint32_t len = (tr->length >= 1u && tr->length <= TRK_MAX_STEPS) ? tr->length : 16u;
         uint32_t straight_len = (div > 128u) ? (base_16th / (div - 128u)) : (base_16th * div);
         if (straight_len < 32u) straight_len = 32u;
-        int32_t sw_offset = ((int32_t)(s->swing - 50) * (int32_t)straight_len) / 50;
+        static const uint8_t TGRV[5] = {0u, 50u, 58u, 66u, 72u}; uint8_t eff_sw = (tr->trk_groove > 0u && tr->trk_groove < 5u) ? TGRV[tr->trk_groove] : s->swing; int32_t sw_offset = ((int32_t)((int)eff_sw - 50) * (int32_t)straight_len) / 50;
         if (s->humanize > 0u) {
             int32_t jit = ((int32_t)(trk_rand100() % 21u) - 10) * (int32_t)s->humanize * (int32_t)(straight_len / 200u);
             sw_offset += jit / 100;
@@ -465,6 +465,26 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
             }
         }
         g_trk.step_sample_acc[t] += samples;
+        if (tr->arp_xy > 0u && g_trk.active_note[t] != 0xFFu && tr->type == TRK_TYPE_NOTE && g_trk.cur_step[t] != 0xFFFFu) {
+            static const uint8_t ARP_IV[8][3] = {{0,0,0},{0,3,7},{0,4,7},{0,3,10},{0,4,11},{0,5,7},{0,7,12},{0,12,0}};
+            uint32_t phase = ((g_trk.step_sample_acc[t] * 25u) / (sample_rate ? sample_rate : 44100u)) % 3u;
+            uint8_t base = tr->steps[g_trk.cur_step[t]].note & 0x7Fu;
+            uint8_t anote = (uint8_t)((base + ARP_IV[tr->arp_xy & 7u][phase]) & 0x7Fu);
+            if (anote != g_trk.active_note[t]) {
+                send_note_off(tr->midi_ch & 0x0Fu, g_trk.active_note[t]);
+                send_note_on_vel(tr->midi_ch & 0x0Fu, anote, 100u);
+                g_trk.active_note[t] = anote;
+            }
+        }
+        if (tr->cv_curve > 0u && g_trk.active_note[t] != 0xFFu && cur_step_len > 0u && g_trk.cur_step[t] != 0xFFFFu) {
+            uint32_t pos = g_trk.step_sample_acc[t] < cur_step_len ? g_trk.step_sample_acc[t] : cur_step_len;
+            uint32_t norm = (pos * 1024u) / cur_step_len;
+            uint32_t shaped = norm;
+            if (tr->cv_curve == 2u) { uint32_t inv = 1024u - norm; shaped = (inv * inv) >> 10; }
+            else if (tr->cv_curve == 3u) { uint32_t inv = 1024u - norm; shaped = 1024u - ((inv * inv) >> 10); }
+            uint16_t v14 = (uint16_t)((shaped * 16383u) >> 10);
+            if (v14 != g_trk.cv_last_tx[t]) { g_trk.cv_last_tx[t] = v14; send_pitch_bend(tr->midi_ch & 0x0Fu, v14); }
+        }
         if (g_trk.cur_step[t] == 0xFFFFu || g_trk.step_sample_acc[t] >= cur_step_len) {
             if (g_trk.cur_step[t] == 0xFFFFu) {
                 g_trk.step_sample_acc[t] = 0;

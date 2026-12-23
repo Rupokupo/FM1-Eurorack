@@ -63,6 +63,9 @@ typedef struct {
     uint8_t clk_reset : 1;
     uint8_t mod_mode : 2;
     uint8_t env_ad : 2;
+    uint8_t arp_xy : 3;
+    uint8_t cv_curve : 2;
+    uint8_t trk_groove : 3;
     uint8_t root_note;
     uint8_t scale;
     uint8_t turing_lock;
