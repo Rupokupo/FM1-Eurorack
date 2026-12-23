@@ -406,23 +406,11 @@ struct EuroTRKDisplay : TransparentWidget {
             }
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
-        txt(vg, 183.4f, 9.6f, 11.8f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1-DEV");
-        struct BoxGrp { float x0, w, y0, h, tw; const char* title; NVGcolor col; };
-        BoxGrp grps[4] = {
-            {123.6f, 79.0f, 12.2f, 39.2f, 34.5f, "SYSTEM & SONG",   nvgRGBA(0, 195, 230, 145)},
-            {123.6f, 79.0f, 54.0f, 39.2f, 35.5f, "ENGINE & TRACK",  nvgRGBA(80, 225, 135, 145)},
-            {123.6f, 79.0f, 95.8f, 28.4f, 29.5f, "STEP & NOTE",     nvgRGBA(255, 195, 70, 145)},
-            {204.2f, 38.6f, 12.2f, 112.0f, 35.5f, "EFFECTS & TOOLS", nvgRGBA(215, 130, 255, 145)}
-        };
-        for (int g = 0; g < 4; g++) {
-            Vec p0 = mm2px(Vec(grps[g].x0, grps[g].y0)), sz = mm2px(Vec(grps[g].w, grps[g].h));
-            nvgBeginPath(vg); nvgRoundedRect(vg, p0.x, p0.y, sz.x, sz.y, 4.0f);
-            nvgFillColor(vg, nvgRGBA(12, 16, 22, 110)); nvgFill(vg);
-            nvgStrokeWidth(vg, 1.1f); nvgStrokeColor(vg, grps[g].col); nvgStroke(vg);
-            Vec tp = mm2px(Vec(grps[g].x0 + 1.8f, grps[g].y0 - 0.8f)), ts = mm2px(Vec(grps[g].tw, 2.2f));
-            nvgBeginPath(vg); nvgRect(vg, tp.x, tp.y, ts.x, ts.y); nvgFillColor(vg, nvgRGB(26, 30, 36)); nvgFill(vg);
-            txt(vg, grps[g].x0 + 2.3f, grps[g].y0 + 1.0f, 8.0f, grps[g].col, NVG_ALIGN_LEFT, grps[g].title);
-        }
+        txt(vg, 178.55f, 9.4f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1-DEV #105");
+        txt(vg, 122.0f, 11.4f, 7.6f, cyan, NVG_ALIGN_LEFT, "SYSTEM & SONG");
+        txt(vg, 122.0f, 53.2f, 7.6f, grn, NVG_ALIGN_LEFT, "ENGINE & TRACK");
+        txt(vg, 122.0f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_LEFT, "STEP & NOTE");
+        txt(vg, 200.5f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_LEFT, "EFFECTS & TOOLS");
         static const char* BL[8][5] = {
             {"PLAY", "STOP", "REC", "PAT", "SLOT A/B"},
             {"BPM", "ORDER", "BANK", "PRESET", "CLEAR"},
