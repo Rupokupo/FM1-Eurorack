@@ -447,7 +447,7 @@ struct EuroTRKDisplay : TransparentWidget {
             bool resv = (FX_BL[r][c][0] == '2' && FX_BL[r][c][1] == '.');
             txt(vg, fxx[c], 17.0f + r * 13.4f, 9.2f, resv ? nvgRGBA(160, 175, 190, 120) : nvgRGB(255, 255, 255), NVG_ALIGN_CENTER, FX_BL[r][c]);
         }
-        txt(vg, 362.5f, 10.2f, 8.2f, cyan, NVG_ALIGN_CENTER, "CV MOD"); static const char* CVL[4]={"CV TUR","CV PRB","CV TRP","CV PAT"}; for(int i=0;i<4;i++) txt(vg, 362.5f, 15.6f+i*13.4f, 7.6f, lbl, NVG_ALIGN_CENTER, CVL[i]); static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "P.V/O", "P.GT", "P.CV"};
+        txt(vg, 358.8f, 32.0f, 8.4f, cyan, NVG_ALIGN_CENTER, "CV MOD"); static const char* CVL[4]={"CV TUR","CV PRB","CV TRP","CV PAT"}; for(int i=0;i<4;i++) txt(vg, 358.8f, 39.2f+i*14.8f, 7.8f, lbl, NVG_ALIGN_CENTER, CVL[i]); static const char* VL[8] = {"CLK IN", "RST IN", "REC V/O", "REC GT", "CLK OUT", "P.V/O", "P.GT", "P.CV"};
         txt(vg, 252.2f, 10.2f, 9.6f, cyan, NVG_ALIGN_CENTER, "SYNC/IO");
         for (int i = 0; i < 8; i++) txt(vg, 252.2f, 15.6f + i * 13.4f, 8.4f, lbl, NVG_ALIGN_CENTER, VL[i]);
         txt(vg, 310.0f, 10.2f, 11.4f, lbl, NVG_ALIGN_CENTER, "48 MONO OUTPUTS (CH 01-16)");
@@ -495,10 +495,10 @@ struct EuroTRK16Widget : ModuleWidget {
         addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(189.2f, 21.2f)), module, EuroTRK16::SLOT_A_LIGHT));
         addChild(createLightCentered<SmallLight<YellowLight>>(mm2px(Vec(200.8f, 21.2f)), module, EuroTRK16::SLOT_B_LIGHT));
 
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(362.5f, 20.4f + 0 * 13.4f)), module, EuroTRK16::CV_TUR_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(362.5f, 20.4f + 1 * 13.4f)), module, EuroTRK16::CV_PRB_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(362.5f, 20.4f + 2 * 13.4f)), module, EuroTRK16::CV_TRP_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(362.5f, 20.4f + 3 * 13.4f)), module, EuroTRK16::CV_PAT_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(358.8f, 44.5f + 0 * 14.8f)), module, EuroTRK16::CV_TUR_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(358.8f, 44.5f + 1 * 14.8f)), module, EuroTRK16::CV_PRB_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(358.8f, 44.5f + 2 * 14.8f)), module, EuroTRK16::CV_TRP_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(358.8f, 44.5f + 3 * 14.8f)), module, EuroTRK16::CV_PAT_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm2px(Vec(252.2f, 20.4f + 0 * 13.4f)), module, EuroTRK16::CLK_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm2px(Vec(252.2f, 20.4f + 1 * 13.4f)), module, EuroTRK16::RST_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm2px(Vec(252.2f, 20.4f + 2 * 13.4f)), module, EuroTRK16::REC_VOCT_INPUT));
