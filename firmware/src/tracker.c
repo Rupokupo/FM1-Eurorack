@@ -111,7 +111,7 @@ static void init_song_defaults(trk_song_file_t *s, const char *name)
     s->magic[1] = TRK_MAGIC_1;
     s->magic[2] = TRK_MAGIC_2;
     s->magic[3] = TRK_MAGIC_3;
-    strncpy(s->name, name, 8);
+    for (uint8_t k = 0u; k < 8u && name && name[k]; k++) s->name[k] = name[k];
     s->name[8] = '\0';
     s->active_tracks = 4u;
     s->bpm = 120u;

@@ -118,7 +118,7 @@
 ================================================================================
 
 ========================================================================
-NYTT I EUROTRK v2.5.0 (47/47 VERIFIERADE FUNKTIONER + VCV RACK 2-PLUGIN)
+NYTT I EUROTRK v2.5.0 (51/51 VERIFIERADE FUNKTIONER + VCV RACK 2-PLUGIN)
 ========================================================================
 35. Velocity Groove Curves (Alt+J / FM-1 SEQ #33):
     Lägger musikaliska velocity-kurvor över spåren: 4/4 Off-Beat Push,
