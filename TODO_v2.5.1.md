@@ -17,3 +17,6 @@
 - [ ] **Prepare VCV Library Repo Layout:** Ensure `plugin.json` is at the root of the VCV submission repo/branch (`EuroTRK` v2.5.0, GPL-3.0-or-later, clean build).
 - [ ] **Publish GitHub Release:** Upload final "The Fat Lady" v2.5.0 binaries & manuals to GitHub Releases.
 - [ ] **Separate `SynthHord-Eurorack` Repo:** Add custom features & publish `SynthHord-12` + `EuroDrums-80` independently.
+
+## 4. Future v3.0 Architecture Ideas
+- [ ] **Sparse Bitmask File Format (`TRK4`, `.XM`/`.IT`-style):** Skip empty/unused patterns and pack active steps with a 1-byte bitmask (empty step = 1 byte, active note = 2-5 bytes) + 0-RAM Flash streaming so even dense 16-track imported `.MID` symphonies fit inside a single 20 KB FM-1 Flash slot.
