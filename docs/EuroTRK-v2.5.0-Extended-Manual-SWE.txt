@@ -1,337 +1,175 @@
-==================================================================================
+====================================================================================
   EUROTRK v2.5.0 // UTÖKAD REFERENSMANUAL & EURORACK PATCHBIBEL (51/51)
-==================================================================================
+====================================================================================
   Platforms: M-VAVE FM-1, VCV Rack 2 (73 HP), PC, Linux & Pi | Format: TRK3 RLE
-==================================================================================
+====================================================================================
 
-[ KAPITEL 1: KOMPLETT FUNKTIONSUPPSLAGSVERK (#01 - #51) ]
-----------------------------------------------------------------------------------
-01. Play/Stop
-  * Hur man gör       : PLAY / Space
-  * Kanaler & Signaler: CH 1-16, CLK OUT
-  * Vad man får       : Startar/stoppar och synkar USB-MIDI Clock.
-  * Enkel testpatch   : Koppla CLK OUT -> modul och tryck PLAY.
-----------------------------------------------------------------------------------
-02. Step Record
-  * Hur man gör       : REC / Alt+F11
-  * Kanaler & Signaler: REC V/O+GT / MIDI IN
-  * Vad man får       : Spelar in toner direkt i vald skala.
-  * Enkel testpatch   : Patcha CV/Gate -> REC V/O+GT, slå på REC.
-----------------------------------------------------------------------------------
-03. Pattern P01-P16
-  * Hur man gör       : PAT / Tab
-  * Kanaler & Signaler: 16 patterns (2048 steg)
-  * Vad man får       : Växlar mellan 16 patterns per låt.
-  * Enkel testpatch   : Programmera P01/P02 och klicka PAT.
-----------------------------------------------------------------------------------
-04. RAM Slot A/B
-  * Hur man gör       : SLOT / Ctrl+Tab
-  * Kanaler & Signaler: 2 kompletta låtar i RAM
-  * Vad man får       : Växlar sömlöst mellan två låtar live.
-  * Enkel testpatch   : Ladda låt A och B och växla med SLOT.
-----------------------------------------------------------------------------------
-05. Tempo BPM
-  * Hur man gör       : BPM-ratt / +/-
-  * Kanaler & Signaler: Global klocka 40-240 BPM
-  * Vad man får       : Ställer in global hastighet.
-  * Enkel testpatch   : Vrid BPM-ratten till 132 BPM.
-----------------------------------------------------------------------------------
-06. Order List
-  * Hur man gör       : ORDER / Alt+F7
-  * Kanaler & Signaler: Kedjar P01-P16 (1-128 steg)
-  * Vad man får       : Bygger hela låtarrangemang.
-  * Enkel testpatch   : Kedja P01 (2x) -> P02 (1x).
-----------------------------------------------------------------------------------
-07. Setlist Bank
-  * Hur man gör       : BANK / Alt+F2..F6
-  * Kanaler & Signaler: BANK01-16.TRK
-  * Vad man får       : Snabbval av 16 setlist-låtar.
-  * Enkel testpatch   : Stega med BANK och tryck LOAD.
-----------------------------------------------------------------------------------
-08. Genre Presets
-  * Hur man gör       : PRESET / SEQ #31
-  * Kanaler & Signaler: T01-T16
-  * Vad man får       : Fyller mönstret med Techno/Amen/IDM.
-  * Enkel testpatch   : Klicka PRESET och tryck PLAY.
-----------------------------------------------------------------------------------
-09. Clear
-  * Hur man gör       : CLEAR / Ctrl+Del
-  * Kanaler & Signaler: Aktivt spår eller pattern
-  * Vad man får       : Nollställer stegdata snabbt.
-  * Enkel testpatch   : Klicka CLEAR för att rensa spåret.
-----------------------------------------------------------------------------------
-10. Save/Load TRK3
-  * Hur man gör       : SAVE / LOAD / Ctrl+S/O
-  * Kanaler & Signaler: 96% RLE .TRK3 (5.4 KB)
-  * Vad man får       : Sparar/laddar 2048-stegs låtar.
-  * Enkel testpatch   : Spara och dra till FM-1 via Boot+REC.
-----------------------------------------------------------------------------------
-11. Undo
-  * Hur man gör       : UNDO / Ctrl+Z
-  * Kanaler & Signaler: Föregående låtläge
-  * Vad man får       : Återställer senaste redigeringen.
-  * Enkel testpatch   : Ändra ett steg och tryck UNDO.
-----------------------------------------------------------------------------------
-12. Themes
-  * Hur man gör       : THEME / Alt+B
-  * Kanaler & Signaler: Amber, Green, Cyan, C64
-  * Vad man får       : Byter färgtema på skärmen.
-  * Enkel testpatch   : Klicka THEME för ny färgprofil.
-----------------------------------------------------------------------------------
-13. In-App Manual
-  * Hur man gör       : MANUAL / F10
-  * Kanaler & Signaler: Inbyggd hjälpskärm
-  * Vad man får       : Visar snabbhjälp direkt i modulen.
-  * Enkel testpatch   : Klicka MANUAL eller F10.
-----------------------------------------------------------------------------------
-14. Track Mode
-  * Hur man gör       : TRK TYP / Alt+Y
-  * Kanaler & Signaler: NOTE, TRIG, CLK, CVMD
-  * Vad man får       : Väljer ton, trumtrigger, klocka eller 14-bit CVMOD.
-  * Enkel testpatch   : Sätt T02 till CVMD -> VCF Cutoff.
-----------------------------------------------------------------------------------
-15. 7 Musical Scales
-  * Hur man gör       : SCALE / Alt+K
-  * Kanaler & Signaler: CHROM, MAJ, MIN, PENT, DOR, MIX, PHRYG
-  * Vad man får       : Kvantiserar alla toner till vald skala.
-  * Enkel testpatch   : Välj MIN på T01 för harmonisk slinga.
-----------------------------------------------------------------------------------
-16. Play Direction
-  * Hur man gör       : DIR / Alt+D
-  * Kanaler & Signaler: FWD, REV, PING-PONG, RND
-  * Vad man får       : Ändrar spårets läsriktning oberoende.
-  * Enkel testpatch   : Sätt T03 till PING för levande rörelse.
-----------------------------------------------------------------------------------
-17. Clock Div/Mult
-  * Hur man gör       : CLK DIV / Alt+7/8
-  * Kanaler & Signaler: 1/8x upp till 8x hastighet
-  * Vad man får       : Kör spår i dubbel- eller halvfart.
-  * Enkel testpatch   : Sätt T04 till 1/2x för djup bas.
-----------------------------------------------------------------------------------
-18. Track Length
-  * Hur man gör       : LEN / F11/F12
-  * Kanaler & Signaler: 1 till 128 steg per spår
-  * Vad man får       : Skapar polymetriska rytmer.
-  * Enkel testpatch   : Kör T01=16, T02=7 och T03=5 steg.
-----------------------------------------------------------------------------------
-19. Chord Engine
-  * Hur man gör       : CHORD / Alt+C
-  * Kanaler & Signaler: MAJ, MIN, SUS4, 7TH, OCT
-  * Vad man får       : Utökar enskilda toner till ackord.
-  * Enkel testpatch   : Patcha P.V/O+P.GT -> polyfonisk VCO.
-----------------------------------------------------------------------------------
-20. Smart Arpeggiator
-  * Hur man gör       : ARP / Alt+A
-  * Kanaler & Signaler: Upp/ner/slump i skala
-  * Vad man får       : Skapar arpeggion över aktiva steg.
-  * Enkel testpatch   : Klicka ARP på T01 för synthwave-slinga.
-----------------------------------------------------------------------------------
-21. Turing Lock
-  * Hur man gör       : TURING / Alt+T
-  * Kanaler & Signaler: 0-100% skalbunden mutation
-  * Vad man får       : 100%=låst, 50%=muterar i skala.
-  * Enkel testpatch   : Sätt TURING till 75% på T01.
-----------------------------------------------------------------------------------
-22. Auto-LFO CVMOD
-  * Hur man gör       : AUTOLFO / Alt+L
-  * Kanaler & Signaler: TRI, RMP UP/DN, RND -> MOD
-  * Vad man får       : Skriver steglös 14-bit LFO till MOD.
-  * Enkel testpatch   : Patcha T02 MOD -> VCF och slå på AUTOLFO.
-----------------------------------------------------------------------------------
-23. CVMOD Polarity
-  * Hur man gör       : CV-POL / Alt+F8
-  * Kanaler & Signaler: Bipolar, Unipolar, Ducking
-  * Vad man får       : Anpassar CV för VCA, VCF eller ducking.
-  * Enkel testpatch   : Välj Ducking på T02 MOD -> pad-VCA.
-----------------------------------------------------------------------------------
-24. Mute & Solo
-  * Hur man gör       : MUTE / SOLO / Alt+M/S
-  * Kanaler & Signaler: CH 1-16 / T01-T16
-  * Vad man får       : Isolerar eller tystar spår live.
-  * Enkel testpatch   : Tryck SOLO på trumspåret i breakdown.
-----------------------------------------------------------------------------------
-25. Global Swing
-  * Hur man gör       : GROOVE / Alt+,/.
-  * Kanaler & Signaler: 50% rakt till 75% shuffle
-  * Vad man får       : Ger klassiskt MPC/909-sväng.
-  * Enkel testpatch   : Ställ GROOVE till 62%.
-----------------------------------------------------------------------------------
-26. FT2 Step Arp 0xy
-  * Hur man gör       : ARP 0xy / Engine-rad 6
-  * Kanaler & Signaler: 25 Hz Amiga/SID-arpeggio
-  * Vad man får       : Växlar tonhöjd blixtsnabbt per steg.
-  * Enkel testpatch   : Sätt ARP 0xy = 037 Min på lång baston.
-----------------------------------------------------------------------------------
-27. NerdSEQ CV Curves
-  * Hur man gör       : CV CURV / Engine-rad 6
-  * Kanaler & Signaler: STEP, LIN, EXP PLUCK, LOG
-  * Vad man får       : Formar varje stegs MOD som analog env.
-  * Enkel testpatch   : Välj EXP PLUCK på T01 MOD -> LPG.
-----------------------------------------------------------------------------------
-28. Octave Shift
-  * Hur man gör       : OCT -/+ / PgUp/Dn
-  * Kanaler & Signaler: -2 till +4 oktaver
-  * Vad man får       : Flyttar inmatningsoktav upp/ner.
-  * Enkel testpatch   : Höj en oktav med OCT+.
-----------------------------------------------------------------------------------
-29. Scale Transpose
-  * Hur man gör       : TRSP +1/-1 / Alt+Up/Dn
-  * Kanaler & Signaler: Alla aktiva noter på spåret
-  * Vad man får       : Flyttar melodin i spårets skala.
-  * Enkel testpatch   : Tryck TRSP +1 i refrängen.
-----------------------------------------------------------------------------------
-30. Gapless Tie
-  * Hur man gör       : TIE === / T
-  * Kanaler & Signaler: Håller gate öppen över steg
-  * Vad man får       : Binder ihop steg utan ny trigger.
-  * Enkel testpatch   : Lägg C-3 på steg 1 och TIE på 2-4.
-----------------------------------------------------------------------------------
-31. Portamento Slide
-  * Hur man gör       : SLIDE / F7
-  * Kanaler & Signaler: MIDI CC 65 + legato-gate
-  * Vad man får       : Skapar TB-303-glidningar.
-  * Enkel testpatch   : Aktivera SLIDE på steg 2.
-----------------------------------------------------------------------------------
-32. Step Gate Length
-  * Hur man gör       : GATE % / SEQ #12
-  * Kanaler & Signaler: 25%, 50%, 75% eller 100%
-  * Vad man får       : Styr staccato mot legato.
-  * Enkel testpatch   : Sätt GATE % till 25% på pluck-spår.
-----------------------------------------------------------------------------------
-14. Track Mode
-  * Hur man gör       : TRK TYP / Alt+Y
-  * Kanaler & Signaler: NOTE, TRIG, CLK, CVMD
-  * Vad man får       : Väljer ton, trumtrigger, klocka eller 14-bit CVMOD.
-  * Enkel testpatch   : Sätt T02 till CVMD -> VCF Cutoff.
-----------------------------------------------------------------------------------
-15. 7 Musical Scales
-  * Hur man gör       : SCALE / Alt+K
-  * Kanaler & Signaler: CHROM, MAJ, MIN, PENT, DOR, MIX, PHRYG
-  * Vad man får       : Kvantiserar alla toner till vald skala.
-  * Enkel testpatch   : Välj MIN på T01 för harmonisk slinga.
-----------------------------------------------------------------------------------
-16. Play Direction
-  * Hur man gör       : DIR / Alt+D
-  * Kanaler & Signaler: FWD, REV, PING-PONG, RND
-  * Vad man får       : Ändrar spårets läsriktning oberoende.
-  * Enkel testpatch   : Sätt T03 till PING för levande rörelse.
-----------------------------------------------------------------------------------
-17. Clock Div/Mult
-  * Hur man gör       : CLK DIV / Alt+7/8
-  * Kanaler & Signaler: 1/8x upp till 8x hastighet
-  * Vad man får       : Kör spår i dubbel- eller halvfart.
-  * Enkel testpatch   : Sätt T04 till 1/2x för djup bas.
-----------------------------------------------------------------------------------
-18. Track Length
-  * Hur man gör       : LEN / F11/F12
-  * Kanaler & Signaler: 1 till 128 steg per spår
-  * Vad man får       : Skapar polymetriska rytmer.
-  * Enkel testpatch   : Kör T01=16, T02=7 och T03=5 steg.
-----------------------------------------------------------------------------------
-19. Chord Engine
-  * Hur man gör       : CHORD / Alt+C
-  * Kanaler & Signaler: MAJ, MIN, SUS4, 7TH, OCT
-  * Vad man får       : Utökar enskilda toner till ackord.
-  * Enkel testpatch   : Patcha P.V/O+P.GT -> polyfonisk VCO.
-----------------------------------------------------------------------------------
-20. Smart Arpeggiator
-  * Hur man gör       : ARP / Alt+A
-  * Kanaler & Signaler: Upp/ner/slump i skala
-  * Vad man får       : Skapar arpeggion över aktiva steg.
-  * Enkel testpatch   : Klicka ARP på T01 för synthwave-slinga.
-----------------------------------------------------------------------------------
-21. Turing Lock
-  * Hur man gör       : TURING / Alt+T
-  * Kanaler & Signaler: 0-100% skalbunden mutation
-  * Vad man får       : 100%=låst, 50%=muterar i skala.
-  * Enkel testpatch   : Sätt TURING till 75% på T01.
-----------------------------------------------------------------------------------
-22. Auto-LFO CVMOD
-  * Hur man gör       : AUTOLFO / Alt+L
-  * Kanaler & Signaler: TRI, RMP UP/DN, RND -> MOD
-  * Vad man får       : Skriver steglös 14-bit LFO till MOD.
-  * Enkel testpatch   : Patcha T02 MOD -> VCF och slå på AUTOLFO.
-----------------------------------------------------------------------------------
-23. CVMOD Polarity
-  * Hur man gör       : CV-POL / Alt+F8
-  * Kanaler & Signaler: Bipolar, Unipolar, Ducking
-  * Vad man får       : Anpassar CV för VCA, VCF eller ducking.
-  * Enkel testpatch   : Välj Ducking på T02 MOD -> pad-VCA.
-----------------------------------------------------------------------------------
-24. Mute & Solo
-  * Hur man gör       : MUTE / SOLO / Alt+M/S
-  * Kanaler & Signaler: CH 1-16 / T01-T16
-  * Vad man får       : Isolerar eller tystar spår live.
-  * Enkel testpatch   : Tryck SOLO på trumspåret i breakdown.
-----------------------------------------------------------------------------------
-25. Global Swing
-  * Hur man gör       : GROOVE / Alt+,/.
-  * Kanaler & Signaler: 50% rakt till 75% shuffle
-  * Vad man får       : Ger klassiskt MPC/909-sväng.
-  * Enkel testpatch   : Ställ GROOVE till 62%.
-----------------------------------------------------------------------------------
-26. FT2 Step Arp 0xy
-  * Hur man gör       : ARP 0xy / Engine-rad 6
-  * Kanaler & Signaler: 25 Hz Amiga/SID-arpeggio
-  * Vad man får       : Växlar tonhöjd blixtsnabbt per steg.
-  * Enkel testpatch   : Sätt ARP 0xy = 037 Min på lång baston.
-----------------------------------------------------------------------------------
-27. NerdSEQ CV Curves
-  * Hur man gör       : CV CURV / Engine-rad 6
-  * Kanaler & Signaler: STEP, LIN, EXP PLUCK, LOG
-  * Vad man får       : Formar varje stegs MOD som analog env.
-  * Enkel testpatch   : Välj EXP PLUCK på T01 MOD -> LPG.
-----------------------------------------------------------------------------------
-28. Octave Shift
-  * Hur man gör       : OCT -/+ / PgUp/Dn
-  * Kanaler & Signaler: -2 till +4 oktaver
-  * Vad man får       : Flyttar inmatningsoktav upp/ner.
-  * Enkel testpatch   : Höj en oktav med OCT+.
-----------------------------------------------------------------------------------
-29. Scale Transpose
-  * Hur man gör       : TRSP +1/-1 / Alt+Up/Dn
-  * Kanaler & Signaler: Alla aktiva noter på spåret
-  * Vad man får       : Flyttar melodin i spårets skala.
-  * Enkel testpatch   : Tryck TRSP +1 i refrängen.
-----------------------------------------------------------------------------------
-30. Gapless Tie
-  * Hur man gör       : TIE === / T
-  * Kanaler & Signaler: Håller gate öppen över steg
-  * Vad man får       : Binder ihop steg utan ny trigger.
-  * Enkel testpatch   : Lägg C-3 på steg 1 och TIE på 2-4.
-----------------------------------------------------------------------------------
-31. Portamento Slide
-  * Hur man gör       : SLIDE / F7
-  * Kanaler & Signaler: MIDI CC 65 + legato-gate
-  * Vad man får       : Skapar TB-303-glidningar.
-  * Enkel testpatch   : Aktivera SLIDE på steg 2.
-----------------------------------------------------------------------------------
-32. Step Gate Length
-  * Hur man gör       : GATE % / SEQ #12
-  * Kanaler & Signaler: 25%, 50%, 75% eller 100%
-  * Vad man får       : Styr staccato mot legato.
-  * Enkel testpatch   : Sätt GATE % till 25% på pluck-spår.
-----------------------------------------------------------------------------------
+[ KAPITEL 1: ALLA 51 FUNKTIONER — KONTROLLER, SIGNALER & TESTPATCHAR ]
+------------------------------------------------------------------------------------
+01. Play / Stop & MIDI Clock Sync
+  * Kontroller (VCV / PC / FM-1): VCV: PLAY, STOP | PC/Lin: Space, Esc (Panic) | FM-1: PLAY, 2x REC (Panic)
+  * Kanaler & Signaler          : Alla 16 spår (CH 1-16), CLK OUT (24 PPQN, 0-10V)
+  * Vad man får                 : Startar/stoppar och synkar automatiskt till inkommande USB-MIDI Clock eller CLK IN.
+  * Enkel testpatch             : Koppla CLK OUT -> extern modul och tryck PLAY.
+------------------------------------------------------------------------------------
+02. Step Record (MIDI & CV/Gate)
+  * Kontroller (VCV / PC / FM-1): VCV: REC + REC V/O & REC GT | PC/Lin: Alt+F11 | FM-1: SEQ #37
+  * Kanaler & Signaler          : REC V/O (1V/Oct) + REC GT (0-10V) eller MIDI IN
+  * Vad man får                 : Spelar in toner direkt på valt spår, kvantiserat till spårets skala med auto-framstegning.
+  * Enkel testpatch             : Patcha klaviatur V/O -> REC V/O, Gate -> REC GT, slå på REC och spela.
+------------------------------------------------------------------------------------
+03. Pattern Select & Bar-Synced Queue (P01-P16)
+  * Kontroller (VCV / PC / FM-1): VCV: PAT (P01-P16) | PC/Lin: Tab, Shift+Tab / Alt+Q (Queue) | FM-1: FX+SEQ #10
+  * Kanaler & Signaler          : 16 patterns x 128 steg = 2 048 steg per låt
+  * Vad man får                 : Byter pattern direkt eller köar (*) byte exakt på slag 1 i nästa takt.
+  * Enkel testpatch             : Programmera P01 och P02 och klicka PAT för att växla live.
+------------------------------------------------------------------------------------
+04. Dual RAM Slot A / B
+  * Kontroller (VCV / PC / FM-1): VCV: SLOT | PC/Lin: Ctrl+Tab | FM-1: SAVE (kort tryck)
+  * Kanaler & Signaler          : 2 kompletta 2 048-stegs låtar samtidigt i RAM
+  * Vad man får                 : Växlar sömlöst mellan två kompletta låtar i minnet utan att stoppa musiken.
+  * Enkel testpatch             : Ladda låt A, byt till Slot B, ladda låt B och växla live med SLOT.
+------------------------------------------------------------------------------------
+05. Tempo BPM & External Clock Offset
+  * Kontroller (VCV / PC / FM-1): VCV: BPM-ratt | PC/Lin: + / - (BPM), Alt+- / Alt++ (Offset) | FM-1: K4, SEQ #32
+  * Kanaler & Signaler          : 40-240 BPM, extern synkjustering -50 ms till +50 ms
+  * Vad man får                 : Ställer in global hastighet och finjusterar latens mot extern hårdvara.
+  * Enkel testpatch             : Vrid BPM-ratten till 132 BPM under uppspelning.
+------------------------------------------------------------------------------------
+06. Song Order List, Block Length & Mute Scenes
+  * Kontroller (VCV / PC / FM-1): VCV: ORDER, ORD SCN | PC/Lin: Alt+F7, Alt+W, Alt+3..6, Ctrl+1..8 | FM-1: SEQ #9, #26
+  * Kanaler & Signaler          : 32 låtrader (P01-P16, 1x-8x, 1-128 steg/rad) + Mute Scenes S1-S8
+  * Vad man får                 : Kedjar patterns med valfri blocklängd och aktiverar Mute Scenes S1-S8 automatiskt per rad.
+  * Enkel testpatch             : Spara S1/S2, öppna ORDER och koppla ORD SCN = S1 på rad 1 och S2 på rad 2.
+------------------------------------------------------------------------------------
+07. 16-Slot Live Setlist Bank
+  * Kontroller (VCV / PC / FM-1): VCV: BANK | PC/Lin: Alt+F2 (Manager), Alt+F3..F6 | FM-1: 32 SPI Flash slots
+  * Kanaler & Signaler          : BANK01.TRK - BANK16.TRK (32 slots på FM-1)
+  * Vad man får                 : Laddar och sparar färdiga setlist-låtar blixtsnabbt under spelning.
+  * Enkel testpatch             : Välj bank med BANK och ladda med LOAD.
+------------------------------------------------------------------------------------
+08. Genre & Clave Rhythm Presets
+  * Kontroller (VCV / PC / FM-1): VCV: PRESET, RHYTHM | PC/Lin: Bottenraden (Techno/Amen/IDM) | FM-1: SEQ #31
+  * Kanaler & Signaler          : T01-T16 (Techno, Amen, Electro, IDM, Son/Rumba Clave)
+  * Vad man får                 : Fyller mönstret med kompletta rytmkomp eller klassiska clave-mönster med ett klick.
+  * Enkel testpatch             : Klicka PRESET för ett komplett komp eller RHYTHM på T03 för clave.
+------------------------------------------------------------------------------------
+09. Save, Load (.TRK3 RLE) & Standard MIDI Export
+  * Kontroller (VCV / PC / FM-1): VCV: SAVE, LOAD | PC/Lin: Ctrl+S, Ctrl+O, Ctrl+I (.MID in), Ctrl+E (.MID ut) | FM-1: FX+SEQ
+  * Kanaler & Signaler          : 96% komprimerad .TRK3 (5.4 KB/låt, 100% TRK2-kompatibel) + 96 PPQN .MID
+  * Vad man får                 : Sparar hela 2 048-stegs låtar på 5.4 KB och exporterar/importerar DAW-MIDI.
+  * Enkel testpatch             : Spara i VCV/PC och dra filen till FM-1 via Boot+REC.
+------------------------------------------------------------------------------------
+10. Undo, Snapshot/Reload & Clear
+  * Kontroller (VCV / PC / FM-1): VCV: UNDO, CLEAR | PC/Lin: Ctrl+Z, Shift+Alt+Bksp (Snap), Alt+Bksp (Reload), Ctrl+Del | FM-1: SEQ #10, #17, #36
+  * Kanaler & Signaler          : RAM-ögonblicksbild och ångra-buffert
+  * Vad man får                 : Ångrar senaste redigering eller återställer ett pattern efter live-tweaking.
+  * Enkel testpatch             : Ta en snapshot inför droppet och återställ på slag 1.
+------------------------------------------------------------------------------------
+11. UI Themes, Zoom & Built-in Manual
+  * Kontroller (VCV / PC / FM-1): VCV: THEME, MANUAL | PC/Lin: Alt+B (Theme), Alt+Z (Zoom), F10, Ctrl+PgUp/Dn (Win) | FM-1: SEQ #38, FX+SEQ #13
+  * Kanaler & Signaler          : Amber, Green, Cyan, C64 SID + spårzoom (16/8/4/1)
+  * Vad man får                 : Anpassar färgtema, spårzoom och öppnar den inbyggda manualen i modulen.
+  * Enkel testpatch             : Tryck F10 eller klicka MANUAL i VCV för snabbhjälp.
+------------------------------------------------------------------------------------
+12. Track Mode (NOTE / TRIG / CLK / CVMD)
+  * Kontroller (VCV / PC / FM-1): VCV: TRK TYP | PC/Lin: Alt+Y | FM-1: Ratt 3 (K3)
+  * Kanaler & Signaler          : CH 1-16 samt T01-T16 V/O, GT, MOD (14-bitars Pitch Bend CVMOD)
+  * Vad man får                 : Ställer in om spåret skickar toner, trumtriggers, klocka eller 14-bitars analog CV.
+  * Enkel testpatch             : Sätt T02 till CVMD och patcha T02 MOD -> VCF Cutoff.
+------------------------------------------------------------------------------------
+13. 7 Scales, Play Direction & Clock Div/Mult
+  * Kontroller (VCV / PC / FM-1): VCV: SCALE, DIR, CLK DIV | PC/Lin: Alt+K, Alt+D, Alt+7/8 | FM-1: SEQ #6, #24, FX+K3
+  * Kanaler & Signaler          : CHROM/MAJ/MIN/PENT/DOR/MIX/PHRYG | FWD/REV/PING/RND | 1/8x..8x
+  * Vad man får                 : Kvantiserar toner till skala, ändrar spelriktning och kör spår i dubbel-/halvfart.
+  * Enkel testpatch             : Sätt T04 till 1/2x och PING i Moll (MIN) för en 8-takters basslinga.
+------------------------------------------------------------------------------------
+14. Independent Track Length (1-128 Steps)
+  * Kontroller (VCV / PC / FM-1): VCV: LEN | PC/Lin: F11 / F12 | FM-1: FX + OCT- / OCT+
+  * Kanaler & Signaler          : 1 till 128 steg individuellt per spår (T01-T16)
+  * Vad man får                 : Skapar äkta polymetriska rytmer där spåren fasförskjuts mot varandra.
+  * Enkel testpatch             : Kör T01 = 16 steg, T02 = 7 steg och T03 = 5 steg samtidigt.
+------------------------------------------------------------------------------------
+15. Chord Engine, Smart Arp & FT2 Step Arp 0xy
+  * Kontroller (VCV / PC / FM-1): VCV: CHORD, ARP, ARP 0xy | PC/Lin: Alt+C, Alt+A | FM-1: SEQ #15, #27
+  * Kanaler & Signaler          : MAJ/MIN/SUS4/7TH/OCT + 25 Hz Amiga/SID 0xy-arpeggio på V/O & MIDI
+  * Vad man får                 : Bygger ackord, skalarpeggion och klassiska 25 Hz chiptune-arpeggion per steg.
+  * Enkel testpatch             : Sätt ARP 0xy = 037 Min på T01 och håll en lång baston med TIE.
+------------------------------------------------------------------------------------
+16. Turing Machine Lock & VCV CV MOD Inputs (1-4)
+  * Kontroller (VCV / PC / FM-1): VCV: TURING + CV TUR, CV PRB, CV TRP, CV PAT | PC/Lin: Alt+T | FM-1: SEQ #25
+  * Kanaler & Signaler          : 0-100% skalbunden mutation + 0-10V / +/-5V extern CV-modulering
+  * Vad man får                 : Muterar melodier inom skalan och låter externa LFO:er styra Turing, Prob, Transpose och Pattern.
+  * Enkel testpatch             : Patcha en långsam LFO -> CV TUR och sätt SCALE = PENT.
+------------------------------------------------------------------------------------
+17. Auto-LFO, CVMOD Curves (CV CURV) & Polarity
+  * Kontroller (VCV / PC / FM-1): VCV: AUTOLFO, CV CURV, CV-POL | PC/Lin: Alt+L, Alt+F8/F9 | FM-1: SEQ #20, #34, #35
+  * Kanaler & Signaler          : STEP/LIN/EXP/LOG + Bipolar/Unipolar/Ducking + 4-stegs Slew på 14-bit MOD
+  * Vad man får                 : Formar 14-bitars CVMOD till LFO:er, analog-enveloper eller sidechain-ducking.
+  * Enkel testpatch             : Välj EXP PLUCK på T01 och patcha T01 MOD -> LPG/VCF Cutoff.
+------------------------------------------------------------------------------------
+18. Mute, Solo & Polyphonic Round-Robin Voices
+  * Kontroller (VCV / PC / FM-1): VCV: MUTE, SOLO, RR VOIC | PC/Lin: Alt+M, Alt+S | FM-1: FX+Key, REC+Key
+  * Kanaler & Signaler          : CH 1-16 samt Round-Robin röstfördelning över 2-4 spår (T01-T04)
+  * Vad man får                 : Isolerar spår live eller fördelar ackord över 4 separata monofoniska analoga VCO:er.
+  * Enkel testpatch             : Patcha T01-T04 V/O+GT -> 4 analoga VCO:er och välj RR VOIC = 4-Voice.
+------------------------------------------------------------------------------------
+19. Global Swing & Per-Track Groove (TRK GRV)
+  * Kontroller (VCV / PC / FM-1): VCV: GROOVE, TRK GRV | PC/Lin: Alt+, / Alt+., Alt+J | FM-1: SEQ #8, #33
+  * Kanaler & Signaler          : 50% rakt upp till 72% MPC-swing per spår + Velocity Groove-kurvor
+  * Vad man får                 : Ger varje spår sitt eget oberoende swing- och velocity-sväng.
+  * Enkel testpatch             : Kör 50% rakt på T01 (Kick) och 66% heavy swing på T03 (Hi-Hat).
+------------------------------------------------------------------------------------
+20. Note Entry, Octave, Transpose, Tie, Slide, Gate & Accent
+  * Kontroller (VCV / PC / FM-1): VCV: OCT-, OCT+, TRSP+1/-1, TIE ===, SLIDE, GATE %, ACCENT, COPY, PASTE | PC/Lin: PgUp/Dn, Alt+Up/Dn, T, F7, F6, Ctrl+C/V/K/L
+  * Kanaler & Signaler          : 1V/Oct, Gate (25-100%), Tie (===), Glide (CC 65), Accent (64/100/127)
+  * Vad man får                 : Full tracker-redigering med acid-glidningar, legatobindningar och kopiering.
+  * Enkel testpatch             : Lägg C-3 på steg 1, TIE === på steg 2 och SLIDE + ACCENT på steg 3.
+------------------------------------------------------------------------------------
+21. Probability, Ratchet, Trig Conditions & Performance Fill
+  * Kontroller (VCV / PC / FM-1): VCV: PROB, RATCHET, COND, P.FILL | PC/Lin: F3, F4, F5 | FM-1: SEQ #5, #7, #22, FX+PLAY
+  * Kanaler & Signaler          : 0-100% Prob, 1x-4x Ratchet, 1/2-4/4/1ST/FILL/PRE villkor
+  * Vad man får                 : Skapar generativa variationer, snabba snare-rolls och taktbundna fills.
+  * Enkel testpatch             : Sätt RATCHET = 4x på sista steget och håll inne P.FILL före droppet.
+------------------------------------------------------------------------------------
+22. Step CC74/CVMOD Level & Micro-Timing Humanize/Delay
+  * Kontroller (VCV / PC / FM-1): VCV: CC MOD, HUMANIZ | PC/Lin: F9 (CC74), F8 (Delay), Alt+U | FM-1: SEQ #13, #14, #18
+  * Kanaler & Signaler          : MIDI CC 74 + 14-bitars CVMOD-nivå + 0..5/6 ticks micro-timing delay
+  * Vad man får                 : Ställer in exakt modulationsnivå per steg och förskjuter anslag bakom taktslaget.
+  * Enkel testpatch             : Skapa en stigande filtertrappa över 8 steg med CC MOD och lägg på HUMANIZ.
+------------------------------------------------------------------------------------
+23. Euclidean Generator, Auto-Fill & Octavize
+  * Kontroller (VCV / PC / FM-1): VCV: GEN, FILL, OCTVIZE | PC/Lin: Alt+E, Alt+O | FM-1: SEQ #3, #4, #19
+  * Kanaler & Signaler          : K pulser jämnt över N steg + skala-låsta +/-1 oktavhopp
+  * Vad man får                 : Bygger omedelbara techno-/tresillo-rytmer och klassiska 80-tals acid-oktavhopp.
+  * Enkel testpatch             : Klicka GEN på trumspåren och OCTVIZE på en 16-dels baslinje.
+------------------------------------------------------------------------------------
+24. Reverse, Invert, Rotate & Cross-Track Mod/Choke
+  * Kontroller (VCV / PC / FM-1): VCV: REVERSE, INVERT, ROTATE | PC/Lin: Alt+R, Alt+I, Alt+Left/Right, Alt+N/V | FM-1: SEQ #2, #8, #29, #30
+  * Kanaler & Signaler          : Spegelvänder steg, inverterar intervall, roterar mönster & spår-till-spår mod/choke
+  * Vad man får                 : Skapar direkta variationer, motstämmor och hi-hat-choke (stängd/öppen hat).
+  * Enkel testpatch             : Duplicera T01 till T02 och klicka INVERT + ROTATE på T02.
+------------------------------------------------------------------------------------
 
 [ KAPITEL 2: 7 KREATIVA EURORACK- & VCV-PATCHRECEPT ]
 1. MARINELLI RHYTHM SPLIT
-  Patcha T01 V/O -> VCO 1V/Oct (långa toner med TIE ===). Patcha T02 GT -> ADSR -> VCA och T02 MOD -> VCF Cutoff. Kör Euclidean/Groove på T02.
+  Patcha T01 V/O -> VCO 1V/Oct (långa toner med TIE ===). Patcha T02 GT -> ADSR -> VCA och T02 MOD -> VCF Cutoff. Kör Euclidean/Groove på T02 så skulpterar T02 rytmen över T01!
 
-2. 4-VOICE ANALOG POLYPHONY
+2. 4-VOICE ANALOG POLYPHONY (RR VOIC)
   Patcha T01-T04 V/O+GT -> 4 separata VCO/ADSR/VCA (eller SynthHord-12). Aktivera RR VOIC = 4-Voice på T01 och CHORD = MIN.
 
-3. SELF-PLAYING TURING & CV
-  Sätt T01 SCALE = PENT, TURING = 75%. Patcha en långsam LFO -> CV TUR och en klockdelare -> CV PAT.
+3. SELF-PLAYING TURING & CV MODULATION
+  Sätt T01 SCALE = PENT, TURING = 75%. Patcha en långsam LFO -> CV TUR och en klockdelare -> CV PAT för oändligt generativ musik.
 
-4. AUTO SONG ARRANGEMENT
+4. AUTOMATISKT LÅTARRANGEMANG (ORD SCN)
   Spara Mute Scene S1 (trummor) och S2 (fullt band). Öppna ORDER och sätt ORD SCN = S1 på rad 1 och S2 på rad 2.
 
-5. 80s ACID 303 BASSLINE
+5. CLASSIC 80s ACID 303 BASSLINE
   Programmera 16-delar på T01, lägg till SLIDE (CC 65), ACCENT, OCTVIZE och CV CURV = EXP PLUCK på T01 MOD -> 24dB Ladder Filter.
 
-6. POLYMETRIC IDM DRUMS
+6. POLYMETRIC IDM PERCUSSION
   T01 (Kick)=16 steg, T02 (Snare)=13 steg med RATCHET 4x, T03 (HiHat)=7 steg med TRK GRV=66% och PROB=65%.
 
-7. LIVE TOUR & FM-1 BACKUP
+7. LIVE TOUR & M-VAVE FM-1 BACKUP
   Bygg låten hemma i VCV/PC, spara AAA001.TRK (5.4 KB) och kopiera till FM-1 via Boot+REC. Använd Slot A/B och Live Reload på scen.
 

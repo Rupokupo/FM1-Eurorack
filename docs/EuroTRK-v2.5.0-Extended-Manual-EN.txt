@@ -1,337 +1,175 @@
-==================================================================================
+====================================================================================
   EUROTRK v2.5.0 // EXTENDED REFERENCE MANUAL & EURORACK PATCH BIBLE (51/51)
-==================================================================================
+====================================================================================
   Platforms: M-VAVE FM-1, VCV Rack 2 (73 HP), PC, Linux & Pi | Format: TRK3 RLE
-==================================================================================
+====================================================================================
 
-[ CHAPTER 1: COMPLETE FUNCTION ENCYCLOPEDIA (#01 - #51) ]
-----------------------------------------------------------------------------------
-01. Play/Stop
-  * How to use        : PLAY / Space
-  * Channels & Signals: CH 1-16, CLK OUT
-  * Musical Result    : Startar/stoppar och synkar USB-MIDI Clock.
-  * Quick Test Patch  : Koppla CLK OUT -> modul och tryck PLAY.
-----------------------------------------------------------------------------------
-02. Step Record
-  * How to use        : REC / Alt+F11
-  * Channels & Signals: REC V/O+GT / MIDI IN
-  * Musical Result    : Spelar in toner direkt i vald skala.
-  * Quick Test Patch  : Patcha CV/Gate -> REC V/O+GT, slå på REC.
-----------------------------------------------------------------------------------
-03. Pattern P01-P16
-  * How to use        : PAT / Tab
-  * Channels & Signals: 16 patterns (2048 steg)
-  * Musical Result    : Växlar mellan 16 patterns per låt.
-  * Quick Test Patch  : Programmera P01/P02 och klicka PAT.
-----------------------------------------------------------------------------------
-04. RAM Slot A/B
-  * How to use        : SLOT / Ctrl+Tab
-  * Channels & Signals: 2 kompletta låtar i RAM
-  * Musical Result    : Växlar sömlöst mellan två låtar live.
-  * Quick Test Patch  : Ladda låt A och B och växla med SLOT.
-----------------------------------------------------------------------------------
-05. Tempo BPM
-  * How to use        : BPM-ratt / +/-
-  * Channels & Signals: Global klocka 40-240 BPM
-  * Musical Result    : Ställer in global hastighet.
-  * Quick Test Patch  : Vrid BPM-ratten till 132 BPM.
-----------------------------------------------------------------------------------
-06. Order List
-  * How to use        : ORDER / Alt+F7
-  * Channels & Signals: Kedjar P01-P16 (1-128 steg)
-  * Musical Result    : Bygger hela låtarrangemang.
-  * Quick Test Patch  : Kedja P01 (2x) -> P02 (1x).
-----------------------------------------------------------------------------------
-07. Setlist Bank
-  * How to use        : BANK / Alt+F2..F6
-  * Channels & Signals: BANK01-16.TRK
-  * Musical Result    : Snabbval av 16 setlist-låtar.
-  * Quick Test Patch  : Stega med BANK och tryck LOAD.
-----------------------------------------------------------------------------------
-08. Genre Presets
-  * How to use        : PRESET / SEQ #31
-  * Channels & Signals: T01-T16
-  * Musical Result    : Fyller mönstret med Techno/Amen/IDM.
-  * Quick Test Patch  : Klicka PRESET och tryck PLAY.
-----------------------------------------------------------------------------------
-09. Clear
-  * How to use        : CLEAR / Ctrl+Del
-  * Channels & Signals: Aktivt spår eller pattern
-  * Musical Result    : Nollställer stegdata snabbt.
-  * Quick Test Patch  : Klicka CLEAR för att rensa spåret.
-----------------------------------------------------------------------------------
-10. Save/Load TRK3
-  * How to use        : SAVE / LOAD / Ctrl+S/O
-  * Channels & Signals: 96% RLE .TRK3 (5.4 KB)
-  * Musical Result    : Sparar/laddar 2048-stegs låtar.
-  * Quick Test Patch  : Spara och dra till FM-1 via Boot+REC.
-----------------------------------------------------------------------------------
-11. Undo
-  * How to use        : UNDO / Ctrl+Z
-  * Channels & Signals: Föregående låtläge
-  * Musical Result    : Återställer senaste redigeringen.
-  * Quick Test Patch  : Ändra ett steg och tryck UNDO.
-----------------------------------------------------------------------------------
-12. Themes
-  * How to use        : THEME / Alt+B
-  * Channels & Signals: Amber, Green, Cyan, C64
-  * Musical Result    : Byter färgtema på skärmen.
-  * Quick Test Patch  : Klicka THEME för ny färgprofil.
-----------------------------------------------------------------------------------
-13. In-App Manual
-  * How to use        : MANUAL / F10
-  * Channels & Signals: Inbyggd hjälpskärm
-  * Musical Result    : Visar snabbhjälp direkt i modulen.
-  * Quick Test Patch  : Klicka MANUAL eller F10.
-----------------------------------------------------------------------------------
-14. Track Mode
-  * How to use        : TRK TYP / Alt+Y
-  * Channels & Signals: NOTE, TRIG, CLK, CVMD
-  * Musical Result    : Väljer ton, trumtrigger, klocka eller 14-bit CVMOD.
-  * Quick Test Patch  : Sätt T02 till CVMD -> VCF Cutoff.
-----------------------------------------------------------------------------------
-15. 7 Musical Scales
-  * How to use        : SCALE / Alt+K
-  * Channels & Signals: CHROM, MAJ, MIN, PENT, DOR, MIX, PHRYG
-  * Musical Result    : Kvantiserar alla toner till vald skala.
-  * Quick Test Patch  : Välj MIN på T01 för harmonisk slinga.
-----------------------------------------------------------------------------------
-16. Play Direction
-  * How to use        : DIR / Alt+D
-  * Channels & Signals: FWD, REV, PING-PONG, RND
-  * Musical Result    : Ändrar spårets läsriktning oberoende.
-  * Quick Test Patch  : Sätt T03 till PING för levande rörelse.
-----------------------------------------------------------------------------------
-17. Clock Div/Mult
-  * How to use        : CLK DIV / Alt+7/8
-  * Channels & Signals: 1/8x upp till 8x hastighet
-  * Musical Result    : Kör spår i dubbel- eller halvfart.
-  * Quick Test Patch  : Sätt T04 till 1/2x för djup bas.
-----------------------------------------------------------------------------------
-18. Track Length
-  * How to use        : LEN / F11/F12
-  * Channels & Signals: 1 till 128 steg per spår
-  * Musical Result    : Skapar polymetriska rytmer.
-  * Quick Test Patch  : Kör T01=16, T02=7 och T03=5 steg.
-----------------------------------------------------------------------------------
-19. Chord Engine
-  * How to use        : CHORD / Alt+C
-  * Channels & Signals: MAJ, MIN, SUS4, 7TH, OCT
-  * Musical Result    : Utökar enskilda toner till ackord.
-  * Quick Test Patch  : Patcha P.V/O+P.GT -> polyfonisk VCO.
-----------------------------------------------------------------------------------
-20. Smart Arpeggiator
-  * How to use        : ARP / Alt+A
-  * Channels & Signals: Upp/ner/slump i skala
-  * Musical Result    : Skapar arpeggion över aktiva steg.
-  * Quick Test Patch  : Klicka ARP på T01 för synthwave-slinga.
-----------------------------------------------------------------------------------
-21. Turing Lock
-  * How to use        : TURING / Alt+T
-  * Channels & Signals: 0-100% skalbunden mutation
-  * Musical Result    : 100%=låst, 50%=muterar i skala.
-  * Quick Test Patch  : Sätt TURING till 75% på T01.
-----------------------------------------------------------------------------------
-22. Auto-LFO CVMOD
-  * How to use        : AUTOLFO / Alt+L
-  * Channels & Signals: TRI, RMP UP/DN, RND -> MOD
-  * Musical Result    : Skriver steglös 14-bit LFO till MOD.
-  * Quick Test Patch  : Patcha T02 MOD -> VCF och slå på AUTOLFO.
-----------------------------------------------------------------------------------
-23. CVMOD Polarity
-  * How to use        : CV-POL / Alt+F8
-  * Channels & Signals: Bipolar, Unipolar, Ducking
-  * Musical Result    : Anpassar CV för VCA, VCF eller ducking.
-  * Quick Test Patch  : Välj Ducking på T02 MOD -> pad-VCA.
-----------------------------------------------------------------------------------
-24. Mute & Solo
-  * How to use        : MUTE / SOLO / Alt+M/S
-  * Channels & Signals: CH 1-16 / T01-T16
-  * Musical Result    : Isolerar eller tystar spår live.
-  * Quick Test Patch  : Tryck SOLO på trumspåret i breakdown.
-----------------------------------------------------------------------------------
-25. Global Swing
-  * How to use        : GROOVE / Alt+,/.
-  * Channels & Signals: 50% rakt till 75% shuffle
-  * Musical Result    : Ger klassiskt MPC/909-sväng.
-  * Quick Test Patch  : Ställ GROOVE till 62%.
-----------------------------------------------------------------------------------
-26. FT2 Step Arp 0xy
-  * How to use        : ARP 0xy / Engine-rad 6
-  * Channels & Signals: 25 Hz Amiga/SID-arpeggio
-  * Musical Result    : Växlar tonhöjd blixtsnabbt per steg.
-  * Quick Test Patch  : Sätt ARP 0xy = 037 Min på lång baston.
-----------------------------------------------------------------------------------
-27. NerdSEQ CV Curves
-  * How to use        : CV CURV / Engine-rad 6
-  * Channels & Signals: STEP, LIN, EXP PLUCK, LOG
-  * Musical Result    : Formar varje stegs MOD som analog env.
-  * Quick Test Patch  : Välj EXP PLUCK på T01 MOD -> LPG.
-----------------------------------------------------------------------------------
-28. Octave Shift
-  * How to use        : OCT -/+ / PgUp/Dn
-  * Channels & Signals: -2 till +4 oktaver
-  * Musical Result    : Flyttar inmatningsoktav upp/ner.
-  * Quick Test Patch  : Höj en oktav med OCT+.
-----------------------------------------------------------------------------------
-29. Scale Transpose
-  * How to use        : TRSP +1/-1 / Alt+Up/Dn
-  * Channels & Signals: Alla aktiva noter på spåret
-  * Musical Result    : Flyttar melodin i spårets skala.
-  * Quick Test Patch  : Tryck TRSP +1 i refrängen.
-----------------------------------------------------------------------------------
-30. Gapless Tie
-  * How to use        : TIE === / T
-  * Channels & Signals: Håller gate öppen över steg
-  * Musical Result    : Binder ihop steg utan ny trigger.
-  * Quick Test Patch  : Lägg C-3 på steg 1 och TIE på 2-4.
-----------------------------------------------------------------------------------
-31. Portamento Slide
-  * How to use        : SLIDE / F7
-  * Channels & Signals: MIDI CC 65 + legato-gate
-  * Musical Result    : Skapar TB-303-glidningar.
-  * Quick Test Patch  : Aktivera SLIDE på steg 2.
-----------------------------------------------------------------------------------
-32. Step Gate Length
-  * How to use        : GATE % / SEQ #12
-  * Channels & Signals: 25%, 50%, 75% eller 100%
-  * Musical Result    : Styr staccato mot legato.
-  * Quick Test Patch  : Sätt GATE % till 25% på pluck-spår.
-----------------------------------------------------------------------------------
-14. Track Mode
-  * How to use        : TRK TYP / Alt+Y
-  * Channels & Signals: NOTE, TRIG, CLK, CVMD
-  * Musical Result    : Väljer ton, trumtrigger, klocka eller 14-bit CVMOD.
-  * Quick Test Patch  : Sätt T02 till CVMD -> VCF Cutoff.
-----------------------------------------------------------------------------------
-15. 7 Musical Scales
-  * How to use        : SCALE / Alt+K
-  * Channels & Signals: CHROM, MAJ, MIN, PENT, DOR, MIX, PHRYG
-  * Musical Result    : Kvantiserar alla toner till vald skala.
-  * Quick Test Patch  : Välj MIN på T01 för harmonisk slinga.
-----------------------------------------------------------------------------------
-16. Play Direction
-  * How to use        : DIR / Alt+D
-  * Channels & Signals: FWD, REV, PING-PONG, RND
-  * Musical Result    : Ändrar spårets läsriktning oberoende.
-  * Quick Test Patch  : Sätt T03 till PING för levande rörelse.
-----------------------------------------------------------------------------------
-17. Clock Div/Mult
-  * How to use        : CLK DIV / Alt+7/8
-  * Channels & Signals: 1/8x upp till 8x hastighet
-  * Musical Result    : Kör spår i dubbel- eller halvfart.
-  * Quick Test Patch  : Sätt T04 till 1/2x för djup bas.
-----------------------------------------------------------------------------------
-18. Track Length
-  * How to use        : LEN / F11/F12
-  * Channels & Signals: 1 till 128 steg per spår
-  * Musical Result    : Skapar polymetriska rytmer.
-  * Quick Test Patch  : Kör T01=16, T02=7 och T03=5 steg.
-----------------------------------------------------------------------------------
-19. Chord Engine
-  * How to use        : CHORD / Alt+C
-  * Channels & Signals: MAJ, MIN, SUS4, 7TH, OCT
-  * Musical Result    : Utökar enskilda toner till ackord.
-  * Quick Test Patch  : Patcha P.V/O+P.GT -> polyfonisk VCO.
-----------------------------------------------------------------------------------
-20. Smart Arpeggiator
-  * How to use        : ARP / Alt+A
-  * Channels & Signals: Upp/ner/slump i skala
-  * Musical Result    : Skapar arpeggion över aktiva steg.
-  * Quick Test Patch  : Klicka ARP på T01 för synthwave-slinga.
-----------------------------------------------------------------------------------
-21. Turing Lock
-  * How to use        : TURING / Alt+T
-  * Channels & Signals: 0-100% skalbunden mutation
-  * Musical Result    : 100%=låst, 50%=muterar i skala.
-  * Quick Test Patch  : Sätt TURING till 75% på T01.
-----------------------------------------------------------------------------------
-22. Auto-LFO CVMOD
-  * How to use        : AUTOLFO / Alt+L
-  * Channels & Signals: TRI, RMP UP/DN, RND -> MOD
-  * Musical Result    : Skriver steglös 14-bit LFO till MOD.
-  * Quick Test Patch  : Patcha T02 MOD -> VCF och slå på AUTOLFO.
-----------------------------------------------------------------------------------
-23. CVMOD Polarity
-  * How to use        : CV-POL / Alt+F8
-  * Channels & Signals: Bipolar, Unipolar, Ducking
-  * Musical Result    : Anpassar CV för VCA, VCF eller ducking.
-  * Quick Test Patch  : Välj Ducking på T02 MOD -> pad-VCA.
-----------------------------------------------------------------------------------
-24. Mute & Solo
-  * How to use        : MUTE / SOLO / Alt+M/S
-  * Channels & Signals: CH 1-16 / T01-T16
-  * Musical Result    : Isolerar eller tystar spår live.
-  * Quick Test Patch  : Tryck SOLO på trumspåret i breakdown.
-----------------------------------------------------------------------------------
-25. Global Swing
-  * How to use        : GROOVE / Alt+,/.
-  * Channels & Signals: 50% rakt till 75% shuffle
-  * Musical Result    : Ger klassiskt MPC/909-sväng.
-  * Quick Test Patch  : Ställ GROOVE till 62%.
-----------------------------------------------------------------------------------
-26. FT2 Step Arp 0xy
-  * How to use        : ARP 0xy / Engine-rad 6
-  * Channels & Signals: 25 Hz Amiga/SID-arpeggio
-  * Musical Result    : Växlar tonhöjd blixtsnabbt per steg.
-  * Quick Test Patch  : Sätt ARP 0xy = 037 Min på lång baston.
-----------------------------------------------------------------------------------
-27. NerdSEQ CV Curves
-  * How to use        : CV CURV / Engine-rad 6
-  * Channels & Signals: STEP, LIN, EXP PLUCK, LOG
-  * Musical Result    : Formar varje stegs MOD som analog env.
-  * Quick Test Patch  : Välj EXP PLUCK på T01 MOD -> LPG.
-----------------------------------------------------------------------------------
-28. Octave Shift
-  * How to use        : OCT -/+ / PgUp/Dn
-  * Channels & Signals: -2 till +4 oktaver
-  * Musical Result    : Flyttar inmatningsoktav upp/ner.
-  * Quick Test Patch  : Höj en oktav med OCT+.
-----------------------------------------------------------------------------------
-29. Scale Transpose
-  * How to use        : TRSP +1/-1 / Alt+Up/Dn
-  * Channels & Signals: Alla aktiva noter på spåret
-  * Musical Result    : Flyttar melodin i spårets skala.
-  * Quick Test Patch  : Tryck TRSP +1 i refrängen.
-----------------------------------------------------------------------------------
-30. Gapless Tie
-  * How to use        : TIE === / T
-  * Channels & Signals: Håller gate öppen över steg
-  * Musical Result    : Binder ihop steg utan ny trigger.
-  * Quick Test Patch  : Lägg C-3 på steg 1 och TIE på 2-4.
-----------------------------------------------------------------------------------
-31. Portamento Slide
-  * How to use        : SLIDE / F7
-  * Channels & Signals: MIDI CC 65 + legato-gate
-  * Musical Result    : Skapar TB-303-glidningar.
-  * Quick Test Patch  : Aktivera SLIDE på steg 2.
-----------------------------------------------------------------------------------
-32. Step Gate Length
-  * How to use        : GATE % / SEQ #12
-  * Channels & Signals: 25%, 50%, 75% eller 100%
-  * Musical Result    : Styr staccato mot legato.
-  * Quick Test Patch  : Sätt GATE % till 25% på pluck-spår.
-----------------------------------------------------------------------------------
+[ CHAPTER 1: ALL 51 FUNCTIONS — CONTROLS, SIGNALS & TEST PATCHES ]
+------------------------------------------------------------------------------------
+01. Play / Stop & MIDI Clock Sync
+  * Controls (VCV / PC / FM-1)  : VCV: PLAY, STOP | PC/Lin: Space, Esc (Panic) | FM-1: PLAY, 2x REC (Panic)
+  * Channels & Signals          : All 16 tracks (CH 1-16), CLK OUT (24 PPQN, 0-10V)
+  * Musical Result              : Starts/stops playback and auto-locks to incoming USB-MIDI Clock or CLK IN.
+  * Quick Test Patch            : Patch CLK OUT -> external module and press PLAY.
+------------------------------------------------------------------------------------
+02. Step Record (MIDI & CV/Gate)
+  * Controls (VCV / PC / FM-1)  : VCV: REC + REC V/O & REC GT | PC/Lin: Alt+F11 | FM-1: SEQ #37
+  * Channels & Signals          : REC V/O (1V/Oct) + REC GT (0-10V) or MIDI IN
+  * Musical Result              : Records notes directly onto active track, quantized to track scale with auto-advance.
+  * Quick Test Patch            : Patch keyboard V/O -> REC V/O, Gate -> REC GT, enable REC and play.
+------------------------------------------------------------------------------------
+03. Pattern Select & Bar-Synced Queue (P01-P16)
+  * Controls (VCV / PC / FM-1)  : VCV: PAT (P01-P16) | PC/Lin: Tab, Shift+Tab / Alt+Q (Queue) | FM-1: FX+SEQ #10
+  * Channels & Signals          : 16 patterns x 128 steps = 2,048 steps per song
+  * Musical Result              : Switches patterns immediately or queues (*) bar-synced switch on beat 1.
+  * Quick Test Patch            : Program P01 and P02 and click PAT to switch live.
+------------------------------------------------------------------------------------
+04. Dual RAM Slot A / B
+  * Controls (VCV / PC / FM-1)  : VCV: SLOT | PC/Lin: Ctrl+Tab | FM-1: SAVE (kort tryck)
+  * Channels & Signals          : 2 complete 2,048-step songs simultaneously in RAM
+  * Musical Result              : Seamlessly toggles between two full songs in memory without stopping playback.
+  * Quick Test Patch            : Load song A, switch to Slot B, load song B, and toggle live with SLOT.
+------------------------------------------------------------------------------------
+05. Tempo BPM & External Clock Offset
+  * Controls (VCV / PC / FM-1)  : VCV: BPM-ratt | PC/Lin: + / - (BPM), Alt+- / Alt++ (Offset) | FM-1: K4, SEQ #32
+  * Channels & Signals          : 40-240 BPM, external sync offset -50 ms to +50 ms
+  * Musical Result              : Sets global tempo and aligns hardware sync latency.
+  * Quick Test Patch            : Turn BPM knob to 132 BPM during playback.
+------------------------------------------------------------------------------------
+06. Song Order List, Block Length & Mute Scenes
+  * Controls (VCV / PC / FM-1)  : VCV: ORDER, ORD SCN | PC/Lin: Alt+F7, Alt+W, Alt+3..6, Ctrl+1..8 | FM-1: SEQ #9, #26
+  * Channels & Signals          : 32 chain rows (P01-P16, 1x-8x, 1-128 steps/row) + Mute Scenes S1-S8
+  * Musical Result              : Chains patterns with variable block lengths and auto-triggers Mute Scenes S1-S8 per row.
+  * Quick Test Patch            : Save S1/S2, open ORDER, and assign ORD SCN = S1 on row 1 and S2 on row 2.
+------------------------------------------------------------------------------------
+07. 16-Slot Live Setlist Bank
+  * Controls (VCV / PC / FM-1)  : VCV: BANK | PC/Lin: Alt+F2 (Manager), Alt+F3..F6 | FM-1: 32 SPI Flash slots
+  * Channels & Signals          : BANK01.TRK - BANK16.TRK (32 slots on FM-1)
+  * Musical Result              : Loads and saves setlist songs on the fly during live sets.
+  * Quick Test Patch            : Select bank with BANK and load with LOAD.
+------------------------------------------------------------------------------------
+08. Genre & Clave Rhythm Presets
+  * Controls (VCV / PC / FM-1)  : VCV: PRESET, RHYTHM | PC/Lin: Bottenraden (Techno/Amen/IDM) | FM-1: SEQ #31
+  * Channels & Signals          : T01-T16 (Techno, Amen, Electro, IDM, Son/Rumba Clave)
+  * Musical Result              : Populates patterns with full genre grooves or classic clave rhythms in one click.
+  * Quick Test Patch            : Click PRESET for a full groove or RHYTHM on T03 for clave.
+------------------------------------------------------------------------------------
+09. Save, Load (.TRK3 RLE) & Standard MIDI Export
+  * Controls (VCV / PC / FM-1)  : VCV: SAVE, LOAD | PC/Lin: Ctrl+S, Ctrl+O, Ctrl+I (.MID in), Ctrl+E (.MID ut) | FM-1: FX+SEQ
+  * Channels & Signals          : 96% compressed .TRK3 (5.4 KB/song, 100% TRK2 compatible) + 96 PPQN .MID
+  * Musical Result              : Saves full 2,048-step songs in 5.4 KB and imports/exports DAW MIDI.
+  * Quick Test Patch            : Save in VCV/PC and drag file to FM-1 via Boot+REC.
+------------------------------------------------------------------------------------
+10. Undo, Snapshot/Reload & Clear
+  * Controls (VCV / PC / FM-1)  : VCV: UNDO, CLEAR | PC/Lin: Ctrl+Z, Shift+Alt+Bksp (Snap), Alt+Bksp (Reload), Ctrl+Del | FM-1: SEQ #10, #17, #36
+  * Channels & Signals          : RAM snapshot and undo buffer
+  * Musical Result              : Undoes last edit or reloads a pattern snapshot after live tweaking.
+  * Quick Test Patch            : Snapshot before a drop and reload on beat 1.
+------------------------------------------------------------------------------------
+11. UI Themes, Zoom & Built-in Manual
+  * Controls (VCV / PC / FM-1)  : VCV: THEME, MANUAL | PC/Lin: Alt+B (Theme), Alt+Z (Zoom), F10, Ctrl+PgUp/Dn (Win) | FM-1: SEQ #38, FX+SEQ #13
+  * Channels & Signals          : Amber, Green, Cyan, C64 SID + track zoom (16/8/4/1)
+  * Musical Result              : Switches color theme, track zoom, and opens the built-in manual inside the app.
+  * Quick Test Patch            : Press F10 or click MANUAL in VCV for in-app help.
+------------------------------------------------------------------------------------
+12. Track Mode (NOTE / TRIG / CLK / CVMD)
+  * Controls (VCV / PC / FM-1)  : VCV: TRK TYP | PC/Lin: Alt+Y | FM-1: Ratt 3 (K3)
+  * Channels & Signals          : CH 1-16 and T01-T16 V/O, GT, MOD (14-bit Pitch Bend CVMOD)
+  * Musical Result              : Sets track output to melodic notes, drum triggers, clock pulses, or 14-bit analog CV.
+  * Quick Test Patch            : Set T02 to CVMD and patch T02 MOD -> VCF Cutoff.
+------------------------------------------------------------------------------------
+13. 7 Scales, Play Direction & Clock Div/Mult
+  * Controls (VCV / PC / FM-1)  : VCV: SCALE, DIR, CLK DIV | PC/Lin: Alt+K, Alt+D, Alt+7/8 | FM-1: SEQ #6, #24, FX+K3
+  * Channels & Signals          : CHROM/MAJ/MIN/PENT/DOR/MIX/PHRYG | FWD/REV/PING/RND | 1/8x..8x
+  * Musical Result              : Quantizes notes to scale, sets playback direction, and runs tracks at fractional/multiplied speeds.
+  * Quick Test Patch            : Set T04 to 1/2x and PING in Minor (MIN) for an 8-bar bassline.
+------------------------------------------------------------------------------------
+14. Independent Track Length (1-128 Steps)
+  * Controls (VCV / PC / FM-1)  : VCV: LEN | PC/Lin: F11 / F12 | FM-1: FX + OCT- / OCT+
+  * Channels & Signals          : 1 to 128 steps independently per track (T01-T16)
+  * Musical Result              : Creates true polymetric rhythms where tracks phase-shift against each other.
+  * Quick Test Patch            : Run T01 = 16 steps, T02 = 7 steps, and T03 = 5 steps simultaneously.
+------------------------------------------------------------------------------------
+15. Chord Engine, Smart Arp & FT2 Step Arp 0xy
+  * Controls (VCV / PC / FM-1)  : VCV: CHORD, ARP, ARP 0xy | PC/Lin: Alt+C, Alt+A | FM-1: SEQ #15, #27
+  * Channels & Signals          : MAJ/MIN/SUS4/7TH/OCT + 25 Hz Amiga/SID 0xy arpeggio on V/O & MIDI
+  * Musical Result              : Generates polyphonic chords, scale arpeggios, and classic 25 Hz chiptune arpeggios per step.
+  * Quick Test Patch            : Set ARP 0xy = 037 Min on T01 and sustain a long bass note with TIE.
+------------------------------------------------------------------------------------
+16. Turing Machine Lock & VCV CV MOD Inputs (1-4)
+  * Controls (VCV / PC / FM-1)  : VCV: TURING + CV TUR, CV PRB, CV TRP, CV PAT | PC/Lin: Alt+T | FM-1: SEQ #25
+  * Channels & Signals          : 0-100% scale-locked mutation + 0-10V / +/-5V external CV modulation
+  * Musical Result              : Mutates melodies within scale and lets external LFOs modulate Turing, Prob, Transpose, and Pattern.
+  * Quick Test Patch            : Patch a slow LFO -> CV TUR and set SCALE = PENT.
+------------------------------------------------------------------------------------
+17. Auto-LFO, CVMOD Curves (CV CURV) & Polarity
+  * Controls (VCV / PC / FM-1)  : VCV: AUTOLFO, CV CURV, CV-POL | PC/Lin: Alt+L, Alt+F8/F9 | FM-1: SEQ #20, #34, #35
+  * Channels & Signals          : STEP/LIN/EXP/LOG + Bipolar/Unipolar/Ducking + 4-stage Slew on 14-bit MOD
+  * Musical Result              : Shapes 14-bit CVMOD into smooth LFOs, analog envelopes, or sidechain ducking.
+  * Quick Test Patch            : Select EXP PLUCK on T01 and patch T01 MOD -> LPG/VCF Cutoff.
+------------------------------------------------------------------------------------
+18. Mute, Solo & Polyphonic Round-Robin Voices
+  * Controls (VCV / PC / FM-1)  : VCV: MUTE, SOLO, RR VOIC | PC/Lin: Alt+M, Alt+S | FM-1: FX+Key, REC+Key
+  * Channels & Signals          : CH 1-16 plus Round-Robin voice allocation across 2-4 tracks (T01-T04)
+  * Musical Result              : Solos tracks live or distributes chords across 4 separate monophonic analog VCOs.
+  * Quick Test Patch            : Patch T01-T04 V/O+GT -> 4 analog VCOs and select RR VOIC = 4-Voice.
+------------------------------------------------------------------------------------
+19. Global Swing & Per-Track Groove (TRK GRV)
+  * Controls (VCV / PC / FM-1)  : VCV: GROOVE, TRK GRV | PC/Lin: Alt+, / Alt+., Alt+J | FM-1: SEQ #8, #33
+  * Channels & Signals          : 50% straight up to 72% MPC swing per track + Velocity Groove curves
+  * Musical Result              : Gives each track its own independent swing and velocity groove curve.
+  * Quick Test Patch            : Run 50% straight on T01 (Kick) and 66% heavy swing on T03 (Hi-Hat).
+------------------------------------------------------------------------------------
+20. Note Entry, Octave, Transpose, Tie, Slide, Gate & Accent
+  * Controls (VCV / PC / FM-1)  : VCV: OCT-, OCT+, TRSP+1/-1, TIE ===, SLIDE, GATE %, ACCENT, COPY, PASTE | PC/Lin: PgUp/Dn, Alt+Up/Dn, T, F7, F6, Ctrl+C/V/K/L
+  * Channels & Signals          : 1V/Oct, Gate (25-100%), Tie (===), Glide (CC 65), Accent (64/100/127)
+  * Musical Result              : Complete tracker note editing with acid slides, legato ties, and block/track copy-paste.
+  * Quick Test Patch            : Enter C-3 on step 1, TIE === on step 2, and SLIDE + ACCENT on step 3.
+------------------------------------------------------------------------------------
+21. Probability, Ratchet, Trig Conditions & Performance Fill
+  * Controls (VCV / PC / FM-1)  : VCV: PROB, RATCHET, COND, P.FILL | PC/Lin: F3, F4, F5 | FM-1: SEQ #5, #7, #22, FX+PLAY
+  * Channels & Signals          : 0-100% Prob, 1x-4x Ratchet, 1/2-4/4/1ST/FILL/PRE conditions
+  * Musical Result              : Creates generative variations, rapid snare rolls, and bar-locked fills.
+  * Quick Test Patch            : Set RATCHET = 4x on last step and hold P.FILL before the drop.
+------------------------------------------------------------------------------------
+22. Step CC74/CVMOD Level & Micro-Timing Humanize/Delay
+  * Controls (VCV / PC / FM-1)  : VCV: CC MOD, HUMANIZ | PC/Lin: F9 (CC74), F8 (Delay), Alt+U | FM-1: SEQ #13, #14, #18
+  * Channels & Signals          : MIDI CC 74 + 14-bit CVMOD level + 0..5/6 ticks micro-timing delay
+  * Musical Result              : Sets exact modulation level per step and shifts triggers slightly behind the beat grid.
+  * Quick Test Patch            : Build a rising filter staircase across 8 steps with CC MOD and add HUMANIZ.
+------------------------------------------------------------------------------------
+23. Euclidean Generator, Auto-Fill & Octavize
+  * Controls (VCV / PC / FM-1)  : VCV: GEN, FILL, OCTVIZE | PC/Lin: Alt+E, Alt+O | FM-1: SEQ #3, #4, #19
+  * Channels & Signals          : K pulses evenly across N steps + scale-locked +/-1 octave jumps
+  * Musical Result              : Generates instant techno/tresillo rhythms and classic 80s acid octave jumps.
+  * Quick Test Patch            : Click GEN on drum tracks and OCTVIZE on a 16th-note bassline.
+------------------------------------------------------------------------------------
+24. Reverse, Invert, Rotate & Cross-Track Mod/Choke
+  * Controls (VCV / PC / FM-1)  : VCV: REVERSE, INVERT, ROTATE | PC/Lin: Alt+R, Alt+I, Alt+Left/Right, Alt+N/V | FM-1: SEQ #2, #8, #29, #30
+  * Channels & Signals          : Mirrors steps, inverts intervals, rotates patterns & track-to-track mod/choke
+  * Musical Result              : Creates instant variations, counter-melodies, and closed/open hi-hat choke.
+  * Quick Test Patch            : Duplicate T01 to T02 and click INVERT + ROTATE on T02.
+------------------------------------------------------------------------------------
 
 [ CHAPTER 2: 7 CREATIVE EURORACK & VCV PATCH RECIPES ]
 1. MARINELLI RHYTHM SPLIT
-  Patcha T01 V/O -> VCO 1V/Oct (långa toner med TIE ===). Patcha T02 GT -> ADSR -> VCA och T02 MOD -> VCF Cutoff. Kör Euclidean/Groove på T02.
+  Patch T01 V/O -> VCO 1V/Oct (long notes with TIE ===). Patch T02 GT -> ADSR -> VCA and T02 MOD -> VCF Cutoff. Run Euclidean/Groove on T02 to sculpt rhythm over T01!
 
-2. 4-VOICE ANALOG POLYPHONY
-  Patcha T01-T04 V/O+GT -> 4 separata VCO/ADSR/VCA (eller SynthHord-12). Aktivera RR VOIC = 4-Voice på T01 och CHORD = MIN.
+2. 4-VOICE ANALOG POLYPHONY (RR VOIC)
+  Patch T01-T04 V/O+GT -> 4 separate VCO/ADSR/VCA chains (or SynthHord-12). Enable RR VOIC = 4-Voice on T01 and CHORD = MIN.
 
-3. SELF-PLAYING TURING & CV
-  Sätt T01 SCALE = PENT, TURING = 75%. Patcha en långsam LFO -> CV TUR och en klockdelare -> CV PAT.
+3. SELF-PLAYING TURING & CV MODULATION
+  Set T01 SCALE = PENT, TURING = 75%. Patch a slow LFO -> CV TUR and a clock divider -> CV PAT for endlessly evolving generative music.
 
-4. AUTO SONG ARRANGEMENT
-  Spara Mute Scene S1 (trummor) och S2 (fullt band). Öppna ORDER och sätt ORD SCN = S1 på rad 1 och S2 på rad 2.
+4. AUTOMATIC SONG ARRANGEMENT (ORD SCN)
+  Save Mute Scene S1 (drums) and S2 (full band). Open ORDER and set ORD SCN = S1 on row 1 and S2 on row 2.
 
-5. 80s ACID 303 BASSLINE
-  Programmera 16-delar på T01, lägg till SLIDE (CC 65), ACCENT, OCTVIZE och CV CURV = EXP PLUCK på T01 MOD -> 24dB Ladder Filter.
+5. CLASSIC 80s ACID 303 BASSLINE
+  Program 16th notes on T01, add SLIDE (CC 65), ACCENT, OCTVIZE, and CV CURV = EXP PLUCK on T01 MOD -> 24dB Ladder Filter.
 
-6. POLYMETRIC IDM DRUMS
-  T01 (Kick)=16 steg, T02 (Snare)=13 steg med RATCHET 4x, T03 (HiHat)=7 steg med TRK GRV=66% och PROB=65%.
+6. POLYMETRIC IDM PERCUSSION
+  T01 (Kick)=16 steps, T02 (Snare)=13 steps with RATCHET 4x, T03 (HiHat)=7 steps with TRK GRV=66% and PROB=65%.
 
-7. LIVE TOUR & FM-1 BACKUP
-  Bygg låten hemma i VCV/PC, spara AAA001.TRK (5.4 KB) och kopiera till FM-1 via Boot+REC. Använd Slot A/B och Live Reload på scen.
+7. LIVE TOUR & M-VAVE FM-1 BACKUP
+  Build songs at home in VCV/PC, save AAA001.TRK (5.4 KB), and copy to FM-1 via Boot+REC. Use Slot A/B and Live Reload on stage.
 
