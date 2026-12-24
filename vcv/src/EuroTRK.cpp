@@ -433,7 +433,7 @@ struct EuroTRKDisplay : TransparentWidget {
             {"BPM", "ORDER", "BANK", "PRESET", "CLEAR"},
             {"PANIC", "QUEUE P", "UNDO", "SNAP", "RELOAD"},
             {"TRK TYP", "SCALE", "DIR", "CLK DIV", "LEN"},
-            {"CHORD", "ARP", "TURING", "AUTOLFO", "CV-POL"},
+            {"CHORD", "ARP", "TURING", "AUTOLFO", "PTCH FLW"},
             {"MUTE", "SOLO", "GROOVE", "ARP 0xy", "CV CURV"},
             {"OCT -", "OCT +", "TRSP +1", "TRSP -1", "TIE ==="},
             {"SLIDE", "GATE %", "ACCENT", "COPY", "PASTE"}
