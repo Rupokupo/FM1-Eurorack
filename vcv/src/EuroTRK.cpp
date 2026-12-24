@@ -488,7 +488,7 @@ struct EuroTRK16Widget : ModuleWidget {
         };
         float fxx[2] = {214.0f, 232.6f};
         for (int r = 0; r < 8; r++) for (int c = 0; c < 2; c++) {
-            if (fx_grid[r][c] >= 0) addParam(createParamCentered<VCVButton>(mm2px(Vec(fxx[c], 21.2f + r * 13.4f)), module, fx_grid[r][c]));
+            if (fx_grid[r][c] >= 0) addParam(createLightParamCentered<VCVLightBezel<RedLight>>(mm2px(Vec(fxx[c], 21.2f + r * 13.4f)), module, fx_grid[r][c], EuroTRK16::GRP_RED));
         }
         addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(125.0f, 21.2f)), module, EuroTRK16::PLAY_LIGHT));
         addChild(createLightCentered<SmallLight<RedLight>>(mm2px(Vec(157.0f, 21.2f)), module, EuroTRK16::REC_LIGHT));
