@@ -344,6 +344,7 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
             send_cc(ch, 65u, want_glide);
             g_trk.glide_state[t_idx] = want_glide;
         }
+        static uint8_t rr_idx[TRK_MAX_TRACKS]; uint8_t rrv = tr->rr_voices ? (uint8_t)(tr->rr_voices + 1u) : 1u;
         if (st->glide) {
             uint8_t prev_note = g_trk.active_note[t_idx];
             send_note_on_vel(ch, out_note, out_vel);
@@ -358,7 +359,7 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
                 static const uint8_t CIV[5][3] = {{0,0,0},{4,7,0},{4,7,10},{5,7,0},{7,12,0}};
                 for (uint8_t ci = 0u; ci < 3u; ci++) if (CIV[tr->chord_mode % 5u][ci]) {
                     uint8_t cn = trk_snap_to_scale((uint8_t)(out_note + CIV[tr->chord_mode % 5u][ci]), tr->root_note, tr->scale);
-                    send_note_on_vel(ch, cn, out_vel); g_trk.active_chord[t_idx][ci] = cn;
+                    send_note_on_vel((uint8_t)((ch + (rrv > 1u ? (rr_idx[t_idx]++ % rrv) : 0u)) & 0x0Fu), cn, out_vel); g_trk.active_chord[t_idx][ci] = cn;
                 }
             }
         }
@@ -516,7 +517,7 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
                         trk_emit_pattern_pc(); pat = cur_pattern(); tr = &pat->tracks[t];
                     } else if (s->chain_len > 0u && blk_done) {
                         g_trk.chain_step_cnt = 0u; g_trk.chain_rep_cnt++;
-                        if (g_trk.chain_rep_cnt >= s->chain[g_trk.chain_pos].repeats) {
+                        if (g_trk.chain_rep_cnt >= (s->chain[g_trk.chain_pos].repeats & 0x0Fu)) {
                             g_trk.chain_rep_cnt = 0u;
                             if (g_trk.chain_pos + 1u >= s->chain_len) {
                                 #if defined(__PI32V2__)
@@ -528,6 +529,8 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
                                 g_trk.chain_pos = 0u;
                             } else { g_trk.chain_pos++; }
                             g_trk.sel_pattern = s->chain[g_trk.chain_pos].pattern_idx % TRK_PATTERNS_MAX;
+                            uint8_t msc = (s->chain[g_trk.chain_pos].repeats >> 4) & 0x0Fu;
+                            if (msc >= 1u && msc <= 8u) { uint16_t mask = s->mute_scenes[msc - 1u]; for (uint32_t k = 0; k < TRK_MAX_TRACKS; k++) pat->tracks[k].mute = (uint8_t)((mask >> k) & 1u); }
                             for (uint32_t k = 0; k < TRK_MAX_TRACKS; k++) g_trk.cur_step[k] = 0u;
                             trk_emit_pattern_pc(); pat = cur_pattern(); tr = &pat->tracks[t];
                         }

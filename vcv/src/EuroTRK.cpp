@@ -33,13 +33,13 @@ static bool vcvLoadTrkBuffer(const uint8_t* b, size_t n) {
     return ok;
 }
 struct EuroTRK16 : Module {
-    enum ParamId { PLAY_PARAM, STOP_PARAM, REC_PARAM, PAT_PARAM, SLOT_PARAM, GROOVE_PARAM, MUTE_PARAM, SOLO_PARAM, GEN_PARAM, COPY_PARAM, PASTE_PARAM, UNDO_PARAM, BANK_PARAM, ORDER_PARAM, CLEAR_PARAM, BPM_PARAM, CVPOL_PARAM, PRESET_PARAM, SAVE_PARAM, LOAD_PARAM, MANUAL_PARAM, CLKDIV_PARAM, OCTDN_PARAM, OCTUP_PARAM, TIE_PARAM, PROB_PARAM, TRSPUP_PARAM, TRSPDN_PARAM, DIR_PARAM, RATCH_PARAM, COND_PARAM, LEN_PARAM, SCALE_PARAM, TRKTYP_PARAM, SLIDE_PARAM, THEME_PARAM, TURING_PARAM, CHORD_PARAM, ARP_PARAM, LFO_PARAM, OCTV_PARAM, REV_PARAM, INV_PARAM, ROT_PARAM, FILL_PARAM, ACC_PARAM, GATEP_PARAM, HUM_PARAM, CCMOD_PARAM, PFILL_PARAM, STEP_ARP_PARAM, CV_CURVE_PARAM, TRK_GROOVE_PARAM, PARAMS_LEN };
-    enum InputId { CLK_INPUT, RST_INPUT, REC_VOCT_INPUT, REC_GATE_INPUT, INPUTS_LEN };
+    enum ParamId { PLAY_PARAM, STOP_PARAM, REC_PARAM, PAT_PARAM, SLOT_PARAM, GROOVE_PARAM, MUTE_PARAM, SOLO_PARAM, GEN_PARAM, COPY_PARAM, PASTE_PARAM, UNDO_PARAM, BANK_PARAM, ORDER_PARAM, CLEAR_PARAM, BPM_PARAM, CVPOL_PARAM, PRESET_PARAM, SAVE_PARAM, LOAD_PARAM, MANUAL_PARAM, CLKDIV_PARAM, OCTDN_PARAM, OCTUP_PARAM, TIE_PARAM, PROB_PARAM, TRSPUP_PARAM, TRSPDN_PARAM, DIR_PARAM, RATCH_PARAM, COND_PARAM, LEN_PARAM, SCALE_PARAM, TRKTYP_PARAM, SLIDE_PARAM, THEME_PARAM, TURING_PARAM, CHORD_PARAM, ARP_PARAM, LFO_PARAM, OCTV_PARAM, REV_PARAM, INV_PARAM, ROT_PARAM, FILL_PARAM, ACC_PARAM, GATEP_PARAM, HUM_PARAM, CCMOD_PARAM, PFILL_PARAM, STEP_ARP_PARAM, CV_CURVE_PARAM, TRK_GROOVE_PARAM, RR_VOICE_PARAM, ORD_SCENE_PARAM, PARAMS_LEN };
+    enum InputId { CLK_INPUT, RST_INPUT, REC_VOCT_INPUT, REC_GATE_INPUT, CV_TUR_INPUT, CV_PRB_INPUT, CV_TRP_INPUT, CV_PAT_INPUT, INPUTS_LEN };
     enum OutputId { VOCT_OUTPUT, GATE_OUTPUT, CVMOD_OUTPUT, CLK_OUTPUT, ENUMS(MONO_VOCT, 16), ENUMS(MONO_GATE, 16), ENUMS(MONO_CVMOD, 16), OUTPUTS_LEN };
     enum LightId { PLAY_LIGHT, REC_LIGHT, SLOT_A_LIGHT, SLOT_B_LIGHT, GRP_BLUE, GRP_GRN, GRP_YEL, GRP_RED, LIGHTS_LEN };
     float voct[16] = {}, gate[16] = {}, cvmod[16] = {};
     uint8_t presetIdx = 0, grooveIdx = 0, genIdx = 0;
-    dsp::SchmittTrigger tPlay, tStop, tRec, tPat, tSlot, tGrv, tMute, tSolo, tGen, tCopy, tPaste, tUndo, tBank, tOrd, tClr, tPol, tPre, tSave, tLoad, tMan, tClkDiv, tOctDn, tOctUp, tTie, tProb, tTrspUp, tTrspDn, tDir, tRatch, tCond, tLen, tScale, tTrkTyp, tSlide, tTheme, tTuring, tChord, tArp, tLfo, tOctv, tRev, tInv, tRot, tFill, tAcc, tGateP, tHum, tCcMod, tPFill, tStepArp, tCvCrv, tTrkGrv, tClk, tRst, tRecGt;
+    dsp::SchmittTrigger tPlay, tStop, tRec, tPat, tSlot, tGrv, tMute, tSolo, tGen, tCopy, tPaste, tUndo, tBank, tOrd, tClr, tPol, tPre, tSave, tLoad, tMan, tClkDiv, tOctDn, tOctUp, tTie, tProb, tTrspUp, tTrspDn, tDir, tRatch, tCond, tLen, tScale, tTrkTyp, tSlide, tTheme, tTuring, tChord, tArp, tLfo, tOctv, tRev, tInv, tRot, tFill, tAcc, tGateP, tHum, tCcMod, tPFill, tStepArp, tCvCrv, tTrkGrv, tRrVc, tOrdSc, tClk, tRst, tRecGt;
     dsp::PulseGenerator clkPulse;
     uint32_t msAcc = 0, msNow = 0, uiDiv = 0;
     EuroTRK16() {
@@ -59,9 +59,9 @@ struct EuroTRK16 : Module {
         configButton(SCALE_PARAM, "Track Scale Quantize"); configButton(TRKTYP_PARAM, "Track Type (NOTE/TRIG/CLK/CVMOD)");
         configButton(SLIDE_PARAM, "Step Slide / Glide"); configButton(THEME_PARAM, "Screen Color Theme");
         configButton(TURING_PARAM, "Turing Machine Lock (OFF / 25% / 50% / 75% / 100%)"); configButton(CHORD_PARAM, "Polyphonic Chord Engine (OFF / MAJ / MIN / SUS4 / 7TH / OCT)"); configButton(ARP_PARAM, "Smart Scale Arpeggiator"); configButton(LFO_PARAM, "Auto-LFO on 14-bit CVMOD"); configButton(OCTV_PARAM, "Octavize Alternating Steps"); configButton(REV_PARAM, "Reverse Track Pattern"); configButton(INV_PARAM, "Invert Track Melody"); configButton(ROT_PARAM, "Rotate Pattern +1 Step"); configButton(FILL_PARAM, "Fill Pattern Steps");
-        configButton(ACC_PARAM, "Step Velocity Accent (ACC!)"); configButton(GATEP_PARAM, "Step Gate Length (25% / 50% / 75% / 100%)"); configButton(HUM_PARAM, "Track Micro-Timing Humanize"); configButton(CCMOD_PARAM, "Step 14-Bit CVMOD Level (0-127)"); configButton(PFILL_PARAM, "Toggle Live Performance FILL State"); configButton(STEP_ARP_PARAM, "FT2 Step Arpeggio 0xy"); configButton(CV_CURVE_PARAM, "NerdSEQ CVMOD Curve"); configButton(TRK_GROOVE_PARAM, "Per-Track Groove & Swing");
+        configButton(ACC_PARAM, "Step Velocity Accent (ACC!)"); configButton(GATEP_PARAM, "Step Gate Length (25% / 50% / 75% / 100%)"); configButton(HUM_PARAM, "Track Micro-Timing Humanize"); configButton(CCMOD_PARAM, "Step 14-Bit CVMOD Level (0-127)"); configButton(PFILL_PARAM, "Toggle Live Performance FILL State"); configButton(STEP_ARP_PARAM, "FT2 Step Arpeggio 0xy"); configButton(CV_CURVE_PARAM, "NerdSEQ CVMOD Curve"); configButton(TRK_GROOVE_PARAM, "Per-Track Groove & Swing"); configButton(RR_VOICE_PARAM, "Polyphonic Round-Robin Voices (OFF/2/3/4)"); configButton(ORD_SCENE_PARAM, "Order List Mute Scene (OFF/S1-S8)");
         configInput(CLK_INPUT, "External 24 PPQN Clock"); configInput(RST_INPUT, "Reset");
-        configInput(REC_VOCT_INPUT, "Step Record 1V/Oct In"); configInput(REC_GATE_INPUT, "Step Record Gate In");
+        configInput(REC_VOCT_INPUT, "Step Record 1V/Oct In"); configInput(REC_GATE_INPUT, "Step Record Gate In"); configInput(CV_TUR_INPUT, "CV Mod: Turing Lock (0-10V)"); configInput(CV_PRB_INPUT, "CV Mod: Step Probability (0-10V)"); configInput(CV_TRP_INPUT, "CV Mod: Track Transpose (+/-5V)"); configInput(CV_PAT_INPUT, "CV Mod: Pattern Select P01-P16 (0-10V)");
         configOutput(VOCT_OUTPUT, "Polyphonic 1V/Oct (16 ch)"); configOutput(GATE_OUTPUT, "Polyphonic Gate (16 ch)");
         configOutput(CVMOD_OUTPUT, "Polyphonic 14-bit CVMOD (16 ch)"); configOutput(CLK_OUTPUT, "Clock Out");
         for (int c = 0; c < 16; c++) { configOutput(MONO_VOCT + c, string::f("Track %d 1V/Oct", c + 1)); configOutput(MONO_GATE + c, string::f("Track %d Gate", c + 1)); configOutput(MONO_CVMOD + c, string::f("Track %d CVMOD", c + 1)); }
@@ -125,6 +125,8 @@ struct EuroTRK16 : Module {
         if (tStepArp.process(params[STEP_ARP_PARAM].getValue())) { trk_track_t* tt=&s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr]; tt->arp_xy=(tt->arp_xy+1u)&7u; static const char* AN[8]={"OFF","037 Min","047 Maj","037A m7","047B M7","057 Sus4","07C Oct5","0CC Oct"}; std::snprintf(g_vcv_msg,80,"T%02u FT2 Arp 0xy: %s",tr+1u,AN[tt->arp_xy]); }
         if (tCvCrv.process(params[CV_CURVE_PARAM].getValue())) { trk_track_t* tt=&s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr]; tt->cv_curve=(tt->cv_curve+1u)&3u; static const char* CN[4]={"STEP/HOLD","LIN RAMP","EXP PLUCK","LOG SWELL"}; std::snprintf(g_vcv_msg,80,"T%02u CVMOD Curve: %s",tr+1u,CN[tt->cv_curve]); }
         if (tTrkGrv.process(params[TRK_GROOVE_PARAM].getValue())) { trk_track_t* tt=&s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr]; tt->trk_groove=(tt->trk_groove+1u)%5u; static const char* GN[5]={"GLOBAL","50% STR","58% SWG","66% HVY","72% MPC"}; std::snprintf(g_vcv_msg,80,"T%02u Groove: %s",tr+1u,GN[tt->trk_groove]); }
+        if (tRrVc.process(params[RR_VOICE_PARAM].getValue())) { trk_track_t* tt=&s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr]; tt->rr_voices=(tt->rr_voices+1u)&3u; static const char* RN[4]={"OFF (Mono)","2-Voice RR","3-Voice RR","4-Voice RR"}; std::snprintf(g_vcv_msg,80,"T%02u Poly RR: %s",tr+1u,RN[tt->rr_voices]); }
+        if (tOrdSc.process(params[ORD_SCENE_PARAM].getValue())) { uint8_t cp=g_trk.chain_pos%TRK_CHAIN_MAX; if(s->chain_len==0u)s->chain_len=1u; uint8_t rep=s->chain[cp].repeats&0x0Fu; if(rep==0u)rep=1u; uint8_t sc=((s->chain[cp].repeats>>4)+1u)%9u; s->chain[cp].repeats=(uint8_t)(rep|(sc<<4)); std::snprintf(g_vcv_msg,80,"Order #%u Mute Scene: %s",cp+1u,sc?string::f("S%u",sc).c_str():"OFF"); }
         if (tSave.process(params[SAVE_PARAM].getValue())) { std::string path = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l=trk_serialize_song(b,sizeof(b)); FILE* f=std::fopen(path.c_str(),"wb"); if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::snprintf(g_vcv_msg,80,"Saved BANK%02d.TRK",g_vcv_bsel);} }
         if (tLoad.process(params[LOAD_PARAM].getValue())) { std::string path = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); FILE* f=std::fopen(path.c_str(),"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n=std::fread(b,1,sizeof(b),f);std::fclose(f);if(vcvLoadTrkBuffer(b,n))std::snprintf(g_vcv_msg,80,"Loaded BANK%02d.TRK",g_vcv_bsel);else std::snprintf(g_vcv_msg,80,"Invalid BANK%02d.TRK",g_vcv_bsel);} else std::snprintf(g_vcv_msg,80,"BANK%02d empty (Right-click to browse)",g_vcv_bsel); }
         if (g_vcv_rec && inputs[REC_GATE_INPUT].isConnected() && tRecGt.process(inputs[REC_GATE_INPUT].getVoltage())) { int nn = (int)std::round(inputs[REC_VOCT_INPUT].getVoltage() * 12.f + 60.f); if (nn < 0) nn = 0; if (nn > 127) nn = 127; trk_step_t* st = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr].steps[stp]; st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50u; trk_step_cursor(1); }
@@ -133,6 +135,10 @@ struct EuroTRK16 : Module {
         else if (tClk.process(inputs[CLK_INPUT].getVoltage())) trk_midi_rx_realtime(0xF8u, msNow);
         uint32_t sr = (uint32_t)(args.sampleRate > 1000.f ? args.sampleRate : 44100.f);
         msAcc += 1000u; if (msAcc >= sr) { msNow += msAcc / sr; msAcc %= sr; }
+        if (inputs[CV_TUR_INPUT].isConnected()) { float v=clamp(inputs[CV_TUR_INPUT].getVoltage()/10.f,0.f,1.f); s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr].turing_lock=(uint8_t)(v*100.f); }
+        if (inputs[CV_PRB_INPUT].isConnected()) { uint8_t p2=(uint8_t)(clamp(inputs[CV_PRB_INPUT].getVoltage()/10.f,0.f,1.f)*50.f); trk_track_t* tt=&s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr]; for(int i=0;i<TRK_MAX_STEPS;i++) if(tt->steps[i].active) tt->steps[i].prob_2pct=p2; }
+        if (inputs[CV_PAT_INPUT].isConnected()) { uint8_t np=(uint8_t)(clamp(inputs[CV_PAT_INPUT].getVoltage()/10.f,0.f,0.999f)*16.f); if(np!=(g_trk.sel_pattern%TRK_PATTERNS_MAX)) g_trk.sel_pattern=np; }
+        if (inputs[CV_TRP_INPUT].isConnected()) { static int8_t lastTr=0; int8_t nt=(int8_t)std::round(clamp(inputs[CV_TRP_INPUT].getVoltage(),-5.f,5.f)*4.8f); if(nt!=lastTr){ trk_tool_transpose(nt-lastTr); lastTr=nt; } }
         trk_tick(1u, sr);
         outputs[CLK_OUTPUT].setVoltage(clkPulse.process(args.sampleTime) ? 10.f : 0.f);
         if ((++uiDiv & 7u) != 0u) return;
@@ -336,7 +342,7 @@ struct EuroTRKDisplay : TransparentWidget {
                  "1. WINDOWS & LINUX DESKTOP: Standalone 16-track studio app.",
                  "2. RASPBERRY PI: Dedicated headless / touchscreen hardware mode.",
                  "3. M-VAVE FM-1: Custom open-source firmware for portable hardware!",
-                 "4. ALL 53 CONTROLS: 16 patterns (2048 steps), Turing, ARP 0xy.",
+                 "4. ALL 51 FUNCTIONS (FEATURE COMPLETE): 16 patterns (2048 steps), Turing, ARP 0xy.",
                  "5. Free Download: https://github.com",
                  "   (Or right-click module -> 'Download EuroTRK for PC/Pi/FM-1')",
                  "Click screen or press Left/Right for Page 1/9",
@@ -488,6 +494,10 @@ struct EuroTRK16Widget : ModuleWidget {
         addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(189.2f, 21.2f)), module, EuroTRK16::SLOT_A_LIGHT));
         addChild(createLightCentered<SmallLight<YellowLight>>(mm2px(Vec(200.8f, 21.2f)), module, EuroTRK16::SLOT_B_LIGHT));
 
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(362.5f, 20.4f + 0 * 13.4f)), module, EuroTRK16::CV_TUR_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(362.5f, 20.4f + 1 * 13.4f)), module, EuroTRK16::CV_PRB_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(362.5f, 20.4f + 2 * 13.4f)), module, EuroTRK16::CV_TRP_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(362.5f, 20.4f + 3 * 13.4f)), module, EuroTRK16::CV_PAT_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm2px(Vec(252.2f, 20.4f + 0 * 13.4f)), module, EuroTRK16::CLK_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm2px(Vec(252.2f, 20.4f + 1 * 13.4f)), module, EuroTRK16::RST_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm2px(Vec(252.2f, 20.4f + 2 * 13.4f)), module, EuroTRK16::REC_VOCT_INPUT));

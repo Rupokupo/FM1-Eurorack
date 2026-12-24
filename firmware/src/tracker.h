@@ -66,6 +66,7 @@ typedef struct {
     uint8_t arp_xy : 3;
     uint8_t cv_curve : 2;
     uint8_t trk_groove : 3;
+    uint8_t rr_voices : 2;
     uint8_t root_note;
     uint8_t scale;
     uint8_t turing_lock;
