@@ -46,10 +46,15 @@ enum {
 
 enum { TRK_COND_ALWAYS=0, TRK_COND_1_2, TRK_COND_2_2, TRK_COND_1_4, TRK_COND_4_4, TRK_COND_1ST, TRK_COND_NOT_1ST, TRK_COND_FILL, TRK_COND_NOT_FILL, TRK_COND_PRE, TRK_COND_NOT_PRE, TRK_COND_COUNT };
 typedef struct __attribute__((packed)) {
-    uint8_t note : 7; uint8_t active : 1; uint8_t prob_2pct : 6; uint8_t tie : 1;
-    uint8_t glide : 1; uint8_t ratchet : 3; uint8_t cc_mod : 2; uint8_t gate_q : 2;
-    uint8_t delay : 3; uint8_t cond : 4; uint8_t accent : 2;
+    uint32_t note : 7; uint32_t active : 1; uint32_t prob_2pct : 6; uint32_t tie : 1;
+    uint32_t glide : 1; uint32_t ratchet : 3; uint32_t cc_mod : 2; uint32_t gate_q : 2;
+    uint32_t delay : 3; uint32_t cond : 4; uint32_t accent : 2;
 } trk_step_t;
+#ifdef __cplusplus
+static_assert(sizeof(trk_step_t) == 4, "trk_step_t must be 4 bytes");
+#else
+_Static_assert(sizeof(trk_step_t) == 4, "trk_step_t must be 4 bytes");
+#endif
 
 typedef struct {
     uint8_t type;
