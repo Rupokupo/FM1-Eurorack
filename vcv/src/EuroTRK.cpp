@@ -5,7 +5,13 @@
 #include <cstring>
 #include <cmath>
 extern "C" {
-#include "tracker.h"
+extern "C" {
+#define trk_hw_midi_send trk_hw_midi_send_weak
+#define trk_hw_midi_realtime trk_hw_midi_realtime_weak
+#include "../../firmware/src/tracker.c"
+#undef trk_hw_midi_send
+#undef trk_hw_midi_realtime
+}
 }
 static struct EuroTRK16* g_vcv_inst = nullptr;
 static bool g_vcv_help = false, g_vcv_rec = false;
