@@ -558,7 +558,13 @@ struct EuroTRK16Widget : ModuleWidget {
         menu->addChild(createMenuItem("Save .TRK Song...", "", []() {
             osdialog_filters* flt = osdialog_filters_parse("EuroTRK Song:trk,TRK");
             char* path = osdialog_file(OSDIALOG_SAVE, nullptr, "SONG01.TRK", flt); osdialog_filters_free(flt);
-            if (path) { static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l = trk_serialize_song(b,sizeof(b)); FILE* f = std::fopen(path,"wb"); if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::strcpy(g_vcv_msg,"Saved .TRK Song");} std::free(path); }
+            if (path) {
+                std::string sp(path); std::free(path);
+                if (sp.size() < 4 || (sp.substr(sp.size()-4) != ".TRK" && sp.substr(sp.size()-4) != ".trk")) sp += ".TRK";
+                static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l = trk_serialize_song(b,sizeof(b));
+                FILE* f = std::fopen(sp.c_str(),"wb");
+                if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::snprintf(g_vcv_msg,80,"Saved .TRK (%.1f KB RLE)", l/1024.0f);}
+            }
         }));
         menu->addChild(createMenuItem("Import .MID File...", "", []() {
             osdialog_filters* flt = osdialog_filters_parse("Standard MIDI:mid,midi,MID");
