@@ -423,6 +423,15 @@ struct EuroTRKDisplay : TransparentWidget {
             }
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
+        auto grpBox = [&](float x, float y, float w, float h, NVGcolor col) {
+            nvgBeginPath(vg); nvgRoundedRect(vg, mm2px(x), mm2px(y), mm2px(w), mm2px(h), mm2px(1.8f));
+            nvgFillColor(vg, nvgRGBA(255, 255, 255, 6)); nvgFill(vg);
+            nvgStrokeColor(vg, col); nvgStrokeWidth(vg, 1.0f); nvgStroke(vg);
+        };
+        grpBox(122.0f,  8.5f, 82.2f, 40.5f, nvgRGBA(70, 210, 255, 95));
+        grpBox(122.0f, 50.3f, 82.2f, 40.5f, nvgRGBA(80, 235, 145, 95));
+        grpBox(122.0f, 92.1f, 82.2f, 29.2f, nvgRGBA(255, 195, 70, 95));
+        grpBox(205.8f,  8.5f, 34.4f, 112.8f, nvgRGBA(215, 130, 255, 95));
         txt(vg, 61.0f, 6.2f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5");
         txt(vg, 163.1f, 11.4f, 7.6f, cyan, NVG_ALIGN_CENTER, "SYSTEM & SONG");
         txt(vg, 163.1f, 53.2f, 7.6f, grn, NVG_ALIGN_CENTER, "ENGINE & TRACK");
