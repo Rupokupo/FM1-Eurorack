@@ -839,20 +839,88 @@ int trk_next_song_name(const char *cur_name, char out_name[9])
 size_t trk_serialize_song(uint8_t *dst, size_t max_len)
 {
     trk_song_file_t *s = cur_song();
-    if (!dst || max_len < sizeof(trk_song_file_t)) return 0;
+    const uint8_t *raw = (const uint8_t *)s;
+    size_t raw_len = sizeof(trk_song_file_t), out = 8u, i = 0u;
+    if (!dst || max_len < 16u) return 0;
     s->magic[0] = TRK_MAGIC_0; s->magic[1] = TRK_MAGIC_1; s->magic[2] = TRK_MAGIC_2; s->magic[3] = TRK_MAGIC_3;
-    memcpy(dst, s, sizeof(trk_song_file_t));
-    return sizeof(trk_song_file_t);
+    dst[0] = 'T'; dst[1] = 'R'; dst[2] = 'K'; dst[3] = '3';
+    dst[4] = (uint8_t)(raw_len & 0xFFu); dst[5] = (uint8_t)((raw_len >> 8) & 0xFFu);
+    dst[6] = (uint8_t)((raw_len >> 16) & 0xFFu); dst[7] = (uint8_t)((raw_len >> 24) & 0xFFu);
+    while (i < raw_len) {
+        size_t run4 = 1u, run1 = 1u;
+        while (i + (run4 + 1u) * 4u <= raw_len && run4 < 64u && memcmp(raw + i, raw + i + run4 * 4u, 4u) == 0) run4++;
+        while (i + run1 < raw_len && run1 < 64u && raw[i + run1] == raw[i]) run1++;
+        if (run4 >= 2u && run4 * 4u >= run1) {
+            if (out + 5u > max_len) return 0;
+            dst[out++] = (uint8_t)(0xC0u | (run4 - 1u));
+            memcpy(dst + out, raw + i, 4u);
+            out += 4u; i += run4 * 4u;
+        } else if (run1 >= 3u) {
+            if (out + 2u > max_len) return 0;
+            dst[out++] = (uint8_t)(0x80u | (run1 - 1u));
+            dst[out++] = raw[i];
+            i += run1;
+        } else {
+            size_t lit = 1u;
+            while (i + lit < raw_len && lit < 128u) {
+                if (i + lit + 2u < raw_len && raw[i + lit] == raw[i + lit + 1u] && raw[i + lit] == raw[i + lit + 2u]) break;
+                if (i + lit + 8u <= raw_len && memcmp(raw + i + lit, raw + i + lit + 4u, 4u) == 0) break;
+                lit++;
+            }
+            if (out + 1u + lit > max_len) return 0;
+            dst[out++] = (uint8_t)(lit - 1u);
+            memcpy(dst + out, raw + i, lit);
+            out += lit; i += lit;
+        }
+    }
+    return out;
 }
 
 int trk_deserialize_song(const uint8_t *src, size_t len)
 {
+    trk_song_file_t *dst = cur_song();
+    if (!src || len < 16u) return 0;
+    if (src[0] == 'T' && src[1] == 'R' && src[2] == 'K' && src[3] == '3') {
+        uint32_t orig = (uint32_t)src[4] | ((uint32_t)src[5] << 8) | ((uint32_t)src[6] << 16) | ((uint32_t)src[7] << 24);
+        if (orig < 64u || orig > sizeof(trk_song_file_t)) return 0;
+        trk_midi_panic();
+        init_song_defaults(dst, "AAA001");
+        uint8_t *out = (uint8_t *)dst;
+        size_t sp = 8u, dp = 0u;
+        while (sp < len && dp < orig) {
+            uint8_t tag = src[sp++];
+            if ((tag & 0xC0u) == 0xC0u) {
+                size_t cnt4 = (size_t)(tag & 0x3Fu) + 1u;
+                if (sp + 4u > len) return 0;
+                for (size_t k = 0u; k < cnt4 && dp < orig; k++) {
+                    size_t c = orig - dp < 4u ? orig - dp : 4u;
+                    memcpy(out + dp, src + sp, c);
+                    dp += c;
+                }
+                sp += 4u;
+            } else if (tag & 0x80u) {
+                size_t cnt = (size_t)(tag & 0x3Fu) + 1u;
+                if (dp + cnt > orig) cnt = orig - dp;
+                if (sp >= len) return 0;
+                memset(out + dp, src[sp++], cnt);
+                dp += cnt;
+            } else {
+                size_t cnt = (size_t)(tag & 0x7Fu) + 1u;
+                if (dp + cnt > orig) cnt = orig - dp;
+                if (sp + cnt > len) return 0;
+                memcpy(out + dp, src + sp, cnt);
+                sp += cnt; dp += cnt;
+            }
+        }
+        dst->magic[0] = TRK_MAGIC_0; dst->magic[1] = TRK_MAGIC_1; dst->magic[2] = TRK_MAGIC_2; dst->magic[3] = TRK_MAGIC_3;
+        trk_emit_pattern_pc();
+        return 1;
+    }
     if (!trk_validate_header(src, len)) return 0;
     trk_midi_panic();
 #if defined(__PI32V2__)
-    memcpy(cur_song(), src, sizeof(trk_song_file_t));
+    memcpy(dst, src, sizeof(trk_song_file_t));
 #else
-    trk_song_file_t *dst = cur_song();
     init_song_defaults(dst, "AAA001");
     size_t cp = len < sizeof(trk_song_file_t) ? len : sizeof(trk_song_file_t);
     memcpy(dst, src, cp);
