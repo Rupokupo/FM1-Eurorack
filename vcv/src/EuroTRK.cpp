@@ -49,15 +49,15 @@ struct EuroTRK16 : Module {
         configButton(MUTE_PARAM, "Mute Track"); configButton(SOLO_PARAM, "Solo Track"); configButton(GEN_PARAM, "Generate (Euclid/Arp/LFO)");
         configButton(COPY_PARAM, "Copy Track"); configButton(PASTE_PARAM, "Paste Track"); configButton(UNDO_PARAM, "Undo");
         configButton(BANK_PARAM, "Song Bank (B01-B16)"); configButton(ORDER_PARAM, "Song Order Editor"); configButton(CLEAR_PARAM, "Clear Step");
-        configParam(BPM_PARAM, 40.f, 240.f, 120.f, "BPM"); configButton(CVPOL_PARAM, "CVMOD Polarity"); configButton(PRESET_PARAM, "Genre Preset");
-        configButton(SAVE_PARAM, "Save .TRK Song"); configButton(LOAD_PARAM, "Load .TRK Song"); configButton(MANUAL_PARAM, "Manual / Quick Start");
+        configParam(BPM_PARAM, 40.f, 240.f, 120.f, "BPM"); configButton(CVPOL_PARAM, "Track Pitch Follow (OFF / T01-T04)"); configButton(PRESET_PARAM, "Genre Preset");
+        configButton(SAVE_PARAM, "MIDI & CV Panic (All Notes Off)"); configButton(LOAD_PARAM, "Bar-Synced Pattern Queue (Next Pattern)"); configButton(MANUAL_PARAM, "Live Pattern Reload (Restore Snapshot)");
         configButton(CLKDIV_PARAM, "Track Clock Divider"); configButton(OCTDN_PARAM, "Octave Down"); configButton(OCTUP_PARAM, "Octave Up");
         configButton(TIE_PARAM, "Insert Tie / Legato ==="); configButton(PROB_PARAM, "Step Probability (100/75/50/25%)");
         configButton(TRSPUP_PARAM, "Transpose Track +1"); configButton(TRSPDN_PARAM, "Transpose Track -1");
         configButton(DIR_PARAM, "Track Direction (FWD/REV/PING/RND)"); configButton(RATCH_PARAM, "Step Ratchet (1x-4x)");
         configButton(COND_PARAM, "Step Trigger Condition"); configButton(LEN_PARAM, "Track Length (16/12/8/7/5/4)");
         configButton(SCALE_PARAM, "Track Scale Quantize"); configButton(TRKTYP_PARAM, "Track Type (NOTE/TRIG/CLK/CVMOD)");
-        configButton(SLIDE_PARAM, "Step Slide / Glide"); configButton(THEME_PARAM, "Screen Color Theme");
+        configButton(SLIDE_PARAM, "Step Slide / Glide"); configButton(THEME_PARAM, "Live Pattern Snapshot (Save State)");
         configButton(TURING_PARAM, "Turing Machine Lock (OFF / 25% / 50% / 75% / 100%)"); configButton(CHORD_PARAM, "Polyphonic Chord Engine (OFF / MAJ / MIN / SUS4 / 7TH / OCT)"); configButton(ARP_PARAM, "Smart Scale Arpeggiator"); configButton(LFO_PARAM, "Auto-LFO on 14-bit CVMOD"); configButton(OCTV_PARAM, "Octavize Alternating Steps"); configButton(REV_PARAM, "Reverse Track Pattern"); configButton(INV_PARAM, "Invert Track Melody"); configButton(ROT_PARAM, "Rotate Pattern +1 Step"); configButton(FILL_PARAM, "Fill Pattern Steps");
         configButton(ACC_PARAM, "Step Velocity Accent (ACC!)"); configButton(GATEP_PARAM, "Step Gate Length (25% / 50% / 75% / 100%)"); configButton(HUM_PARAM, "Track Micro-Timing Humanize"); configButton(CCMOD_PARAM, "Step 14-Bit CVMOD Level (0-127)"); configButton(PFILL_PARAM, "Toggle Live Performance FILL State"); configButton(STEP_ARP_PARAM, "FT2 Step Arpeggio 0xy"); configButton(CV_CURVE_PARAM, "NerdSEQ CVMOD Curve"); configButton(TRK_GROOVE_PARAM, "Per-Track Groove & Swing"); configButton(RR_VOICE_PARAM, "Polyphonic Round-Robin Voices (OFF/2/3/4)"); configButton(ORD_SCENE_PARAM, "Order List Mute Scene (OFF/S1-S8)"); configButton(RHY_PRESET_PARAM, "Clave & Filter Rhythm Presets");
         configInput(CLK_INPUT, "External 24 PPQN Clock"); configInput(RST_INPUT, "Reset");
@@ -90,9 +90,9 @@ struct EuroTRK16 : Module {
         if (tBank.process(params[BANK_PARAM].getValue())) { g_vcv_bank ^= 1; g_vcv_chain = 0; g_vcv_help = false; }
         if (tOrd.process(params[ORDER_PARAM].getValue())) { g_vcv_chain ^= 1; g_vcv_bank = 0; g_vcv_help = false; }
         if (tClr.process(params[CLEAR_PARAM].getValue())) { trk_step_t* st = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr].steps[stp]; st->active = 0; st->tie = 0; trk_step_cursor(1); std::strcpy(g_vcv_msg, "Cleared Step"); }
-        if (tPol.process(params[CVPOL_PARAM].getValue())) { uint8_t np = (g_trk.cv_pol[tr] + 1u) % 3u; static const char* PN[3]={"Bipolar -5..+5V","Unipolar 0..+5V","Invert/Ducking"}; trk_tool_cv_pol(np); std::snprintf(g_vcv_msg, 80, "CV T%02u: %s", tr+1, PN[np]); }
+        if (tPol.process(params[CVPOL_PARAM].getValue())) { trk_track_t* tt = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr]; uint8_t pf = (tt->pitch_follow + 1u) % 5u; trk_tool_pitch_follow(pf); std::snprintf(g_vcv_msg, 80, pf ? "T%02u Pitch Follow: T%02u" : "T%02u Pitch Follow: OFF", tr+1u, pf); }
         if (tPre.process(params[PRESET_PARAM].getValue())) { presetIdx = (presetIdx + 1u) & 3u; static const char* PR[4]={"Techno","Amen Break","IDM","Bassline"}; trk_tool_preset(presetIdx); for(int i=0;i<16;i++){ s->patterns[0].tracks[i].midi_ch=i; s->patterns[1].tracks[i].midi_ch=i; } s->active_tracks=16; std::snprintf(g_vcv_msg, 80, "Preset: %s", PR[presetIdx]); }
-        if (tMan.process(params[MANUAL_PARAM].getValue())) { g_vcv_help = !g_vcv_help; g_vcv_bank = 0; g_vcv_chain = 0; g_vcv_hpage = 0; }
+        if (tMan.process(params[MANUAL_PARAM].getValue())) { trk_pattern_reload(); std::strcpy(g_vcv_msg, "Live Pattern Reloaded!"); }
         if (tClkDiv.process(params[CLKDIV_PARAM].getValue())) { uint8_t d = trk_step_clk_div(s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr].clk_div, 1); s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr].clk_div = d; if (d > 128u) std::snprintf(g_vcv_msg, 80, "Trk %02u ClkDiv: %ux (Fast)", tr + 1u, d - 128u); else std::snprintf(g_vcv_msg, 80, "Trk %02u ClkDiv: /%u", tr + 1u, d); }
         if (tOctDn.process(params[OCTDN_PARAM].getValue())) { if (g_trk.octave > -2) g_trk.octave--; std::snprintf(g_vcv_msg, 80, "Octave: %d", g_trk.octave); }
         if (tOctUp.process(params[OCTUP_PARAM].getValue())) { if (g_trk.octave < 3) g_trk.octave++; std::snprintf(g_vcv_msg, 80, "Octave: %d", g_trk.octave); }
@@ -107,7 +107,7 @@ struct EuroTRK16 : Module {
         if (tScale.process(params[SCALE_PARAM].getValue())) { trk_track_t* tt = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr]; tt->scale = (tt->scale + 1u) % TRK_SCALE_COUNT; static const char* SN[7]={"CHROMATIC","MAJOR","MINOR","PENTATONIC","DORIAN","MIXOLYDIAN","PHRYGIAN"}; std::snprintf(g_vcv_msg, 80, "T%02u Scale: %s", tr+1u, SN[tt->scale % 7u]); }
         if (tTrkTyp.process(params[TRKTYP_PARAM].getValue())) { trk_track_t* tt = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr]; tt->type = (tt->type + 1u) & 3u; static const char* TN[4]={"NOTE","TRIG","CLK","CVMOD"}; std::snprintf(g_vcv_msg, 80, "T%02u Mode: %s", tr+1u, TN[tt->type]); }
         if (tSlide.process(params[SLIDE_PARAM].getValue())) { trk_step_t* st = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr].steps[stp]; st->glide ^= 1u; std::snprintf(g_vcv_msg, 80, "Step Glide: %s", st->glide ? "ON" : "OFF"); }
-        if (tTheme.process(params[THEME_PARAM].getValue())) { g_vcv_thm = (g_vcv_thm + 1) % 3; }
+        if (tTheme.process(params[THEME_PARAM].getValue())) { trk_pattern_snapshot(); std::strcpy(g_vcv_msg, "Pattern Snapshot Saved!"); }
         if (tTuring.process(params[TURING_PARAM].getValue())) { trk_track_t* tt = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr]; static const uint8_t TL[5]={0,25,50,75,100}; int i=0; while(i<5 && TL[i]!=tt->turing_lock) i++; uint8_t nl=TL[(i+1)%5]; trk_tool_turing(nl); std::snprintf(g_vcv_msg,80,"T%02u Turing: %u%%%s",tr+1u,nl,nl==100?" (LOCK)":(nl?" (MUT)":" (OFF)")); }
         if (tChord.process(params[CHORD_PARAM].getValue())) { trk_track_t* tt = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr]; uint8_t nc=(tt->chord_mode+1)%6; trk_tool_chord_mode(nc); static const char* CM[6]={"OFF","MAJ","MIN","SUS4","7TH","OCT"}; std::snprintf(g_vcv_msg,80,"T%02u Chord: %s",tr+1u,CM[nc]); }
         if (tArp.process(params[ARP_PARAM].getValue())) { static uint8_t ap=0; ap=(ap%4)+1; trk_tool_arp(ap); std::snprintf(g_vcv_msg,80,"T%02u Smart Arp #%u",tr+1u,ap); }
@@ -128,8 +128,8 @@ struct EuroTRK16 : Module {
         if (tRrVc.process(params[RR_VOICE_PARAM].getValue())) { trk_track_t* tt=&s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr]; tt->rr_voices=(tt->rr_voices+1u)&3u; static const char* RN[4]={"OFF (Mono)","2-Voice RR","3-Voice RR","4-Voice RR"}; std::snprintf(g_vcv_msg,80,"T%02u Poly RR: %s",tr+1u,RN[tt->rr_voices]); }
         if (tRhyPr.process(params[RHY_PRESET_PARAM].getValue())) { static uint8_t ri=0; const char* rn=trk_tool_rhythm_preset(ri); ri=(ri+1u)&3u; std::snprintf(g_vcv_msg,80,"T%02u Rhythm: %s",tr+1u,rn); }
         if (tOrdSc.process(params[ORD_SCENE_PARAM].getValue())) { uint8_t cp=g_trk.chain_pos%TRK_CHAIN_MAX; if(s->chain_len==0u)s->chain_len=1u; uint8_t rep=s->chain[cp].repeats&0x0Fu; if(rep==0u)rep=1u; uint8_t sc=((s->chain[cp].repeats>>4)+1u)%9u; s->chain[cp].repeats=(uint8_t)(rep|(sc<<4)); std::snprintf(g_vcv_msg,80,"Order #%u Mute Scene: %s",cp+1u,sc?string::f("S%u",sc).c_str():"OFF"); }
-        if (tSave.process(params[SAVE_PARAM].getValue())) { std::string path = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); static uint8_t b[sizeof(trk_song_file_t)+64]; uint32_t l=trk_serialize_song(b,sizeof(b)); FILE* f=std::fopen(path.c_str(),"wb"); if(f&&l){std::fwrite(b,1,l,f);std::fclose(f);std::snprintf(g_vcv_msg,80,"Saved BANK%02d.TRK",g_vcv_bsel);} }
-        if (tLoad.process(params[LOAD_PARAM].getValue())) { std::string path = asset::user(string::f("EuroTRK_BANK%02d.TRK", g_vcv_bsel)); FILE* f=std::fopen(path.c_str(),"rb"); if(f){static uint8_t b[sizeof(trk_song_file_t)+64]; size_t n=std::fread(b,1,sizeof(b),f);std::fclose(f);if(vcvLoadTrkBuffer(b,n))std::snprintf(g_vcv_msg,80,"Loaded BANK%02d.TRK",g_vcv_bsel);else std::snprintf(g_vcv_msg,80,"Invalid BANK%02d.TRK",g_vcv_bsel);} else std::snprintf(g_vcv_msg,80,"BANK%02d empty (Right-click to browse)",g_vcv_bsel); }
+        if (tSave.process(params[SAVE_PARAM].getValue())) { trk_midi_panic(); for(int i=0;i<16;i++){ gate[i]=0.f; } std::strcpy(g_vcv_msg, "MIDI & CV PANIC (All Notes Off)"); }
+        if (tLoad.process(params[LOAD_PARAM].getValue())) { uint8_t nx = (uint8_t)((g_trk.sel_pattern + 1u) % TRK_PATTERNS_MAX); trk_queue_pattern(nx); std::snprintf(g_vcv_msg, 80, "Queued Pattern P%02u (Bar Sync)", nx + 1u); }
         if (g_vcv_rec && inputs[REC_GATE_INPUT].isConnected() && tRecGt.process(inputs[REC_GATE_INPUT].getVoltage())) { int nn = (int)std::round(inputs[REC_VOCT_INPUT].getVoltage() * 12.f + 60.f); if (nn < 0) nn = 0; if (nn > 127) nn = 127; trk_step_t* st = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr].steps[stp]; st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50u; trk_step_cursor(1); }
         if (tRst.process(inputs[RST_INPUT].getVoltage())) { trk_stop(msNow); trk_play(); }
         if (!inputs[CLK_INPUT].isConnected()) s->bpm = (uint16_t)params[BPM_PARAM].getValue();
@@ -137,7 +137,7 @@ struct EuroTRK16 : Module {
         uint32_t sr = (uint32_t)(args.sampleRate > 1000.f ? args.sampleRate : 44100.f);
         msAcc += 1000u; if (msAcc >= sr) { msNow += msAcc / sr; msAcc %= sr; }
         if (inputs[CV_TUR_INPUT].isConnected()) { float v=clamp(inputs[CV_TUR_INPUT].getVoltage()/10.f,0.f,1.f); s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr].turing_lock=(uint8_t)(v*100.f); }
-        if (inputs[CV_PRB_INPUT].isConnected()) { uint8_t p2=(uint8_t)(clamp(inputs[CV_PRB_INPUT].getVoltage()/10.f,0.f,1.f)*50.f); trk_track_t* tt=&s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr]; for(int i=0;i<TRK_MAX_STEPS;i++) if(tt->steps[i].active) tt->steps[i].prob_2pct=p2; }
+        if (inputs[CV_PRB_INPUT].isConnected()) { uint8_t p2=(uint8_t)(clamp(inputs[CV_PRB_INPUT].getVoltage()/10.f,0.f,1.f)*50.f); trk_track_t* tt=&s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr]; for(uint32_t i=0;i<TRK_MAX_STEPS;i++) if(tt->steps[i].active) tt->steps[i].prob_2pct=p2; }
         if (inputs[CV_PAT_INPUT].isConnected()) { uint8_t np=(uint8_t)(clamp(inputs[CV_PAT_INPUT].getVoltage()/10.f,0.f,0.999f)*16.f); if(np!=(g_trk.sel_pattern%TRK_PATTERNS_MAX)) g_trk.sel_pattern=np; }
         if (inputs[CV_TRP_INPUT].isConnected()) { static int8_t lastTr=0; int8_t nt=(int8_t)std::round(clamp(inputs[CV_TRP_INPUT].getVoltage(),-5.f,5.f)*4.8f); if(nt!=lastTr){ trk_tool_transpose(nt-lastTr); lastTr=nt; } }
         trk_tick(1u, sr);
@@ -425,7 +425,7 @@ struct EuroTRKDisplay : TransparentWidget {
         static const char* BL[8][5] = {
             {"PLAY", "STOP", "REC", "PAT", "SLOT A/B"},
             {"BPM", "ORDER", "BANK", "PRESET", "CLEAR"},
-            {"SAVE", "LOAD", "UNDO", "THEME", "MANUAL"},
+            {"PANIC", "QUEUE P", "UNDO", "SNAP", "RELOAD"},
             {"TRK TYP", "SCALE", "DIR", "CLK DIV", "LEN"},
             {"CHORD", "ARP", "TURING", "AUTOLFO", "CV-POL"},
             {"MUTE", "SOLO", "GROOVE", "ARP 0xy", "CV CURV"},
@@ -517,6 +517,8 @@ struct EuroTRK16Widget : ModuleWidget {
     }
     void appendContextMenu(Menu* menu) override {
         menu->addChild(new MenuSeparator);
+        menu->addChild(createMenuItem("Cycle CVMOD Polarity (Bipolar / Unipolar / Ducking)", "Alt+F8", []() { uint8_t tr = g_trk.sel_track % 16u; uint8_t np = (g_trk.cv_pol[tr] + 1u) % 3u; static const char* PN[3]={"Bipolar -5..+5V","Unipolar 0..+5V","Invert/Ducking"}; trk_tool_cv_pol(np); std::snprintf(g_vcv_msg, 80, "CV T%02u: %s", tr+1u, PN[np]); }));
+        menu->addChild(createMenuItem("Toggle In-App Quick Manual Overlay", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_bank = 0; g_vcv_chain = 0; g_vcv_hpage = 0; }));
         menu->addChild(createMenuItem("Cycle Screen Theme (Grey / Olive / Blue)", "Alt+B", []() { g_vcv_thm = (g_vcv_thm + 1) % 3; }));
         menu->addChild(createMenuItem("Toggle Soft MIDI / CV Thru & Merge", "", []() { g_trk.midi_thru ^= 1u; std::snprintf(g_vcv_msg, 80, "Soft MIDI/CV Thru: %s", g_trk.midi_thru ? "ON" : "OFF"); }));
         menu->addChild(createMenuItem("Track Pitch Follow (OFF / T01 / T02 / T03 / T04)", "", []() {
