@@ -1,10 +1,19 @@
-# EuroTRK v2.5.0 "The Fat Lady" (Feature Complete 51/51) — Final Polish TODO
+# EuroTRK v2.5.0 "The Fat Lady" (Feature Complete 51/51) — Final Sprint TODO
 
-## Next Step: "The Fat Lady" Sales Intro & Extended Manual Polish
-- [ ] **1. Intro & "Vad får du i paketet?" (Hiss-pitchen):** Fil-tabell över alla 5 plattformar + lyft fram EuroTRK:s 2 genuint unika uppfinningar:
-      (a) 14-bitars CVMOD (16 384 steg) som ger ett extra steglöst CV-uttag på billiga MIDI-to-CV (t.ex. Behringer CM1A)
-      (b) Marinelli Rhythm Split (separera tonhöjd och filterrytm över två spår).
-- [ ] **2. Snabbstart på 60 sekunder:** Steg-för-steg till första ljud på VCV Rack 2, Windows/Linux och M-VAVE FM-1.
-- [ ] **3. Visuell ASCII-karta över VCV-panelen (73 HP, 4 färgsektioner, CV MOD, 48 Mono Outputs) & FM-1-rattarna.**
-- [ ] **4. Arbetsflödet "Studion i datorn, spelaren/backupen i fickan":** VCV/PC -> USB Mass Storage (Boot+REC) -> FM-1 på scen.
-- [ ] **5. Felsökning & 10-årsgaranti-checklista:** MIDI Panic, CM1A +/-12 Pitch Bend, SHA256SUMS.txt & GitHub Release ("The Fat Lady").
+## 1. "The Fat Lady" Extended Reference Manual (SWE & EN)
+- [ ] **Sales Intro & Package Overview:** File table for all 5 platforms + highlight EuroTRK's 2 unique inventions:
+      (a) 14-bit CVMOD (16,384 steps) turning cheap pitch-only MIDI-to-CV (e.g. Behringer CM1A) into a smooth CV modulator
+      (b) Marinelli Rhythm Split (separating pitch and filter/VCA rhythm across two tracks).
+- [ ] **60-Second Quick Start:** Step-by-step to first sound on VCV Rack 2, Windows/Linux Desktop, and M-VAVE FM-1.
+- [ ] **Visual ASCII Panel Map:** Diagram of the 73 HP VCV console (4 color-coded hardware frames, CV MOD inputs, 48 Mono Outputs) & FM-1 knobs/buttons.
+- [ ] **Workflow & Troubleshooting:** "Studio on PC/VCV, pocket player/backup on FM-1", MIDI Panic, CM1A +/-12 Pitch Bend, SHA256SUMS.txt.
+- [ ] **Update Controls in Encyclopedia (#01-#51):** Reflect the 5 new VCV live buttons (`PANIC`, `QUEUE P`, `SNAP`, `RELOAD`, `PTCH FLW`) and right-click setup menu.
+
+## 2. Embed Extended Manual & Rebuild Final Release Package
+- [ ] **Embed Manual in Binaries:** Compile the full "The Fat Lady" manual into `pc/eurotrk_pc.c` (`F10`), `linux/eurotrk_linux.c` (`F10`), and bundle in `vcv/` (`MANUAL` menu item).
+- [ ] **Rebuild All 5 Release Binaries:** `EuroTRK-2.5.0-win-x64.vcvplugin`, `EuroTRK-2.5.0-lin-x64.vcvplugin`, `EuroTRK-FM1-v2.5.0.bin`, `EuroTRK-PC-v2.5.0.exe`, `EuroTRK-Linux-v2.5.0`, all 6 manuals + `SHA256SUMS.txt` in `Desktop\release-v2.5.0`.
+
+## 3. VCV Rack Library Submission & SynthHord Repo
+- [ ] **Prepare VCV Library Repo Layout:** Ensure `plugin.json` is at the root of the VCV submission repo/branch (`EuroTRK` v2.5.0, GPL-3.0-or-later, clean build).
+- [ ] **Publish GitHub Release:** Upload final "The Fat Lady" v2.5.0 binaries & manuals to GitHub Releases.
+- [ ] **Separate `SynthHord-Eurorack` Repo:** Add custom features & publish `SynthHord-12` + `EuroDrums-80` independently.
