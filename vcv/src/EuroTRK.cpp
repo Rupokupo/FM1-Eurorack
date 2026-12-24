@@ -427,7 +427,7 @@ struct EuroTRKDisplay : TransparentWidget {
         txt(vg, 163.1f, 11.4f, 7.6f, cyan, NVG_ALIGN_CENTER, "SYSTEM & SONG");
         txt(vg, 163.1f, 53.2f, 7.6f, grn, NVG_ALIGN_CENTER, "ENGINE & TRACK");
         txt(vg, 163.1f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_CENTER, "STEP & NOTE");
-        txt(vg, 219.1f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_CENTER, "EFFECTS & TOOLS");
+        txt(vg, 223.30f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_CENTER, "EFFECTS & TOOLS");
         static const char* BL[8][5] = {
             {"PLAY", "STOP", "REC", "PAT", "SLOT A/B"},
             {"BPM", "ORDER", "BANK", "PRESET", "CLEAR"},
