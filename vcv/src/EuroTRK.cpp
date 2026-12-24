@@ -146,7 +146,7 @@ struct EuroTRK16 : Module {
         outputs[VOCT_OUTPUT].setChannels(16); outputs[GATE_OUTPUT].setChannels(16); outputs[CVMOD_OUTPUT].setChannels(16);
         for (int c = 0; c < 16; c++) { outputs[VOCT_OUTPUT].setVoltage(voct[c], c); outputs[GATE_OUTPUT].setVoltage(gate[c], c); outputs[CVMOD_OUTPUT].setVoltage(cvmod[c], c); outputs[MONO_VOCT + c].setVoltage(voct[c]); outputs[MONO_GATE + c].setVoltage(gate[c]); outputs[MONO_CVMOD + c].setVoltage(cvmod[c]); }
         lights[PLAY_LIGHT].setBrightness(g_trk.playing ? 1.f : 0.f); lights[REC_LIGHT].setBrightness(g_vcv_rec ? 1.f : 0.f); lights[SLOT_A_LIGHT].setBrightness(g_trk.active_slot == 0 ? 1.f : 0.f); lights[SLOT_B_LIGHT].setBrightness(g_trk.active_slot == 1 ? 1.f : 0.f);
-        lights[GRP_BLUE].setBrightness(0.045f); lights[GRP_GRN].setBrightness(0.045f); lights[GRP_YEL].setBrightness(0.045f); lights[GRP_RED].setBrightness(0.045f);
+        lights[GRP_BLUE].setBrightness(0.040f); lights[GRP_GRN].setBrightness(0.040f); lights[GRP_YEL].setBrightness(0.040f); lights[GRP_RED].setBrightness(0.040f);
     }
     json_t* dataToJson() override {
         json_t* root = json_object();
