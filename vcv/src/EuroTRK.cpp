@@ -423,11 +423,11 @@ struct EuroTRKDisplay : TransparentWidget {
             }
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
-        txt(vg, 179.0f, 9.4f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5");
-        txt(vg, 122.0f, 11.4f, 7.6f, cyan, NVG_ALIGN_LEFT, "SYSTEM & SONG");
-        txt(vg, 122.0f, 53.2f, 7.6f, grn, NVG_ALIGN_LEFT, "ENGINE & TRACK");
-        txt(vg, 122.0f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_LEFT, "STEP & NOTE");
-        txt(vg, 200.5f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_LEFT, "EFFECTS & TOOLS");
+        txt(vg, 61.0f, 6.2f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5");
+        txt(vg, 152.0f, 11.4f, 7.6f, cyan, NVG_ALIGN_CENTER, "SYSTEM & SONG");
+        txt(vg, 152.0f, 53.2f, 7.6f, grn, NVG_ALIGN_CENTER, "ENGINE & TRACK");
+        txt(vg, 152.0f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_CENTER, "STEP & NOTE");
+        txt(vg, 207.5f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_CENTER, "EFFECTS & TOOLS");
         static const char* BL[8][5] = {
             {"PLAY", "STOP", "REC", "PAT", "SLOT A/B"},
             {"BPM", "ORDER", "BANK", "PRESET", "CLEAR"},
