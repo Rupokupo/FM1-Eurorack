@@ -424,10 +424,10 @@ struct EuroTRKDisplay : TransparentWidget {
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
         txt(vg, 61.0f, 6.2f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5");
-        txt(vg, 152.0f, 11.4f, 7.6f, cyan, NVG_ALIGN_CENTER, "SYSTEM & SONG");
-        txt(vg, 152.0f, 53.2f, 7.6f, grn, NVG_ALIGN_CENTER, "ENGINE & TRACK");
-        txt(vg, 152.0f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_CENTER, "STEP & NOTE");
-        txt(vg, 207.5f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_CENTER, "EFFECTS & TOOLS");
+        txt(vg, 157.0f, 11.4f, 7.6f, cyan, NVG_ALIGN_CENTER, "SYSTEM & SONG");
+        txt(vg, 157.0f, 53.2f, 7.6f, grn, NVG_ALIGN_CENTER, "ENGINE & TRACK");
+        txt(vg, 157.0f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_CENTER, "STEP & NOTE");
+        txt(vg, 213.5f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_CENTER, "EFFECTS & TOOLS");
         static const char* BL[8][5] = {
             {"PLAY", "STOP", "REC", "PAT", "SLOT A/B"},
             {"BPM", "ORDER", "BANK", "PRESET", "CLEAR"},
