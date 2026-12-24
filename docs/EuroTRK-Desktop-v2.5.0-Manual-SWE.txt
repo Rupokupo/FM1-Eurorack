@@ -147,7 +147,7 @@ NYTT I EUROTRK v2.5.0 (51/51 VERIFIERADE FUNKTIONER + VCV RACK 2-PLUGIN)
     Spelar in noter direkt från extern USB/DIN-MIDI-klaviatur med
     skalkvantisering och automatisk framstegning.
 41. VCV Rack 2-plugin (vcv/EuroTRK-16):
-    18 HP VCV Rack 2-modul driven av exakt samma C-motor med 16-kanals
+    73 HP VCV Rack 2-modul driven av exakt samma C-motor med 16-kanals
     polyfonisk 1V/Oct, Gate och 14-bitars CVMOD-utgångar.
 
 
@@ -174,3 +174,13 @@ NYTT I EUROTRK v2.5.0 (51/51 VERIFIERADE FUNKTIONER + VCV RACK 2-PLUGIN)
 45. FT2 Classic Step Arpeggio (ARP 0xy): 25 Hz Amiga/SID-arpeggio per steg på 1V/Oct & MIDI.
 46. NerdSEQ CVMOD Envelope Curves (CV CURV): STEP/HOLD, LIN RAMP, EXP PLUCK, LOG SWELL på 14-bitars CVMOD.
 47. Per-Track Groove & Micro-Timing (TRK GRV): Individuell swing per spår (GLOBAL, 50%, 58%, 66%, 72% MPC).
+48. VCV CV-Moduleringsingångar (CV IN 1-4: CV TUR, CV PRB, CV TRP, CV PAT):
+    Extern 0-10V / +/-5V CV-styrning av Turing Lock, Step Probability,
+    Track Transpose och Pattern Select (P01-P16) i VCV Rack 2.
+49. Order List Mute Scenes (ORD SCN / S1-S8 per låtrad):
+    Aktiverar automatiskt Mute Scenes S1-S8 vid varje rad i Song Order List.
+50. Polyfonisk Röstfördelning (RR VOIC / Round-Robin Voice Allocation):
+    Fördelar ackord och toner över 2, 3 eller 4 separata analoga spår (T01-T04).
+51. 73 HP 4-sektions VCV-konsol, 3 Factory-patchar & 96% förlustfri TRK3 RLE:
+    4 färgkodade knappsektioner, 3 inbyggda Factory-patchar samt 96%
+    RLE-komprimering (134 KB -> 5,4 KB, 100% bakåtkompatibel med TRK2).

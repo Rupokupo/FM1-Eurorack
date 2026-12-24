@@ -147,7 +147,7 @@ NEW IN EUROTRK v2.5.0 (51/51 VERIFIED FEATURES + VCV RACK 2 PLUGIN)
     Records incoming USB/DIN MIDI notes directly into the active track,
     quantized to the track scale with automatic step advance.
 41. VCV Rack 2 Plugin (vcv/EuroTRK-16):
-    18 HP VCV Rack 2 module powered by the exact same C engine with
+    73 HP VCV Rack 2 module powered by the exact same C engine with
     16-channel polyphonic 1V/Oct, Gate, and 14-bit CVMOD outputs.
 
 
@@ -176,3 +176,13 @@ NEW IN EUROTRK v2.5.0 (51/51 VERIFIED FEATURES + VCV RACK 2 PLUGIN)
 45. FT2 Classic Step Arpeggio (ARP 0xy): 25 Hz Amiga/SID arpeggio per step on 1V/Oct & MIDI.
 46. NerdSEQ CVMOD Envelope Curves (CV CURV): STEP/HOLD, LIN RAMP, EXP PLUCK, LOG SWELL on 14-bit CVMOD.
 47. Per-Track Groove & Micro-Timing (TRK GRV): Independent swing per track (GLOBAL, 50%, 58%, 66%, 72% MPC).
+48. VCV CV Modulation Inputs (CV IN 1-4: CV TUR, CV PRB, CV TRP, CV PAT):
+    External 0-10V / +/-5V CV modulation of Turing Lock, Step Probability,
+    Track Transpose, and Pattern Select (P01-P16) in VCV Rack 2.
+49. Order List Mute Scenes (ORD SCN / S1-S8 per Chain Step):
+    Automatically activates Mute Scenes S1-S8 on each Song Order List row.
+50. Polyphonic Round-Robin Voice Allocation (RR VOIC):
+    Distributes chords and melodies across 2, 3, or 4 analog tracks (T01-T04).
+51. 73 HP 4-Section VCV Console, 3 Factory Presets & 96% Lossless TRK3 RLE:
+    4 color-coded control sections, 3 built-in Factory presets, and lossless
+    TRK3 RLE file compression (134 KB -> 5.4 KB, 100% TRK2 compatible).
