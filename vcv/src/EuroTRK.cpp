@@ -424,10 +424,10 @@ struct EuroTRKDisplay : TransparentWidget {
             txt(vg, 7.5f, 120.2f, 11.4f, grn, NVG_ALIGN_LEFT, g_vcv_msg);
         }
         txt(vg, 61.0f, 6.2f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5");
-        txt(vg, 157.0f, 11.4f, 7.6f, cyan, NVG_ALIGN_CENTER, "SYSTEM & SONG");
-        txt(vg, 157.0f, 53.2f, 7.6f, grn, NVG_ALIGN_CENTER, "ENGINE & TRACK");
-        txt(vg, 157.0f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_CENTER, "STEP & NOTE");
-        txt(vg, 213.5f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_CENTER, "EFFECTS & TOOLS");
+        txt(vg, 163.1f, 11.4f, 7.6f, cyan, NVG_ALIGN_CENTER, "SYSTEM & SONG");
+        txt(vg, 163.1f, 53.2f, 7.6f, grn, NVG_ALIGN_CENTER, "ENGINE & TRACK");
+        txt(vg, 163.1f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_CENTER, "STEP & NOTE");
+        txt(vg, 219.1f, 11.4f, 7.6f, nvgRGB(215, 130, 255), NVG_ALIGN_CENTER, "EFFECTS & TOOLS");
         static const char* BL[8][5] = {
             {"PLAY", "STOP", "REC", "PAT", "SLOT A/B"},
             {"BPM", "ORDER", "BANK", "PRESET", "CLEAR"},
@@ -497,7 +497,7 @@ struct EuroTRK16Widget : ModuleWidget {
             if (fx_grid[r][c] >= 0) addParam(createLightParamCentered<VCVLightBezel<RedLight>>(mm2px(Vec(fxx[c], 21.2f + r * 13.4f)), module, fx_grid[r][c], EuroTRK16::GRP_RED));
         }
         addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(125.0f, 21.2f)), module, EuroTRK16::PLAY_LIGHT));
-        addChild(createLightCentered<SmallLight<RedLight>>(mm2px(Vec(157.0f, 21.2f)), module, EuroTRK16::REC_LIGHT));
+        addChild(createLightCentered<SmallLight<RedLight>>(mm2px(Vec(163.1f, 21.2f)), module, EuroTRK16::REC_LIGHT));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(189.2f, 21.2f)), module, EuroTRK16::SLOT_A_LIGHT));
         addChild(createLightCentered<SmallLight<YellowLight>>(mm2px(Vec(200.8f, 21.2f)), module, EuroTRK16::SLOT_B_LIGHT));
 
