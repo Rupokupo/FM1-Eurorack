@@ -1,39 +1,44 @@
-# EuroTRK v2.5.0 — 16-Track Eurorack & MIDI Tracker (FM-1 Hardware + Windows PC)
+# EUROTRK v2.5.1 "The Fat Lady"
+**16-Track Eurorack & MIDI Tracker | 51/51 Features | 16 Patterns (2,048 Steps) | Cross-Platform**
 
-**EuroTRK** is a 100% silent, dedicated 16-track Eurorack USB-MIDI tracker ecosystem consisting of:
-1. **EuroTRK FM-1** (`firmware/`) — Custom firmware turning the **M-VAVE FM-1** into a standalone hardware USB-MIDI/CV tracker.
-2. **EuroTRK PC** (`pc/`) — A lightweight (~156 KB) standalone Windows desktop tracker (`EuroTRK-PC-v2.5.0.exe`) with zero external dependencies, Standard MIDI File (`.MID`) import, live USB-MIDI I/O, and 100% binary `.TRK` compatibility with the FM-1 hardware.
+[Download Latest Release (v2.5.1)](https://github.com)
 
-## Key Features (v2.5.0)
-- **16 Polyphonic/Polymetric Tracks:** Independent track lengths (`1–128` steps), MIDI channels (`1–16`), directions (`FWD`, `REV`, `PING`, `RND`), scales, polyphonic Chord Engine (`MAJ`, `MIN`, `SUS4`, `7TH`, `OCT`), and Turing Machine lock (`0–100%`).
-- **Per-Step Modulation:** Probability (`0–100%`), Ratchet (`1x–4x`), Elektron-style Trig Conditions (`1/2`, `2/2`, `1/4`, `4/4`, `1ST`, `!1ST`, `FILL`, `!FILL`, `PRE`, `!PRE`), Velocity Accent, Gapless Tie (`===`), Glide (`CC 65`), Micro-timing Delay, and `CC 74` filter/mod lanes.
-- **Arrangement & Live Performance:** 32-step Order List / Pattern Chain (`P1` / `P2`), 8 Mute Scenes, RAM Slot A/B (`Ctrl+Tab`), Bar-Synced Pattern Queue (`Shift+Tab`/`Alt+Q`), Block Copy/Paste (`Ctrl+K/L`), Order List Editor (`Alt+W`, `Alt+3..6`), Track Clock Div/Mult (`Alt+7/8`), optional 16-Slot Live Setlist Bank (`Alt+F3..F6`), Euclidean generator, Smart Arpeggiator, Auto-LFO, Octavize, Reverse, Invert, Transpose, and Rotate.
-- **PC Desktop Workflow (`EuroTRK-PC-v2.5.0.exe`):** 100% keyboard-driven tracker interface (press `F10` inside the app for the built-in scrollable manual), `.MID` to `.TRK` auto-quantizing importer, scalable track zoom (`Alt+Z`), and theme switcher (`Alt+B`).
+**EuroTRK** turns Windows PC, Linux, Raspberry Pi, VCV Rack 2, and the **M-VAVE FM-1** hardware synthesizer into a unified 16-track Eurorack & MIDI tracker. All 5 platforms run the exact same C sequencer engine and share **100% binary-compatible `.TRK3` files** (lossless 4-byte RLE compression, 96% smaller than raw).
 
+---
 
-## Exclusive Feature: `CVMOD` — 14-Bit Analog CV Modulation on Any Basic MIDI-to-CV (e.g. Behringer CM1A)
-Unlike standard trackers that require expensive multi-channel CV interfaces for LFOs, envelopes, and accents, **EuroTRK introduces `CVMOD` (`CVMD`)** — a dedicated track mode that turns any standard pitch-only MIDI-to-CV converter (such as the **Behringer CM1A**, **Doepfer MCV4**, or **Kenton Pro-Solo**) into a **14-bit high-resolution analog CV modulator**:
-- **How it works:** When a track is set to `CVMD` (`Alt+Y` on PC / `Knob 3` on FM-1), EuroTRK holds a silent reference gate (`C-3`) and converts the track's **CC 74 / Auto-LFO (`Alt+L`)**, **Velocity Accents (`ACC!`)**, and **AD Envelope (`ENV`)** into smooth **14-bit MIDI Pitch Bend (`0–16383`)**.
-- **Setup tip (Behringer CM1A):** Set Pitch Bend range to **`±12 semitones`** in Behringer SynthTribe (or run CM1A in Duophonic Mode: Track 1 = Pitch/Gate on `CV1/TRIG1`, Track 2 set to `CVMD` = smooth `-1V` to `+1V` Filter Cutoff / VCA CV on `CV2`).
+### Two Signature Inventions
+* **14-Bit CVMOD (`16,384` steps):** Converts Auto-LFO, per-step CC 74, Velocity Accents, and AD Envelopes into high-resolution 14-bit Pitch Bend (and `-5V..+5V` / `0..+5V` CV in VCV Rack 2) — turning basic pitch-only MIDI-to-CV boxes (such as Behringer CM1A or Doepfer MCV4) into smooth, stair-step-free analog modulators.
+* **Marinelli Rhythm Split:** Separate pitch and rhythm across two tracks — let Track 1 play slow melodies/chords (`NOTE` + `===` Tie) while Track 2 sculpts the filter and VCA rhythm (`CVMD` + `RHYTHM` / `PTCH FLW`).
 
-## Building from Source
+---
 
-### Linux Desktop (`EuroTRK-Linux-v2.5.0`, ~112 KB)
-Native X11 + Xft TrueType + ALSA MIDI sequencer port with 100% keyboard control, `.TRK` binary compatibility, and exclusive `CVMOD` support:
-```bash
-sudo apt-get install -y libx11-dev libxft-dev libasound2-dev fonts-dejavu-core
-./linux/build_linux.sh
-./linux/EuroTRK-Linux-v2.5.0
-```
+### 5 Platforms — One Unified Song Format (`.TRK3`)
 
-- **PC Windows Binary (via MinGW-w64):** Run `./pc/test_pc.sh` to build `pc/EuroTRK-PC-v2.5.0.exe` and run the automated engine test suite.
-- **M-VAVE FM-1 Firmware:** See `BUILDING.md` and run `./build.sh` with the JieLi `pi32v2` toolchain.
+| Platform | File in Release | Highlights |
+| :--- | :--- | :--- |
+| **VCV Rack 2 (Win & Linux)** | `EuroTRK-2.5.1-win-x64.vcvplugin`<br>`EuroTRK-2.5.1-lin-x64.vcvplugin` | 73 HP console, 48 Mono + 3 Poly 16-ch CV outs, 4 CV mod inputs, right-click manuals |
+| **Windows PC Desktop** | `EuroTRK-PC-v2.5.1.exe` | Standalone `.exe` (~104 KB), zero dependencies, live font scaling, built-in `F10` manual |
+| **Linux Desktop (X11/ALSA)** | `EuroTRK-Linux-v2.5.1` | Native X11/ALSA standalone (~80 KB), zero bloat, `--fullscreen` & `--embedded` |
+| **Raspberry Pi (1–5 / Zero)** | `EuroTRK-Pi-armhf-v2.5.1`<br>`EuroTRK-Pi-arm64-v2.5.1` | Dedicated headless/touchscreen hardware kiosk mode (`./linux/install_pi_kiosk.sh`) |
+| **M-VAVE FM-1 Hardware** | `EuroTRK-FM1-v2.5.1.bin` / `.fwsc` | Custom standalone firmware, 32 Flash slots, USB Mass Storage mode (`Boot + REC`) |
 
-## Manuals & License
-- Full hardware manuals: `FM1-Eurorack_MANUAL_EN.txt` (English) and `FM1-Eurorack_MANUAL_SWE.txt` (Swedish).
-- Licensed under **GNU GPL v3.0** (`LICENSE`). Built on foundational work by Leo Kuroshita (`@kurogedelic` / Felucca) and the JieLi/PI32V2 community.
+---
 
-> **Windows SmartScreen Note:** Because `EuroTRK-PC-v2.5.0.exe` is an independent open-source binary without a commercial code-signing certificate, Windows SmartScreen may show a warning on first launch. Click **"More info" -> "Run anyway"** (you can verify the file hash against `SHA256SUMS.txt` in the release).
+### Important: USB MIDI Host Wiring (Standalone FM-1 -> CM1A)
+Both the **M-VAVE FM-1** and USB MIDI-to-CV modules (e.g., **Behringer CM1A**) are pure **USB Devices**. Two USB Devices **cannot** communicate over a passive USB cable. Connect them via:
+1. **Computer (PC / Linux / VCV Rack 2):** Acts as USB MIDI Host automatically.
+2. **Standalone USB MIDI Host Box:** CME H4MIDI WC / U6MIDI Pro, Kenton MIDI USB Host, DoreMIDI, or a Raspberry Pi running EuroTRK.
+3. **Classic TRS / 5-Pin DIN MIDI:** Direct connection without a USB Host.
 
-## Feedback, Tracks & Community
-Tested EuroTRK on your FM-1 or Eurorack rig? Share your `.TRK` patterns, setup photos, bug reports, or feature ideas in **GitHub Issues** or **Discussions**!
+---
+
+### 60-Second Quick Start
+* **VCV Rack 2:** Patch `[T01 V/O]` -> VCO, `[T01 GT]` -> ADSR/VCA, `[T01 MOD]` -> VCF Cutoff. Press **PLAY** (right-click module for external MIDI Out & full EN/SWE manuals).
+* **Windows & Linux:** Press **Alt+F1** (select MIDI Out), **Ctrl+P** (load demo preset), **Space** (Play), **F10** (in-app manual).
+* **Documentation:** Full extended manuals for **VCV Rack 2**, **Desktop/Pi**, and **M-VAVE FM-1** (English & Swedish) are included in [`docs/`](docs/).
+
+---
+
+### License
+Licensed under **GPL-3.0-only** (`LICENSE`).
