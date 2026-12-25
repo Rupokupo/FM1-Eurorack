@@ -31,3 +31,8 @@
 - [ ] **WSL `cliprun` Clipboard Helper:** Add `alias cliprun="powershell.exe -NoProfile -Command Get-Clipboard | tr -d '\r' | bash"` to `~/.bashrc` to bypass Windows Terminal paste truncation and link/email rewriting.
 - [ ] **VibeBrowser (Lightweight Dev Shell):** Minimal WebView2/WebKitGTK browser shell with raw-UTF8 Smart Paste & direct WSL runner.
 - [ ] **Full VCV Rack 2 Manual Chapter (SWE & EN):** Add complete VCV 73 HP panel guide (48 Mono + 3 Poly outs, 4 color-coded control frames, CV MOD inputs, LCD keyboard shortcuts, and right-click context menu) to Extended Manuals & F10.
+
+## Final Pre-Release Manual Split (3 Dedicated Extended Manuals - SWE & EN)
+- [ ] **1. Extended VCV Rack 2 Manual (SWE & EN):** Dedicated, exhaustive VCV manual (73 HP panel, 48 Mono + 3 Poly outs, 4 control frames, CV MOD inputs, USB MIDI Host, LCD keys, right-click menu & patch recipes).
+- [ ] **2. Extended Windows & Linux Desktop/Pi Manual (SWE & EN):** Dedicated, exhaustive desktop & Raspberry Pi kiosk manual (all 51 functions, F1-F12, Alt/Ctrl shortcuts, USB MIDI Host, .TRK3/.MID & embedded workflow).
+- [ ] **3. Extended M-VAVE FM-1 Hardware Manual (SWE & EN):** Dedicated, exhaustive hardware manual (knobs K1-K4, Shift combos, all 32 SEQ tools, 13-item FILES menu, USB Mass Storage, Behringer CM1A 14-bit CVMOD & USB MIDI Host).
