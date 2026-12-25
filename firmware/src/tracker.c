@@ -4,7 +4,9 @@
 #include <string.h>
 #endif
 
-trk_engine_t g_trk __attribute__((section(".pool")));
+trk_engine_t g_trk #if defined(__PI32V2__)
+__attribute__((section(".pool")))
+#endif;
 
 static const uint8_t CLK_DIVS[TRK_CLK_DIV_COUNT] = {
     136, 132, 131, 130, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 24, 32
@@ -601,7 +603,9 @@ void trk_switch_slot(uint8_t slot_idx)
     if (g_trk.active_slot != next) { trk_midi_panic(); g_trk.active_slot = next; trk_emit_pattern_pc(); }
 }
 
-static trk_pattern_t trk_pat_clip __attribute__((section(".pool")));
+static trk_pattern_t trk_pat_clip #if defined(__PI32V2__)
+__attribute__((section(".pool")))
+#endif;
 static uint8_t trk_pat_clip_ok;
 void trk_copy_pattern(void) { trk_pat_clip = cur_song()->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX]; trk_pat_clip_ok = 1u; }
 void trk_paste_pattern(void) { if (trk_pat_clip_ok) cur_song()->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX] = trk_pat_clip; }

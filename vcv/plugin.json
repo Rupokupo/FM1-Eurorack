@@ -15,7 +15,7 @@
   "modules": [
     {
       "slug": "EuroTRK16",
-      "name": "EuroTRK-16 (16-Track Eurorack Tracker)",
+      "name": "16-Track Eurorack Tracker",
       "description": "16-Track Eurorack Tracker Sequencer with 51 Functions, 48 Mono Outputs, 14-Bit CVMOD & CV Modulation Inputs",
       "tags": ["Sequencer", "Polyphonic", "Clock modulator"]
     }
