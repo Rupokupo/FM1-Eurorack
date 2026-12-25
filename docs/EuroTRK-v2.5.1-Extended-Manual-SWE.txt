@@ -1,0 +1,133 @@
+================================================================================
+EUROTRK v2.5.1 — KOMPLETT ANVÄNDAR- & STUDIOMANUAL (SVENSKA)
+16-Spårs Eurorack & MIDI Tracker | 51/51 Funktioner | 2048 Steg | .TRK3 RLE
+================================================================================
+
+KAPITEL 1: VAD FÅR DU I PAKETET? (5 PLATTFORMAR, 100 % FILKOMPATIBLA)
+- EuroTRK-2.5.1-win-x64.vcvplugin : VCV Rack 2-modul (73 HP, 48 Mono + 3 Poly CV)
+- EuroTRK-2.5.1-lin-x64.vcvplugin : VCV Rack 2-modul för Linux x64
+- EuroTRK-PC-v2.5.1.exe           : Fristående Windows PC-tracker (0 beroenden)
+- EuroTRK-Linux-v2.5.1            : Native Linux X11/ALSA-tracker (+ Pi ARM)
+- EuroTRK-FM1-v2.5.1.bin          : Custom standalone firmware för M-VAVE FM-1
+
+EUROTRK:S TVÅ UNIKA UPPFINNINGAR:
+A) 14-bitars CVMOD (16 384 steg): 14-bit Pitch Bend + VCV CV per steg, LFO/AD.
+B) Marinelli Rhythm Split: Spår 1 spelar melodin (NOTE); Spår 2 styr VCF/VCA!
+
+KAPITEL 2: VIKTIGT — USB MIDI HOST & HÅRDVARUINKOPPLING
+Både M-VAVE FM-1 och Behringer CM1A är USB Devices (slavar) — en passiv USB-kabel
+mellan dem är tyst. Koppla via: (1) Dator (PC/Linux/VCV), (2) USB MIDI Host-box
+(CME H4MIDI/U6MIDI, Kenton, DoreMIDI, Raspberry Pi), eller (3) TRS/DIN MIDI.
+
+KAPITEL 3: 60-SEKUNDERS SNABBSTART & KANALMAPPNING (T01–T16)
+- VCV Rack 2: [T01 V/O] -> VCO, [T01 GT] -> ADSR/VCA, [T01 MOD] -> VCF -> [PLAY].
+- PC / Linux: Alt+F1 (MIDI Out), Ctrl+P (Preset), Space (Play).
+- Mappning  : Spår T01..T16 = MIDI Ch 1..16 = VCV Mono T01..T16 & Poly 1..16.
+
+================================================================================
+KAPITEL 4: HUR DU ANVÄNDER EUROTRK-16 I VCV RACK 2 (73 HP MODULGUIDE)
+================================================================================
+[ 1. LJUD- & CV-UTGÅNGAR (48 MONO + 3 POLYFONISKA UTGÅNGAR) ]
+- Mono-utgångar (T01..T16 längst ner):
+  * [Txx V/O] : 1V/Oct tonhöjd (0.0V = C4) -> VCO 1V/Oct.
+  * [Txx GT]  : 0V / 10V Gate & Trigger -> ADSR / VCA / Trummor.
+  * [Txx MOD] : 14-bitars CVMOD (-5..+5V eller 0..+5V) -> Filter Cutoff / VCA.
+- Polyfoniska utgångar (16 kanaler i en kabel): [POLY V/O], [POLY GT], [POLY MOD].
+- [CLK OUT] : 24 PPQN klockpulser (10V).
+
+[ 2. DE 4 FÄRGKODADE KONTROLLSEKTIONERNA PÅ FRONTPANELEN ]
+1. SYSTEM & SONG (Blå): [PLAY], [STOP], [REC], [PAT] (P01-P16), [SLOT A/B],
+   [BANK] (B01-B16), [ORDER], [PRESET], [CLEAR], [UNDO], [PANIC], [QUEUE P],
+   [SNAP] & [RELOAD].
+2. ENGINE & TRACK (Grön): [TRK TYP] (NOTE/TRIG/CLK/CVMOD), [SCALE], [DIR],
+   [CLK DIV], [LEN], [CHORD], [ARP], [TURING], [AUTOLFO], [PTCH FLW],
+   [MUTE], [SOLO], [GROOVE], [ARP 0xy], [CV CURV].
+3. STEP & NOTE (Gul): [OCT -/+], [TRSP +1/-1], [TIE ===], [SLIDE], [GATE %],
+   [ACCENT], [COPY], [PASTE].
+4. EFFECTS & TOOLS (Röd): [PROB], [RATCHET], [COND], [CC MOD], [HUMANIZ],
+   [GEN], [FILL], [P.FILL], [OCTVIZE], [REVERSE], [INVERT], [ROTATE],
+   [TRK GRV], [RR VOIC], [ORD SCN], [RHYTHM].
+
+[ 3. CV-INGÅNGAR, TANGENTBORD & HÖGERKLICKSMENY ]
+- SYNC/IO & CV MOD: [CLK IN], [RST IN], [REC V/O], [REC GT], [CV TUR],
+  [CV PRB], [CV TRP], [CV PAT].
+- LCD-tangentbord: Piltangenter, Z-M/Q-3 (noter), T (Tie), Del, Space, F10.
+- Högerklick: External MIDI Out (CM1A/FM-1), Clock Mode, CVMOD Polarity,
+  Soft Thru, Save/Load .TRK3, Import/Export .MID, Factory Presets & Theme.
+
+================================================================================
+KAPITEL 5: WINDOWS PC & LINUX DESKTOP MANUAL (F10 — ALLA TANGENTGENVÄGAR)
+================================================================================
+- Kopiera/Ångra: Ctrl+C/V (spår), Ctrl+Shift+C/V (pattern), Ctrl+K/L (4-stegs
+  block), Ctrl+Z (Undo), Del (rensa steg), Ctrl+Del (rensa spår/pattern).
+- Bank/Slots/Order: Alt+F2 (Bank Manager B01-B16), Alt+F3/F4 (snabbval),
+  Alt+F5/F6 (snabbspara/ladda), Ctrl+Tab (RAM Slot A/B), Shift+Tab/Alt+Q
+  (taktsynkad Pattern Queue), Tab (byt pattern), Ctrl+1..8 (Mute Scenes),
+  Alt+W / Alt+3..6 (Order List).
+- Stegparametrar (F3-F9): F3 PROB (0-100%), F4 RATCH (1x-4x), F5 COND (1/2,
+  1ST, FILL, PRE), F6 ACC (NORM/SOFT/ACC!/MUTE), F7 GLIDE (CC65), F8 DLY
+  (micro-timing), F9 CC74 (0-3 filter/CVMOD).
+- Spår & Generatorer: F11/F12 (Len 1-128), Alt+7/8 (Clk Div), Alt+Y (Track Mode
+  NOTE/DRUM/CLK/CVMD), Alt+D (Dir), Alt+C (Chord), Alt+T (Turing), Alt+K
+  (Scale), Alt+N/V (Mod/AD Env), Alt+H/G (MIDI Ch), Alt+M/S (Mute/Solo),
+  Alt+,/. (Swing), Alt+-/+ (Clk Offset), Alt+E (Euclid), Alt+A (Arp),
+  Alt+L (Auto-LFO), Alt+U (Humanize), Alt+O (Octavize), Alt+R/I (Rev/Inv),
+  Alt+Pilar (Transponera/Rotera).
+- Navigering & Filer: Pilar, Z-M/Q-3, T (Tie ===), Space (Play/Stop), Esc
+  (Panic), F1/Alt+F1 (MIDI Out), F2 (MIDI In), Ctrl+S/O (.TRK3), Ctrl+I/E
+  (.MID Import/Export), Alt+Enter (Fullscreen), --embedded (Pi Kiosk),
+  Ctrl+PgUp/PgDn (Win teckenstorlek), Ctrl+M (Win menyrad).
+
+================================================================================
+KAPITEL 6: M-VAVE FM-1 HÅRDVARUMANUAL (VRIDRATTAR, SEQ #1–#32 & FLASH)
+================================================================================
+- Rattar: K1 (Spår 1-16, FX+K1 synliga spår), K2 (Rad 1-128, FX+K2 hoppa 16),
+  K3 (Spårtyp NOTE/TRIG/CLK/CVMD, FX+K3 Div/Trumton), K4 (BPM 40-240, FX+K4 +/-5).
+- Knappar: OCT-/+ (Oktav, FX+OCT spårlängd), Tangenter 1-16 (toner), OCT-+OCT+
+  (Tie ===), REC håll (rensa), FX+1-16 (Mute), REC+1-16 (Solo), PLAY (Start/Stop),
+  FX+PLAY (Live Fill), 2x REC (Panic), SAVE (RAM Slot A/B), Boot+REC (USB Drive).
+- Flash-meny (FX+SEQ, bekräfta 2x OCT+): 1 Load, 2 Save, 3 Save Variant AAA001->002,
+  4 Save New AAB001, 5 Slot A/B, 6-7 Copy/Paste Track, 8-9 Copy/Paste Pattern,
+  10 Queue Pattern, 11-12 Copy/Paste 4-Step Block, 13 Built-in Manual (1-12).
+- Firmware-flashing: `python3 tools/fm1_install.py EuroTRK-FM1-v2.5.1.bin`.
+- Alla 32 SEQ-verktyg ([SEQ] + K2/OCT+): 1 TRSP, 2 ROT, 3 EUCL, 4 FILL, 5 PROB,
+  6 SCALE, 7 RATCH, 8 SWING, 9 ORDER, 10 UNDO, 11 GLIDE, 12 GATE, 13 HUMAN,
+  14 CC74, 15 ARP, 16 CHAN, 17 CLEAR, 18 DELAY, 19 OCTAV, 20 LFO, 21 PC,
+  22 COND, 23 ACC, 24 DIR, 25 TURING, 26 SCENES, 27 CHORD, 28 RESET,
+  29 MOD/CHK, 30 CC ENV, 31 PRESETS, 32 CLK OFFSET.
+
+================================================================================
+KAPITEL 7: AVANCERADE SPÅR-, RYTM- & LIVE-FUNKTIONER (#33–#51)
+================================================================================
+33. Standard MIDI-import (.MID->.TRK3): VCV Högerklick "Import .MID" | PC Ctrl+I | FM1 mid2trk.py.
+34. Live Song Bank (B01-B16): VCV [BANK] | PC Alt+F2..F4 | FM1 FX+SEQ #1-#4.
+35. Velocity Groove Curves: VCV [GROOVE] | PC Alt+J | FM1 SEQ #33 / #8.
+36. Visual Order List & FT2 Block Len: VCV [ORDER] | PC Alt+F7 | FM1 SEQ #9.
+37. CVMOD Unipolar (0..+5V) & Ducking: VCV Högerklick/CV POL | PC Alt+F8/F9 | FM1 SEQ #34/#35.
+38. Live Pattern Snapshot & Reload: VCV [SNAP]+[RELOAD] | PC Shift+Alt+Bksp | FM1 SEQ #36.
+39. Standard MIDI-export (.MID): VCV Högerklick "Export .MID" | PC Ctrl+E | FM1 trk2mid.py.
+40. MIDI & CV Step Record: VCV [REC]+[REC V/O+GT] | PC Alt+F11 | FM1 SEQ #37.
+41. VCV Rack 2-modul (EuroTRK-16, 73 HP): 48 Mono + 3 Poly outs | 100% .TRK3-kompatibel.
+42-44. 16 Patterns (2048 steg), Soft Thru, Pitch Follow & Rhythm: VCV [PAT]/[QUEUE P]/[PTCH FLW]/[RHYTHM] | PC Tab/Alt+Q/N | FM1 Shift+K1/SEQ #29.
+45. FT2 Step Arpeggio (ARP 0xy 25Hz): VCV [ARP 0xy] | PC Shift+A | FM1 SEQ #15.
+46. NerdSEQ CVMOD Curves (CV CURV): VCV [CV CURV] | PC Shift+V | FM1 SEQ #30.
+47. Per-Track Groove (TRK GRV): VCV [TRK GRV] | PC Shift+G | FM1 SEQ #8/#18.
+48. VCV CV-Moduleringsingångar: [CV TUR] (0-10V), [CV PRB] (0-10V), [CV TRP] (+/-5V), [CV PAT] (0-10V).
+49. Order List Mute Scenes (ORD SCN S1-S8): VCV [ORD SCN] | PC Alt+F7 | FM1 SEQ #26+#9.
+50. Polyfonisk Round-Robin (RR VOIC 2/3/4): VCV [RR VOIC] -> T01..T04 | PC Shift+R | FM1 T01-T04.
+51. 73 HP 4-sektions VCV-konsol, 3 Factory-patchar & TRK3 RLE: VCV Högerklick Preset/Save | PC Ctrl+P/S | FM1 SEQ #31.
+
+================================================================================
+KAPITEL 8: KREATIVA PATCHRECEPT ("STUDIO COOKBOOK")
+================================================================================
+1. MARINELLI RHYTHM SPLIT: Patcha T01 V/O -> VCO (melodi). Patcha T02 GT -> ADSR
+   och T02 MOD -> Filter Cutoff CV med [RHYTHM] eller [GROOVE] för polyrytmisk filterrytm!
+2. 303 ACID BASSLINE: T01 i NOTE-läge + [SLIDE] + [ACCENT] + [T01 MOD] -> Filter Cutoff.
+3. AMIGA / C64 SID CHIPTUNE LEAD: Aktivera [ARP 0xy] (037 Min) på T01 till en enda VCO.
+4. BEHRINGER CM1A 14-BITARS CV-HACK: Ställ CM1A Pitch Bend på +/-12 halvtoner. Patcha
+   Spår 1 (NOTE) till CV1/TRIG1 och Spår 2 (CVMOD) till CV2 (Filter/VCA) för 16 384 stegs CV!
+5. POLYMETRISK TURING + RATCHET: Kör Spår 1 i 16 steg och Spår 2 i 7 eller 11 steg
+   med Turing Lock (50–80 %), Probability och Ratchets.
+6. TAKT-SYNKAD LIVE-BREAKDOWN: Tryck [SNAP] -> skruva sönder live med [REVERSE],
+   [OCTVIZE] och [FILL] -> tryck [RELOAD] på takt 1!
+================================================================================
