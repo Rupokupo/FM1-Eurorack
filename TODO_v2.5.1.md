@@ -6,6 +6,9 @@
       (b) Marinelli Rhythm Split (separating pitch and filter/VCA rhythm across two tracks).
 - [ ] **60-Second Quick Start:** Step-by-step to first sound on VCV Rack 2, Windows/Linux Desktop, and M-VAVE FM-1.
 - [ ] **Visual ASCII Panel Map:** Diagram of the 73 HP VCV console (4 color-coded hardware frames, CV MOD inputs, 48 Mono Outputs) & FM-1 knobs/buttons.
+- [ ] **USB MIDI Host Guide:** Explain why standalone FM-1 -> USB MIDI-to-CV (e.g. Behringer CM1A) requires a USB MIDI Host (CME H4MIDI/U6MIDI, Kenton, DoreMIDI, or Raspberry Pi) vs. direct TRS/DIN MIDI or PC/VCV host.
+- [ ] **MIDI Channel & CV Mapping Table:** Full T01-T16 -> MIDI Ch 1-16 -> VCV 48 Mono Jacks & Poly Jacks + 14-bit CVMOD voltage table.
+- [ ] **FM-1 Flashing & Pi Kiosk Guide:** Step-by-step `tools/fm1_install.py` firmware install + Raspberry Pi fullscreen kiosk startup.
 - [ ] **Workflow & Troubleshooting:** "Studio on PC/VCV, pocket player/backup on FM-1", MIDI Panic, CM1A +/-12 Pitch Bend, SHA256SUMS.txt.
 - [ ] **Update Controls in Encyclopedia (#01-#51):** Reflect the 5 new VCV live buttons (`PANIC`, `QUEUE P`, `SNAP`, `RELOAD`, `PTCH FLW`) and right-click setup menu.
 
