@@ -1,0 +1,242 @@
+================================================================================
+EUROTRK v2.5.1 "THE FAT LADY" — EXTENDED VCV RACK 2 MANUAL (SVENSKA)
+Modul: EuroTRK-16 (73 HP) | 51/51 Funktioner | 16 Patterns (2 048 Steg)
+Filformat: .TRK3 RLE-komprimering (100 % kompatibel med PC, Linux, Pi & FM-1)
+================================================================================
+
+KAPITEL 1: INTRODUKTION & PAKETÖVERSIKT
+--------------------------------------------------------------------------------
+EuroTRK-16 förvandlar VCV Rack 2 till en komplett 16-spårs Eurorack- och
+MIDI-tracker driven av exakt samma C-motor som fristående Windows PC, Native
+Linux/Raspberry Pi och hårdvarusynten M-VAVE FM-1.
+
+Alla låtar sparas i det förlustfria formatet .TRK3 (4-bytes RLE-komprimering
+som krymper en full 16-spårs låt med 16 patterns från 134 KB till ca 5,4 KB)
+och är 100 % filkompatibla mellan samtliga 5 plattformar:
+- EuroTRK-2.5.1-win-x64.vcvplugin : VCV Rack 2-modul för Windows (73 HP)
+- EuroTRK-2.5.1-lin-x64.vcvplugin : VCV Rack 2-modul för Linux x64
+- EuroTRK-PC-v2.5.1.exe           : Fristående Windows PC-tracker (0 beroenden)
+- EuroTRK-Linux-v2.5.1            : Native Linux X11/ALSA-tracker (+ Pi armhf/arm64)
+- EuroTRK-FM1-v2.5.1.bin / .fwsc  : Custom standalone firmware för M-VAVE FM-1
+
+EUROTRK:S TVÅ UNIKA UPPFINNINGAR:
+A) 14-bitars CVMOD (16 384 steg, -5V..+5V / 0..+5V):
+   Varje spår har en dedikerad [Txx MOD]-utgång som bakar ihop Auto-LFO,
+   stegvis CC MOD, Velocity Accents och AD-Envelope till högupplöst 14-bitars
+   CV utan trappsteg. Skickar du ut MIDI via högerklicksmenyn konverteras
+   CVMOD till 14-bitars Pitch Bend runt en tyst C-3-gate — vilket gör att en
+   enkel MIDI-to-CV-modul (t.ex. Behringer CM1A) fungerar som en steglös
+   analog CV-modulator.
+
+B) Marinelli Rhythm Split:
+   Låt ett spår spela melodin (NOTE) medan ett annat spår styr filter- och
+   VCA-rytmen (CVMD + RHYTHM / PTCH FLW) i polyrytm.
+
+
+KAPITEL 2: 60-SEKUNDERS SNABBSTART I VCV RACK 2
+--------------------------------------------------------------------------------
+1. Lägg in modulen "EuroTRK-16 (16-Track Eurorack Tracker)" i ditt VCV-rack.
+2. Koppla [T01 V/O]  -> VCO [V/OCT] (1V/Oct tonhöjd, 0.0V = C4).
+3. Koppla [T01 GT]   -> ADSR [GATE] -> VCA [CV] (0V / 10V Gate).
+4. Koppla [T01 MOD]  -> VCF [FREQ CV] (14-bitars CVMOD).
+5. Tryck på [PLAY] (blå sektionen uppe till vänster — grön LED tänds).
+   Modulen startar alltid som Internal Clock Master med ett färdigt demo-pattern.
+6. Tryck på [PRESET] för att bläddra mellan Techno, Amen Break, IDM och Bassline.
+
+
+KAPITEL 3: VISUELL PANELKARTA (73 HP VCV-KONSOL)
+--------------------------------------------------------------------------------
++------------------------------------------------------------------------------+
+|  EUROTRK 2.5 (73 HP)                                                         |
+|  +-----------------------+  +--------------------+  +---------+  +--------+  |
+|  |                       |  | SYSTEM & SONG      |  | EFFECTS |  |SYNC/IO |  |
+|  |                       |  | (Blå ram: 3x5)     |  | & TOOLS |  |CLK IN  |  |
+|  |   LCD-SKÄRM           |  +--------------------+  | (Röd    |  |RST IN  |  |
+|  |   16 SPÅR             |  | ENGINE & TRACK     |  |  ram:   |  |REC V/O |  |
+|  |   (Visar T01-T08      |  | (Grön ram: 3x5)    |  |  8x2)   |  |REC GT  |  |
+|  |    eller T09-T16)     |  +--------------------+  |         |  |CLK OUT |  |
+|  |                       |  | STEP & NOTE        |  |         |  |P.V/O   |  |
+|  |   [Klicka för KBD]    |  | (Gul ram: 2x5)     |  |         |  |P.GT    |  |
+|  +-----------------------+  +--------------------+  +---------+  |P.CV    |  |
+|                                                                  +--------+  |
+|  48 MONO OUTPUTS (CH 01-16):                          CV MOD IN:             |
+|  T01..T08 [V/O] [GT] [MOD]  |  T09..T16 [V/O] [GT] [MOD] | [CV TUR] [CV PRB] |
+|                                                          | [CV TRP] [CV PAT] |
++------------------------------------------------------------------------------+
+
+
+KAPITEL 4: DE 4 FÄRGKODADE KNAPPSEKTIONERNA (KNAPP-FÖR-KNAPP)
+--------------------------------------------------------------------------------
+1. SYSTEM & SONG (Blå ram — Låt-, pattern- & transportkontroll)
+   Rad 1: [PLAY] | [STOP] | [REC] | [PAT] | [SLOT A/B]
+   Rad 2: [BPM]  | [ORDER]| [BANK]| [PRESET] | [CLEAR]
+   Rad 3: [PANIC]| [QUEUE P] | [UNDO] | [SNAP] | [RELOAD]
+
+   - [PLAY] / [STOP] : Startar och stoppar sequencern (Internal Clock Master).
+   - [REC]           : Slår på/av steginspelning via tangentbord eller CV-ingångarna
+                       [REC V/O] + [REC GT] (röd REC-LED tänds).
+   - [PAT]           : Växlar pattern (köar P1/P2 under uppspelning, stegar P01-P16
+                       när sequencern står stilla).
+   - [SLOT A/B]      : Växlar mellan RAM Slot A och Slot B — håller två hela låtar
+                       i minnet samtidigt för A/B-jämförelse eller livebyte.
+   - [BPM] (Vridpot) : Ställer in tempo från 40 till 240 BPM (när CLK IN inte är kopplad).
+   - [ORDER]         : Öppnar/stänger Song Order List direkt på LCD-skärmen.
+   - [BANK]          : Öppnar/stänger Song Bank Manager (B01-B16) på LCD-skärmen.
+   - [PRESET]        : Laddar inbyggda fabriks-patterns (Techno, Amen Break, IDM, Bassline).
+   - [CLEAR]         : Rensar markerat steg (---) och flyttar markören 1 steg ner.
+   - [PANIC]         : Skickar MIDI & CV Panic (All Notes Off på alla 16 kanaler +
+                       nollställer alla 16 Gate-utgångar).
+   - [QUEUE P]       : Köar nästa pattern (P01-P16) för sömlöst byte vid taktgränsen.
+   - [UNDO]          : Ångrar senaste redigeringen.
+   - [SNAP]          : Sparar ett ögonblicksfoto (Snapshot) av det aktiva mönstret.
+   - [RELOAD]        : Återställer mönstret blixtsnabbt till sparat Snapshot i realtid.
+
+2. ENGINE & TRACK (Grön ram — Spårmotor, polymetrik & CVMOD)
+   Rad 1: [TRK TYP] | [SCALE] | [DIR]   | [CLK DIV] | [LEN]
+   Rad 2: [CHORD]   | [ARP]   | [TURING]| [AUTOLFO] | [PTCH FLW]
+   Rad 3: [MUTE]    | [SOLO]  | [GROOVE]| [ARP 0xy] | [CV CURV]
+
+   - [TRK TYP]       : Växlar spårtyp:
+                       * NOTE  : Melodiska 1V/Oct-toner + Gate.
+                       * TRIG  : Fasta slagverkstrigg för trummoduler.
+                       * CLK   : Klockpulser på varje aktivt steg.
+                       * CVMD  : 14-bitars CV-modulator på [Txx MOD] + Pitch Bend.
+   - [SCALE]         : Låser spåret till skala: CHROMATIC, MAJOR, MINOR, PENTATONIC,
+                       DORIAN, MIXOLYDIAN eller PHRYGIAN.
+   - [DIR]           : Uppspelningsriktning: FWD (framåt), REV (bakåt), PING-PONG
+                       (studsar) eller RANDOM (slump).
+   - [CLK DIV]       : Individuell klockdelning/multiplikator per spår (1/32 upp till 8x).
+   - [LEN]           : Spårlängd (16 / 12 / 8 / 7 / 5 / 4 steg) oberoende av andra
+                       spår för polymetrik (upp till 128 steg via tangentbord/fil).
+   - [CHORD]         : Polyfonisk Chord Engine (OFF, MAJ, MIN, SUS4, 7TH, OCT).
+   - [ARP]           : Smart Scale Arpeggiator i vald skala.
+   - [TURING]        : Turing Machine Lock (OFF, 25 %, 50 %, 75 %, 100 %). Vid 100 %
+                       är slingan låst; lägre värden muterar toner inom skalan.
+   - [AUTOLFO]       : Skriver automatiskt LFO-vågform (OFF, SINE, TRI, SAW) till CVMOD.
+   - [PTCH FLW]      : Track Pitch Follow (OFF, T01, T02, T03, T04) — följer tonhöjd
+                       från valt spår i realtid (nyckeln till Marinelli Rhythm Split).
+   - [MUTE] / [SOLO] : Tystar eller sololyssnar på det aktiva spåret.
+   - [GROOVE]        : Lägger velocity-kurvor över spåret (4/4 Off-Beat, 3/4 Waltz,
+                       Tri LFO, Poly-5).
+   - [ARP 0xy]       : Klassiskt 25 Hz Amiga/SID/FT2-chiptunearpeggio per steg på
+                       1V/Oct & MIDI (OFF, 037 Min, 047 Maj, 037A m7, 047B M7,
+                       057 Sus4, 07C Oct5, 0CC Oct).
+   - [CV CURV]       : NerdSEQ-inspirerad kurvform för 14-bitars CVMOD mellan steg:
+                       STEP/HOLD, LIN RAMP, EXP PLUCK eller LOG SWELL.
+
+3. STEP & NOTE (Gul ram — Stegredigering & artikulation)
+   Rad 1: [OCT -] | [OCT +] | [TRSP +1] | [TRSP -1] | [TIE ===]
+   Rad 2: [SLIDE] | [GATE %]| [ACCENT]  | [COPY]    | [PASTE]
+
+   - [OCT -] / [OCT +]     : Sänker/höjer inmatningsoktaven (-2 till +3).
+   - [TRSP +1] / [TRSP -1] : Transponerar hela spåret +1 / -1 halvton (låst till skala).
+   - [TIE ===]             : Lägger in Gapless Tie (håller kvar föregående ton utan ny gate).
+   - [SLIDE]               : Slår på/av portamento/glide på markerat steg.
+   - [GATE %]              : Stegvis gate-längd (25 %, 50 %, 75 % eller 100 %).
+   - [ACCENT]              : Velocity Accent (ON = ACC! / OFF = NORM) + CVMOD-spänningstopp.
+   - [COPY] / [PASTE]      : Kopierar och klistrar in det aktiva spåret.
+
+4. EFFECTS & TOOLS (Röd ram — Sannolikhet, generatorer & röstfördelning)
+   Rad 1: [PROB]    | [RATCHET]
+   Rad 2: [COND]    | [CC MOD]
+   Rad 3: [HUMANIZ] | [GEN]
+   Rad 4: [FILL]    | [P.FILL]
+   Rad 5: [OCTVIZE] | [REVERSE]
+   Rad 6: [INVERT]  | [ROTATE]
+   Rad 7: [TRK GRV] | [RR VOIC]
+   Rad 8: [ORD SCN] | [RHYTHM]
+
+   - [PROB]          : Stegsannolikhet (100 %, 75 %, 50 %, 25 %).
+   - [RATCHET]       : Omtriggar steget 1x-4x inom samma steg (virvlar/acid-trillar).
+   - [COND]          : Stegvillkor (ALWAYS, 1:2, 2:2, 1:4, 4:4, 1ST, !1ST, FILL, !FILL, PRE, !PRE).
+   - [CC MOD]        : Manuell 14-bitars CVMOD-nivå per steg (0, 32, 64, 96, 127).
+   - [HUMANIZ]       : Mikro-tajming humanize (0 %, 20 %, 45 %, 75 %).
+   - [GEN]           : Växlar mellan Euclidean 5/16, Smart Arpeggiator och Auto-LFO.
+   - [FILL]          : Fyller spåret med toner varannat steg.
+   - [P.FILL]        : Slår på/av Live Performance FILL-läge (triggar FILL-steg).
+   - [OCTVIZE]       : Skapar acid-liknande +/-1 oktavhopp låsta till vald skala.
+   - [REVERSE]       : Vänder stegordningen på det aktiva spåret baklänges.
+   - [INVERT]        : Spegelvänder melodiintervallen upp och ner i skalan.
+   - [ROTATE]        : Roterar spårets steg +1 steg åt höger.
+   - [TRK GRV]       : Individuell swing per spår (GLOBAL, 50% STR, 58% SWG, 66% HVY, 72% MPC).
+   - [RR VOIC]       : Polyfonisk Round-Robin-röstfördelning över 2, 3 eller 4 spår (T01-T04).
+   - [ORD SCN]       : Kopplar automatiskt Mute Scenes (OFF, S1-S8) till aktuell rad i Order List.
+   - [RHYTHM]        : Laddar färdiga rytm- och filtermönster (Son Clave, Rumba Clave,
+                       16th Filter Pulse, Off-Beat Pump).
+
+
+KAPITEL 5: KANALMAPPNING, IN- & UTGÅNGAR SAMT USB MIDI HOST
+--------------------------------------------------------------------------------
+KANALMAPPNING (T01-T16):
+- Spår T01..T16 = MIDI Kanal 1..16 = VCV Mono T01..T16 & Poly Kanal 1..16.
+- [Txx V/O] : 1V/Oct tonhöjd (0.0V = C4, -1.0V = C3, +1.0V = C5).
+- [Txx GT]  : 0V (av) / 10V (på) Gate & Trigger.
+- [Txx MOD] : 14-bitars CVMOD-utgång (-5V..+5V Bipolärt eller 0..+5V Unipolärt).
+- [POLY V/O], [POLY GT], [POLY MOD] : 16-kanals polyfoniska VCV-kablar.
+- [CLK OUT] : 24 PPQN klockpuls (10V).
+
+SYNC, INSPELNING & EXTERNA CV-INGÅNGAR:
+- [CLK IN] / [RST IN]   : Koppla extern VCV-klocka (24 PPQN) och Reset.
+- [REC V/O] / [REC GT]  : Koppla CV-klaviatur/sequencer för steginspelning (aktivera [REC]).
+- [CV TUR] (0-10V)      : Styr Turing Machine Lock (0-100 %) med extern LFO/CV.
+- [CV PRB] (0-10V)      : Styr stegsannolikhet (Probability) med extern CV.
+- [CV TRP] (+/-5V)      : Transponerar aktivt spår live med extern CV.
+- [CV PAT] (0-10V)      : Byter aktivt pattern (P01-P16) med extern CV!
+
+VIKTIGT OM USB MIDI HOST VID EXTERNT BRUK:
+Om du väljer en extern USB MIDI-to-CV-modul (t.ex. Behringer CM1A) eller M-VAVE
+FM-1 i VCV-modulens högerklicksmeny fungerar din dator automatiskt som USB MIDI
+Host. Ställ CM1A Pitch Bend på +/-12 halvtoner för fullt omfång på CVMOD.
+
+
+KAPITEL 6: TANGENTBORD & HÖGERKLICKSMENY I VCV RACK 2
+--------------------------------------------------------------------------------
+TANGENTBORDSSTYRNING (Klicka inne i LCD-skärmen så att den cyanfärgade ramen syns):
+- Piltangenter         : Flytta markören mellan spår (T01-T16) och steg (000-127).
+                         (Att gå förbi steg 127 hoppar automatiskt till nästa pattern!)
+- Z-M / Q-U            : Mata in toner (nedre och övre oktav).
+- - (Minus) eller /    : Mata in Gapless Tie (===).
+- Backspace / Delete   : Rensa steg (---).
+- Space                : Starta / Stoppa (Play / Stop).
+- Tab                  : Växla till nästa pattern (P01-P16).
+- F1 / F2              : Sänk / Höj oktav.
+- F10                  : Öppna / Stäng den inbyggda 9-sidiga snabbmanualen.
+- Ctrl + Z             : Ångra (Undo).
+- Ctrl + C / Ctrl + V  : Kopiera / Klistra in spår (håll Shift för helt pattern).
+- Alt + Upp / Ner      : Transponera aktivt spår +1 / -1 halvton.
+- Alt + D              : Stega spårets Clock Div.
+- Alt + B              : Byt LCD-färgtema (Grå / Oliv / Blå).
+
+HÖGERKLICKSMENYN PÅ MODULEN:
+- External MIDI Output : Välj USB/DIN MIDI-enhet (t.ex. Behringer CM1A eller FM-1).
+- Cycle CVMOD Polarity : Växla mellan Bipolar (-5..+5V), Unipolar (0..+5V) och
+                         Invert/Ducking (sidechain-sänkning vid accent).
+- Cycle Screen Theme   : Byt färgtema på skärmen.
+- Toggle Clock Mode    : Växla mellan Internal Master (standard) och Ext MIDI Slave.
+- Toggle Soft MIDI/CV Thru : Slå på/av mjuk MIDI/CV Thru & Merge.
+- Track Pitch Follow   : Välj om spåret ska följa tonhöjden från T01-T04.
+- Apply Clave / Filter Rhythm Preset : Lägg in färdigt rytm-/filtermönster.
+- Load / Save .TRK Song... : Ladda eller spara RLE-komprimerade .TRK3-filer
+                         (100 % kompatibla med PC, Linux, Raspberry Pi och FM-1).
+- Import / Export .MID File... : Importera Standard MIDI Files (upp till 2 048 steg
+                         fördelat över P01-P16 med automatisk Order List) eller
+                         exportera .MID till valfri DAW.
+
+
+KAPITEL 7: TRE KREATIVA VCV-PATCHRECEPT
+--------------------------------------------------------------------------------
+1. MARINELLI RHYTHM SPLIT (Separera Tonhöjd & Filterrytm):
+   Patcha [T01 V/O] -> VCO 1V/Oct och lägg in långa bastoner med [TIE ===].
+   Patcha [T02 GT] -> ADSR Gate -> VCA och [T02 MOD] -> Filter Cutoff CV.
+   Aktivera [PTCH FLW] på Spår 2 (till T01) och tryck på [RHYTHM] eller [GROOVE]
+   på Spår 2. Spår 2 skulpterar nu rytm och filter över Spår 1:s melodi!
+
+2. CHIPTUNE SID-ACKORD PÅ EN ENDA VCO:
+   Aktivera [ARP 0xy] (t.ex. "037 Min" eller "047 Maj") på Spår 1 och patcha
+   [T01 V/O] till en pulsvågs-VCO för klassiskt 25 Hz C64/Amiga-arpeggio.
+
+3. LPG PLUCK MED NERDSEQ CV CURVES:
+   Ställ [CV CURV] på "EXP PLUCK" och patcha [T01 MOD] direkt till CV-ingången
+   på en Lowpass Gate (LPG) eller ett resonant filter för snärtiga, organiska
+   plucks helt utan separat envelope-modul.
+================================================================================

@@ -1,0 +1,184 @@
+================================================================================
+EUROTRK v2.5.1 "THE FAT LADY" — EXTENDED DESKTOP & RASPBERRY PI MANUAL (ENGLISH)
+Platforms: Windows PC (.exe) & Native Linux / Raspberry Pi (X11/ALSA)
+51/51 Features | 16 Patterns (2,048 Steps) | .TRK3 4-Byte RLE Compression
+================================================================================
+
+CHAPTER 1: INTRODUCTION & PACKAGE OVERVIEW
+--------------------------------------------------------------------------------
+EuroTRK Desktop turns your Windows PC, Linux machine, or Raspberry Pi into an
+ultra-fast 16-track Eurorack and MIDI tracker with zero external dependencies.
+It is driven by the exact same C sequencer engine as the VCV Rack 2 module and
+M-VAVE FM-1 hardware, offering 100% file compatibility via .TRK3 (96% RLE
+compression: 134 KB -> 5.4 KB, backwards compatible with .TRK2).
+
+EUROTRK'S TWO SIGNATURE INVENTIONS:
+A) 14-Bit CVMOD (16,384 steps):
+   Basic USB MIDI-to-CV interfaces (such as Behringer CM1A or Doepfer MCV4)
+   ignore standard 7-bit MIDI CC (128 steps). In CVMD mode (Alt+Y), EuroTRK
+   holds a silent C-3 gate and bundles Auto-LFO, CC 74, Velocity Accents, and
+   AD Envelope into high-resolution 14-bit Pitch Bend (0..16,383) — delivering
+   stepless analog CV modulation with zero stair-stepping.
+
+B) Marinelli Rhythm Split:
+   Let one track play the melody (NOTE) while another track drives the filter
+   and VCA rhythm (CVMD + RHYTHM / PTCH FLW) in polyrhythm.
+
+
+CHAPTER 2: USB MIDI HOST, CHANNEL MAPPING & 60-SECOND QUICKSTART
+--------------------------------------------------------------------------------
+CONNECTING M-VAVE FM-1 AND BEHRINGER CM1A:
+When running EuroTRK on Windows, Linux, or Raspberry Pi, your computer
+automatically acts as a USB MIDI Host. Connect both the FM-1 and CM1A to your
+computer's USB ports — no standalone USB MIDI Host box is required!
+
+60-SECOND QUICKSTART:
+1. Launch EuroTRK-PC-v2.5.1.exe (Windows) or ./EuroTRK-Linux-v2.5.1 (Linux).
+2. Press Alt + F1 to cycle and select your MIDI OUT port (e.g., CM1A or synth).
+3. Press Ctrl + P to load a built-in demo preset (Techno, Amen, IDM, Dub).
+4. Press Space to start playback!
+
+CHANNEL MAPPING & CM1A DUOPHONIC TIP:
+- Tracks T01..T16 map by default to MIDI Channels 1..16 (customizable per
+  track via Alt + H / Alt + G).
+- Behringer CM1A Duophonic Mode: Set CM1A Pitch Bend range to +/-12 semitones.
+  Patch Track 1 (NOTE) to CV1/TRIG1 (pitch + gate) and Track 2 (CVMD) to CV2
+  (filter cutoff or VCA modulation).
+
+
+CHAPTER 3: VISUAL SCREEN MAP & MOUSE CONTROL
+--------------------------------------------------------------------------------
++------------------------------------------------------------------------------+
+| EuroTRK PC/Linux | B01 | SLOT: A | SONG: AAA001 | PAT: P1 | BPM: 120 | PLAY  |
++------------------------------------------------------------------------------+
+| [ORD:0] [01:P1x1] [02:P2x1] ... (Clickable Order List Bar)                    |
++-----+----------+----------+----------+----------+----------------------------+
+| ST  | T01 C01  | T02 C02  | T03 C03  | T04 C04  | ... up to T16 C16          |
++-----+----------+----------+----------+----------+----------------------------+
+| 000 | C-3! 64  | ---   64 | ===   64 | G-4  50  | (Left/right-click grid to  |
+| 001 | ---  64  | D-3   64 | ---   64 | ---  64  |  move cursor or click      |
+| 002 | C-3  64  | ---   64 | A#3~  64 | ---  64  |  header to mute track)     |
++-----+----------+----------+----------+----------+----------------------------+
+| [PROB:100%] [RATCH:1x] [COND:ALL] [ACC:NORM] [GLIDE:OFF] [DLY:0/6] [CC74:0]  |
+| [LEN:16] [CH:1] [MUTE:NO] [DIR:FWD] [CHORD:OFF] [TURING:100%] [SCL:CHROM]    |
++------------------------------------------------------------------------------+
+| Status Bar: Displays active MIDI port, saved files, and confirmations        |
++------------------------------------------------------------------------------+
+
+MOUSE CONTROL (Windows):
+- Left-click inside the pattern grid to move the cursor; click a track header
+  (T01..T16) to toggle Mute for that track.
+- Left- and right-click the 20 parameter boxes at the bottom to increment or
+  decrement values directly without using the keyboard.
+- Click the Order List bar beneath the header to add/edit pattern chain steps.
+
+
+CHAPTER 4: COMPLETE KEYBOARD REFERENCE (ALL SHORTCUTS)
+--------------------------------------------------------------------------------
+[ 1. NAVIGATION, NOTE ENTRY & SYSTEM ]
+- Arrow Keys          : Move cursor across tracks and steps (000-127).
+- Z-M / Q-3           : Enter notes (lower and upper octave).
+- T                   : Enter Gapless Tie (===) sustaining note into next step.
+- Delete / Backspace  : Clear selected step (sets note to ---).
+- Space               : Play / Stop.
+- Esc                 : MIDI Panic (All Notes Off on all 16 channels) or close popup.
+- PageUp / PageDown   : Octave Up / Down.
+- + / -               : Tempo BPM Up / Down (40 - 240).
+- F1 / Alt + F1       : Cycle MIDI OUT port.
+- F2                  : Cycle MIDI IN port (for external MIDI keyboard or clock).
+- F10                 : Open / Close built-in manual (Arrows / PageUp / PageDown scroll).
+- Alt + P             : Toggle Note Preview sound ON/OFF when entering notes.
+- Alt + B             : Switch Color Theme (Bunker Olive / Studio Grey / Dark Night).
+- Alt + Z             : Zoom visible tracks (16 -> Active Tracks -> 8 -> 4).
+- Alt + 1 / Alt + 2   : Decrease / Increase active tracks (1 - 16).
+- Alt + Enter         : Toggle borderless Fullscreen (or launch with --fullscreen).
+- Ctrl + PgUp / PgDn  : [Windows Exclusive] Increase / Decrease UI & grid font
+                        size live (Ctrl + 0 resets to default).
+- Ctrl + M            : [Windows Exclusive] Show / Hide top menu bar.
+- Ctrl + N / Ctrl + Q : New blank song / Quit EuroTRK.
+
+[ 2. COPY, PASTE, UNDO & CLEAR ]
+- Ctrl + C / Ctrl + V : Copy / Paste active Track (all steps & track settings).
+- Ctrl+Shift+C / V    : Copy / Paste entire Pattern (all 16 tracks simultaneously).
+- Ctrl + K / Ctrl + L : Copy block (cycles 4 / 8 / 16 steps) / Paste block.
+- Ctrl + Z            : Undo last edit.
+- Ctrl + Delete       : Clear active Track (hold Shift to clear entire Pattern).
+
+[ 3. STEP PARAMETERS (F3 - F9) ]
+- F3 (PROB)           : Trigger Probability (0% to 100%). Controls step firing rate.
+- F4 (RATCH)          : Ratchet (1x to 4x). Rapidly re-triggers note within one step.
+- F5 (COND)           : Trig Condition (ALL, 1/2, 2/2, 1/4, 4/4, 1ST, !1ST, FILL,
+                        !FILL, PRE, !PRE). Plays step only on selected bar cycles.
+- F6 (ACC)            : Velocity Accent (NORM=100, SOFT=64, ACC!=127, MUTE) + CVMOD spike.
+- F7 (GLIDE)          : Portamento / Glide (ON/OFF, sends MIDI CC 65).
+- F8 (DLY)            : Micro-timing Delay (0..5/6 ticks) behind the beat grid.
+- F9 (CC74)           : Step Modulation / Filter (0..3 -> MIDI CC 74 + CVMOD).
+
+[ 4. TRACK SETTINGS & EURORACK MODES ]
+- F11 / F12           : Track Length (1 to 128 steps) for per-track polymetrics.
+- Alt + 7 / Alt + 8   : Track Clock Div/Mult (1/8, 1/4, 1/3, 1/2, 2/3, 1x..8x).
+- Alt + Y             : Track Mode: NOTE, DRUM, CLK, or CVMD (14-bit Pitch Bend CV).
+- Alt + D             : Play Direction: FWD, REV, PING (ping-pong), or RND.
+- Alt + C             : Polyphonic Chord Engine (OFF, MAJ, MIN, SUS4, 7TH, OCT).
+- Alt + T             : Turing Machine Lock (0% to 100% — mutates notes in scale).
+- Alt + K             : Track Scale (CHROM, MAJ, MIN, PENT, DOR, MIX, PHRYG).
+- Alt + N / Alt + V   : Track-to-Track Mod (0..3) / AD Envelope (0..3, snappy CV).
+- Alt + H / Alt + G   : MIDI Channel - / + (CH 1 - 16) for the active track.
+- Alt + M / Alt + S   : Mute / Solo active track (press Alt+S again to exit Solo).
+- Alt + F             : Track Pitch Follow (OFF, T01, T02, T03, T04) for Marinelli Split.
+- Alt + , / Alt + .   : Groove Swing (50% straight up to 75% heavy shuffle).
+- Alt + - / Alt + +   : External Clock Offset (-50 ms to +50 ms).
+- Ctrl + T            : Toggle Soft MIDI Thru & Merge.
+
+[ 5. GENERATORS, PATTERN TOOLS & v2.5 ADDITIONS ]
+- Alt + E             : Euclidean Rhythm Generator (distributes pulses evenly).
+- Alt + A             : Smart Arpeggiator.
+- Alt + L             : Auto-LFO Generator (writes smooth waveform to CC74/CVMOD).
+- Alt + J             : Velocity Groove Curves (4/4 Off-Beat Push, 3/4 Waltz,
+                        Triangle LFO, or Polyrhythm 5).
+- Alt + X             : Clave & Filter Rhythm Presets (Son Clave, Rumba, 16th Pulse, Pump).
+- Alt + U             : Humanize (adds subtle velocity and micro-timing variations).
+- Alt + O             : Octavize (adds acid-style +/-1 octave jumps in scale).
+- Alt + R / Alt + I   : Reverse step order / Invert melody intervals upside-down.
+- Alt + Up / Down     : Transpose active track +1 / -1 semitone (snapped to scale).
+- Alt + Left / Right  : Rotate all steps on active track left or right.
+- Alt + F8 / Alt + F9 : Switch CVMOD polarity (Bipolar -1..+1V, Unipolar 0..+2V,
+                        Invert/Ducking) and 4-stage CV Slew Limiter (OFF/FAST/MED/SLOW).
+- Alt + F11           : MIDI-In Step Record (records notes from external MIDI keyboard
+                        with scale quantization and auto-advance).
+- Shift+Alt+Backspace / Alt+Backspace : Live Pattern Snapshot & Reload (captures a
+                        pattern snapshot and reloads it instantaneously live).
+
+[ 6. SONG BANK, RAM SLOTS, ORDER LIST & FILE MANAGEMENT ]
+- Ctrl + S / Ctrl + O : Save / Open .TRK3 song (any custom filename on Desktop).
+- Ctrl + I / Ctrl + E : Import .MID (auto-quantizes up to 2,048 steps) /
+                        Export .MID (96 PPQN).
+- Ctrl + P            : Cycle and load built-in Demo Presets.
+- Alt + F2            : Open visual Song Bank Manager (B01-B16: S = Save,
+                        Enter/L = Load, Del = Clear).
+- Alt + F3 / Alt + F4 : Quick-select Live Bank slot B01-B16.
+- Alt + F5 / Alt + F6 : Quick-save / Quick-load to banks/BANK01..16.TRK.
+- Ctrl + Tab          : Switch between RAM Slot A and Slot B (2 full songs in RAM).
+- Tab                 : Immediately switch between patterns (P01-P16).
+- Shift+Tab / Alt + Q : Bar-Synced Pattern Queue (queues next pattern with * and
+                        switches cleanly on beat 1 of the next bar).
+- Ctrl + 1..8         : Load Mute Scene 1-8 (hold Shift + Ctrl + 1..8 to SAVE).
+- Alt + F7            : Open visual Song Order List Editor (each chain row can have
+                        its own FT2 block length 1-128 steps or AUTO).
+- Alt + W / Alt + 3..6: Quick-edit Order List in the main view.
+
+
+CHAPTER 5: FILE NAMING (AAA001.TRK), RASPBERRY PI & EMBEDDED KIOSK MODE
+--------------------------------------------------------------------------------
+- File Naming Convention: On Windows and Linux desktop, you can use any custom
+                          filename via Ctrl+S / Ctrl+O. FM-1 hardware and
+                          Raspberry Pi in --embedded mode use 8.3 names like
+                          AAA001.TRK (AAA = Song ID, 001 = Version) for instant
+                          1-button saves without on-screen keyboards.
+- Raspberry Pi (1-5)    : Run EuroTRK-Pi-armhf-v2.5.1 (Pi 1/Zero/2/3/4/5) or
+                          EuroTRK-Pi-arm64-v2.5.1 (64-bit Pi 3/4/5).
+- 1-Minute Kiosk Setup  : Run ./linux/install_pi_kiosk.sh for automatic fullscreen
+                          hardware startup (--embedded). In embedded mode, OS
+                          file dialogs are disabled (uses AAA001.TRK and Alt+F2
+                          banks), and exiting requires Ctrl + Shift + Q.
+================================================================================

@@ -1,0 +1,244 @@
+================================================================================
+EUROTRK v2.5.1 "THE FAT LADY" — EXTENDED VCV RACK 2 MANUAL (ENGLISH)
+Module: EuroTRK-16 (73 HP) | 51/51 Features | 16 Patterns (2,048 Steps)
+File Format: .TRK3 RLE Compression (100% Compatible with PC, Linux, Pi & FM-1)
+================================================================================
+
+CHAPTER 1: INTRODUCTION & PACKAGE OVERVIEW
+--------------------------------------------------------------------------------
+EuroTRK-16 transforms VCV Rack 2 into a complete 16-track Eurorack and MIDI
+tracker powered by the exact same C engine as standalone Windows PC, Native
+Linux/Raspberry Pi, and M-VAVE FM-1 hardware.
+
+All songs are saved in the lossless .TRK3 format (4-byte RLE compression
+shrinking a full 16-track, 16-pattern song from 134 KB down to ~5.4 KB) and
+are 100% file-compatible across all 5 platforms:
+- EuroTRK-2.5.1-win-x64.vcvplugin : VCV Rack 2 module for Windows (73 HP)
+- EuroTRK-2.5.1-lin-x64.vcvplugin : VCV Rack 2 module for Linux x64
+- EuroTRK-PC-v2.5.1.exe           : Standalone Windows PC tracker (zero deps)
+- EuroTRK-Linux-v2.5.1            : Native Linux X11/ALSA tracker (+ Pi armhf/arm64)
+- EuroTRK-FM1-v2.5.1.bin / .fwsc  : Custom standalone firmware for M-VAVE FM-1
+
+EUROTRK'S TWO SIGNATURE INVENTIONS:
+A) 14-Bit CVMOD (16,384 steps, -5V..+5V / 0..+5V):
+   Every track provides a dedicated [Txx MOD] jack that bundles Auto-LFO,
+   per-step CC MOD, Velocity Accents, and AD Envelope into smooth 14-bit CV
+   without stair-stepping. When routing MIDI out via the right-click menu,
+   CVMOD converts into 14-bit Pitch Bend around a silent C-3 gate — turning
+   basic pitch-only MIDI-to-CV modules (e.g., Behringer CM1A) into stepless
+   analog CV modulators.
+
+B) Marinelli Rhythm Split:
+   Let one track play the melody (NOTE) while another track drives the filter
+   and VCA rhythm (CVMD + RHYTHM / PTCH FLW) in polyrhythm.
+
+
+CHAPTER 2: 60-SECOND QUICKSTART IN VCV RACK 2
+--------------------------------------------------------------------------------
+1. Add "EuroTRK-16 (16-Track Eurorack Tracker)" to your VCV Rack patch.
+2. Patch [T01 V/O]  -> VCO [V/OCT] (1V/Oct pitch, 0.0V = C4).
+3. Patch [T01 GT]   -> ADSR [GATE] -> VCA [CV] (0V / 10V Gate).
+4. Patch [T01 MOD]  -> VCF [FREQ CV] (14-bit CVMOD).
+5. Press [PLAY] (Blue section, top-left — green LED illuminates).
+   The module always boots as Internal Clock Master with a ready-to-play pattern.
+6. Press [PRESET] to cycle through Techno, Amen Break, IDM, and Bassline.
+
+
+CHAPTER 3: VISUAL PANEL MAP (73 HP VCV CONSOLE)
+--------------------------------------------------------------------------------
++------------------------------------------------------------------------------+
+|  EUROTRK 2.5 (73 HP)                                                         |
+|  +-----------------------+  +--------------------+  +---------+  +--------+  |
+|  |                       |  | SYSTEM & SONG      |  | EFFECTS |  |SYNC/IO |  |
+|  |                       |  | (Blue Frame: 3x5)  |  | & TOOLS |  |CLK IN  |  |
+|  |   LCD DISPLAY         |  +--------------------+  | (Red    |  |RST IN  |  |
+|  |   16 TRACKS           |  | ENGINE & TRACK     |  |  Frame: |  |REC V/O |  |
+|  |   (Shows T01-T08      |  | (Green Frame: 3x5) |  |  8x2)   |  |REC GT  |  |
+|  |    or T09-T16)        |  +--------------------+  |         |  |CLK OUT |  |
+|  |                       |  | STEP & NOTE        |  |         |  |P.V/O   |  |
+|  |   [Click for KBD]     |  | (Yellow Frame: 2x5)|  |         |  |P.GT    |  |
+|  +-----------------------+  +--------------------+  +---------+  |P.CV    |  |
+|                                                                  +--------+  |
+|  48 MONO OUTPUTS (CH 01-16):                          CV MOD IN:             |
+|  T01..T08 [V/O] [GT] [MOD]  |  T09..T16 [V/O] [GT] [MOD] | [CV TUR] [CV PRB] |
+|                                                          | [CV TRP] [CV PAT] |
++------------------------------------------------------------------------------+
+
+
+CHAPTER 4: THE 4 COLOR-CODED BUTTON SECTIONS (BUTTON-BY-BUTTON)
+--------------------------------------------------------------------------------
+1. SYSTEM & SONG (Blue Frame — Song, Pattern & Transport Control)
+   Row 1: [PLAY] | [STOP] | [REC] | [PAT] | [SLOT A/B]
+   Row 2: [BPM]  | [ORDER]| [BANK]| [PRESET] | [CLEAR]
+   Row 3: [PANIC]| [QUEUE P] | [UNDO] | [SNAP] | [RELOAD]
+
+   - [PLAY] / [STOP] : Starts and stops the sequencer (Internal Clock Master).
+   - [REC]           : Toggles step/real-time recording via keyboard or the
+                       [REC V/O] + [REC GT] CV inputs (red REC LED lights up).
+   - [PAT]           : Switches patterns (queues P1/P2 while playing, steps
+                       P01-P16 when stopped).
+   - [SLOT A/B]      : Switches between RAM Slot A and Slot B — holds two full
+                       songs in memory simultaneously for A/B comparison or live
+                       switching.
+   - [BPM] (Knob)    : Adjusts tempo from 40 to 240 BPM (when CLK IN is unpatched).
+   - [ORDER]         : Opens/closes the Song Order List editor on the LCD screen.
+   - [BANK]          : Opens/closes the Song Bank Manager (B01-B16) on the LCD screen.
+   - [PRESET]        : Loads built-in factory patterns (Techno, Amen Break, IDM, Bassline).
+   - [CLEAR]         : Clears the selected step (---) and advances cursor 1 step.
+   - [PANIC]         : Sends MIDI & CV Panic (All Notes Off on all 16 channels +
+                       resets all 16 Gate outputs to 0V).
+   - [QUEUE P]       : Queues the next pattern (P01-P16) to switch cleanly on beat 1.
+   - [UNDO]          : Undoes your last edit.
+   - [SNAP]          : Captures a live Snapshot of the active pattern.
+   - [RELOAD]        : Reloads the saved Snapshot instantaneously in real time.
+
+2. ENGINE & TRACK (Green Frame — Track Engine, Polymetrics & CVMOD)
+   Row 1: [TRK TYP] | [SCALE] | [DIR]   | [CLK DIV] | [LEN]
+   Row 2: [CHORD]   | [ARP]   | [TURING]| [AUTOLFO] | [PTCH FLW]
+   Row 3: [MUTE]    | [SOLO]  | [GROOVE]| [ARP 0xy] | [CV CURV]
+
+   - [TRK TYP]       : Selects track output mode:
+                       * NOTE  : Melodic 1V/Oct notes + Gate.
+                       * TRIG  : Fixed percussive triggers for drum modules.
+                       * CLK   : Sends clock pulses on every active step.
+                       * CVMD  : 14-bit CV Modulator on [Txx MOD] + Pitch Bend.
+   - [SCALE]         : Locks track to musical scale: CHROMATIC, MAJOR, MINOR,
+                       PENTATONIC, DORIAN, MIXOLYDIAN, or PHRYGIAN.
+   - [DIR]           : Playback direction: FWD (forward), REV (reverse),
+                       PING-PONG (bounces), or RANDOM (random step order).
+   - [CLK DIV]       : Per-track clock divider/multiplier (1/32 up to 8x).
+   - [LEN]           : Track length (16 / 12 / 8 / 7 / 5 / 4 steps) running
+                       independently per track (up to 128 steps via KBD/file).
+   - [CHORD]         : Polyphonic Chord Engine (OFF, MAJ, MIN, SUS4, 7TH, OCT).
+   - [ARP]           : Smart Scale Arpeggiator locked to the active scale.
+   - [TURING]        : Turing Machine Lock (OFF, 25%, 50%, 75%, 100%). At 100%
+                       the loop is locked; lower values mutate notes in scale.
+   - [AUTOLFO]       : Automatically writes LFO waveform (OFF, SINE, TRI, SAW) to CVMOD.
+   - [PTCH FLW]      : Track Pitch Follow (OFF, T01, T02, T03, T04) — tracks pitch
+                       from the selected track in real time (Marinelli Rhythm Split).
+   - [MUTE] / [SOLO] : Mutes or solos the active track.
+   - [GROOVE]        : Applies velocity curves across the track (4/4 Off-Beat,
+                       3/4 Waltz, Tri LFO, Poly-5).
+   - [ARP 0xy]       : Classic 25 Hz Amiga/SID/FT2 chiptune step arpeggio on
+                       1V/Oct & MIDI (OFF, 037 Min, 047 Maj, 037A m7, 047B M7,
+                       057 Sus4, 07C Oct5, 0CC Oct).
+   - [CV CURV]       : NerdSEQ-style 14-bit CVMOD envelope curve between steps:
+                       STEP/HOLD, LIN RAMP, EXP PLUCK, or LOG SWELL.
+
+3. STEP & NOTE (Yellow Frame — Step Editing & Articulation)
+   Row 1: [OCT -] | [OCT +] | [TRSP +1] | [TRSP -1] | [TIE ===]
+   Row 2: [SLIDE] | [GATE %]| [ACCENT]  | [COPY]    | [PASTE]
+
+   - [OCT -] / [OCT +]     : Shifts input octave down/up (-2 to +3).
+   - [TRSP +1] / [TRSP -1] : Transposes active track +1 / -1 semitone (in scale).
+   - [TIE ===]             : Enters Gapless Tie (sustains previous note without re-gate).
+   - [SLIDE]               : Toggles portamento/glide on the selected step.
+   - [GATE %]              : Per-step gate length (25%, 50%, 75%, or 100%).
+   - [ACCENT]              : Velocity Accent (ON = ACC! / OFF = NORM) + CVMOD spike.
+   - [COPY] / [PASTE]      : Copies and pastes the active track.
+
+4. EFFECTS & TOOLS (Red Frame — Probability, Generators & Voice Allocation)
+   Row 1: [PROB]    | [RATCHET]
+   Row 2: [COND]    | [CC MOD]
+   Row 3: [HUMANIZ] | [GEN]
+   Row 4: [FILL]    | [P.FILL]
+   Row 5: [OCTVIZE] | [REVERSE]
+   Row 6: [INVERT]  | [ROTATE]
+   Row 7: [TRK GRV] | [RR VOIC]
+   Row 8: [ORD SCN] | [RHYTHM]
+
+   - [PROB]          : Step trigger probability (100%, 75%, 50%, 25%).
+   - [RATCHET]       : Re-triggers step 1x-4x inside a single step (rolls/trills).
+   - [COND]          : Step conditions (ALWAYS, 1:2, 2:2, 1:4, 4:4, 1ST, !1ST, FILL, !FILL, PRE, !PRE).
+   - [CC MOD]        : Manual 14-bit CVMOD level per step (0, 32, 64, 96, 127).
+   - [HUMANIZ]       : Micro-timing humanize (0%, 20%, 45%, 75%).
+   - [GEN]           : Cycles Euclidean 5/16, Smart Arpeggiator, and Auto-LFO.
+   - [FILL]          : Populates track with notes every 2nd step.
+   - [P.FILL]        : Toggles Live Performance FILL state (triggers FILL steps).
+   - [OCTVIZE]       : Creates acid-style +/-1 octave jumps locked to scale.
+   - [REVERSE]       : Reverses step order on the active track.
+   - [INVERT]        : Inverts melody intervals upside-down within active scale.
+   - [ROTATE]        : Rotates track steps +1 step right.
+   - [TRK GRV]       : Per-track swing/shuffle (GLOBAL, 50% STR, 58% SWG, 66% HVY, 72% MPC).
+   - [RR VOIC]       : Polyphonic Round-Robin voice allocation across 2, 3, or 4 tracks (T01-T04).
+   - [ORD SCN]       : Auto-assigns Mute Scenes (OFF, S1-S8) to current Song Order row.
+   - [RHYTHM]        : Loads rhythm & filter presets (Son Clave, Rumba Clave,
+                       16th Filter Pulse, Off-Beat Pump).
+
+
+CHAPTER 5: CHANNEL MAPPING, I/O JACKS & USB MIDI HOST
+--------------------------------------------------------------------------------
+CHANNEL MAPPING (T01-T16):
+- Tracks T01..T16 = MIDI Channels 1..16 = VCV Mono T01..T16 & Poly Channels 1..16.
+- [Txx V/O] : 1V/Oct pitch (0.0V = C4, -1.0V = C3, +1.0V = C5).
+- [Txx GT]  : 0V (off) / 10V (on) Gate & Trigger.
+- [Txx MOD] : 14-bit CVMOD output (-5V..+5V Bipolar or 0..+5V Unipolar).
+- [POLY V/O], [POLY GT], [POLY MOD] : 16-channel polyphonic VCV cables.
+- [CLK OUT] : 24 PPQN clock pulse (10V).
+
+SYNC, RECORDING & EXTERNAL CV INPUTS:
+- [CLK IN] / [RST IN]   : External VCV clock (24 PPQN) and Reset inputs.
+- [REC V/O] / [REC GT]  : Patch CV keyboard/sequencer for step recording (arm [REC]).
+- [CV TUR] (0-10V)      : Modulates Turing Machine Lock (0-100%) via external CV.
+- [CV PRB] (0-10V)      : Modulates step probability via external CV.
+- [CV TRP] (+/-5V)      : Transposes active track live via external CV.
+- [CV PAT] (0-10V)      : Switches active pattern (P01-P16) via external CV!
+
+USB MIDI HOST NOTE FOR EXTERNAL GEAR:
+When selecting an external USB MIDI-to-CV converter (e.g., Behringer CM1A) or
+M-VAVE FM-1 in the module's right-click menu, your computer automatically acts
+as the USB MIDI Host. Set CM1A Pitch Bend range to +/-12 semitones for full
+CVMOD voltage swing.
+
+
+CHAPTER 6: KEYBOARD & RIGHT-CLICK CONTEXT MENU IN VCV RACK 2
+--------------------------------------------------------------------------------
+KEYBOARD CONTROL (Click inside the LCD screen until the cyan border appears):
+- Arrow Keys           : Move cursor across tracks (T01-T16) and steps (000-127).
+                         (Moving past step 127 auto-advances to the next pattern!)
+- Z-M / Q-U            : Enter notes (lower and upper octave).
+- - (Minus) or /       : Enter Gapless Tie (===).
+- Backspace / Delete   : Clear step (---).
+- Space                : Play / Stop.
+- Tab                  : Switch to next pattern (P01-P16).
+- F1 / F2              : Octave Down / Up.
+- F10                  : Open / Close built-in 9-page quick manual.
+- Ctrl + Z             : Undo.
+- Ctrl + C / Ctrl + V  : Copy / Paste track (hold Shift for entire pattern).
+- Alt + Up / Down      : Transpose active track +1 / -1 semitone.
+- Alt + D              : Cycle track Clock Div.
+- Alt + B              : Cycle LCD color theme (Grey / Olive / Blue).
+
+MODULE RIGHT-CLICK MENU:
+- External MIDI Output : Select connected USB/DIN MIDI hardware (e.g., Behringer CM1A or FM-1).
+- Cycle CVMOD Polarity : Toggle between Bipolar (-5..+5V), Unipolar (0..+5V), and
+                         Invert/Ducking (sidechain dip on accents).
+- Cycle Screen Theme   : Switch LCD screen color theme.
+- Toggle Clock Mode    : Switch between Internal Master (default) and Ext MIDI Slave.
+- Toggle Soft MIDI/CV Thru : Enable/disable soft MIDI/CV Thru & Merge.
+- Track Pitch Follow   : Follow pitch from T01-T04 in real time.
+- Apply Clave / Filter Rhythm Preset : Apply built-in rhythm/filter pattern.
+- Load / Save .TRK Song... : Load or save RLE-compressed .TRK3 files (100%
+                         compatible with PC, Linux, Raspberry Pi, and FM-1).
+- Import / Export .MID File... : Import Standard MIDI Files (up to 2,048 steps
+                         across P01-P16 with auto-generated Order List) or
+                         export .MID to any DAW.
+
+
+CHAPTER 7: THREE CREATIVE VCV PATCH RECIPES
+--------------------------------------------------------------------------------
+1. THE MARINELLI RHYTHM SPLIT (Separate Pitch & Filter Rhythm):
+   Patch [T01 V/O] -> VCO 1V/Oct and enter slow bass notes using [TIE ===].
+   Patch [T02 GT] -> ADSR Gate -> VCA and [T02 MOD] -> Filter Cutoff CV.
+   Enable [PTCH FLW] on Track 2 (to T01) and press [RHYTHM] or [GROOVE] on
+   Track 2. Track 2 now chops and sculpts rhythm and filter over Track 1!
+
+2. CHIPTUNE SID CHORDS ON A SINGLE VCO:
+   Enable [ARP 0xy] (e.g., "037 Min" or "047 Maj") on Track 1 and patch
+   [T01 V/O] to a pulse-wave VCO for classic 25 Hz C64/Amiga step arpeggios.
+
+3. LPG PLUCK WITH NERDSEQ CV CURVES:
+   Set [CV CURV] to "EXP PLUCK" and patch [T01 MOD] directly into the CV input
+   of a Lowpass Gate (LPG) or resonant filter for snappy, organic plucks
+   without needing a separate envelope generator.
+================================================================================
