@@ -5,9 +5,7 @@
 #include <cstring>
 #include <cmath>
 extern "C" {
-extern "C" {
 #include "../../firmware/src/tracker.c"
-}
 }
 static struct EuroTRK16* g_vcv_inst = nullptr;
 static bool g_vcv_help = false, g_vcv_rec = false;
@@ -547,7 +545,6 @@ struct EuroTRK16Widget : ModuleWidget {
         if (mod) { menu->addChild(new MenuSeparator); menu->addChild(createMenuLabel("External MIDI Output (CM1A / FM-1)")); appendMidiMenu(menu, &mod->midiOut); }
         menu->addChild(new MenuSeparator);
         menu->addChild(createMenuItem("Cycle CVMOD Polarity (Bipolar / Unipolar / Ducking)", "Alt+F8", []() { uint8_t tr = g_trk.sel_track % 16u; uint8_t np = (g_trk.cv_pol[tr] + 1u) % 3u; static const char* PN[3]={"Bipolar -5..+5V","Unipolar 0..+5V","Invert/Ducking"}; trk_tool_cv_pol(np); std::snprintf(g_vcv_msg, 80, "CV T%02u: %s", tr+1u, PN[np]); }));
-        menu->addChild(createMenuItem("Toggle In-App Quick Manual Overlay", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_bank = 0; g_vcv_chain = 0; g_vcv_hpage = 0; }));
         menu->addChild(createMenuItem("Cycle Screen Theme (Grey / Olive / Blue)", "Alt+B", []() { g_vcv_thm = (g_vcv_thm + 1) % 3; }));
         menu->addChild(createMenuItem("Toggle Clock Mode (Internal Master / External MIDI Slave)", "", []() { g_vcv_ext_midi_clk = !g_vcv_ext_midi_clk; g_trk.ext_clk_active = g_vcv_ext_midi_clk ? 1u : 0u; std::snprintf(g_vcv_msg, 80, "Clock Mode: %s", g_vcv_ext_midi_clk ? "EXT MIDI SLAVE" : "INTERNAL MASTER"); }));
         menu->addChild(createMenuItem("Toggle Soft MIDI / CV Thru & Merge", "", []() { g_trk.midi_thru ^= 1u; std::snprintf(g_vcv_msg, 80, "Soft MIDI/CV Thru: %s", g_trk.midi_thru ? "ON" : "OFF"); }));
@@ -562,7 +559,7 @@ struct EuroTRK16Widget : ModuleWidget {
             static uint8_t rp = 0; const char* nm = trk_tool_rhythm_preset(rp++);
             std::snprintf(g_vcv_msg, 80, "T%02u Rhythm: %s", (g_trk.sel_track & 15u) + 1u, nm);
         }));
-        menu->addChild(createMenuItem("EuroTRK Ecosystem (PC / Pi / FM-1)", "", []() { g_vcv_help = true; g_vcv_hpage = 5; }));
+        menu->addChild(createMenuItem("EuroTRK Ecosystem (PC / Pi / FM-1)", "", []() { g_vcv_help = true; g_vcv_hpage = 8; }));
         menu->addChild(createMenuItem("Download EuroTRK for PC / Pi / FM-1...", "", []() { system::openBrowser("https://github.com/Rupokupo/FM1-Eurorack/releases/latest"); }));
         menu->addChild(createMenuItem("Open / Close Manual", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }));
         menu->addChild(createMenuItem("Load .TRK Song...", "", [=]() {
@@ -605,7 +602,7 @@ struct EuroTRK16Widget : ModuleWidget {
         menu->addChild(createMenuItem("Export .MID File...", "", []() {
             osdialog_filters* flt = osdialog_filters_parse("Standard MIDI:mid,MID");
             char* path = osdialog_file(OSDIALOG_SAVE, nullptr, "EuroTRK.mid", flt); osdialog_filters_free(flt);
-            if (path) { static uint8_t mb[32768]; uint32_t ml = trk_export_mid(mb,sizeof(mb)); FILE* f = std::fopen(path,"wb"); if(f&&ml){std::fwrite(mb,1,ml,f);std::fclose(f);std::strcpy(g_vcv_msg,"Exported .MID File");} std::free(path); }
+            if (path) { std::string mp(path); std::free(path); if (mp.size() < 4 || (mp.substr(mp.size()-4) != ".mid" && mp.substr(mp.size()-4) != ".MID")) mp += ".mid"; static uint8_t mb[32768]; uint32_t ml = trk_export_mid(mb,sizeof(mb)); FILE* f = std::fopen(mp.c_str(),"wb"); if(f&&ml){std::fwrite(mb,1,ml,f);std::fclose(f);std::strcpy(g_vcv_msg,"Exported .MID File");} }
         }));
     }
 };

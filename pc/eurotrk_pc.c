@@ -303,7 +303,7 @@ static const char *MANUAL_LINES[] = {
     "  Alt+Z        : Cycle Zoom View (16 Tracks -> Active -> 8 Tracks -> 4 Tracks)",
     "  Ctrl+PgUp/Dn : Increase / Decrease UI & Grid text size (Ctrl+0 resets)",
     "  Ctrl+M       : Show / Hide top Menu Bar (hidden by default for clean UI)",
-    "  Ctrl+Q       : Quit EuroTRK PC (with Y/N confirmation prompt)"
+    "  Ctrl+Q       : Quit EuroTRK PC (with Y/N confirmation prompt)",
     "  Alt+J: Velocity Groove | Alt+F7: Visual Song Order List & FT2 Block Len",
     "  Alt+F8: CVMOD Polarity (Bipolar/Uni 0..+2V/Duck) | Alt+F9: CV Slew",
     "  Shift+Alt+Bksp: Pattern Snapshot | Alt+Bksp: Live Pattern Reload",
