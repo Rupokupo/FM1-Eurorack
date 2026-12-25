@@ -30,3 +30,4 @@
 ## Dev Workflow & Quality-of-Life
 - [ ] **WSL `cliprun` Clipboard Helper:** Add `alias cliprun="powershell.exe -NoProfile -Command Get-Clipboard | tr -d '\r' | bash"` to `~/.bashrc` to bypass Windows Terminal paste truncation and link/email rewriting.
 - [ ] **VibeBrowser (Lightweight Dev Shell):** Minimal WebView2/WebKitGTK browser shell with raw-UTF8 Smart Paste & direct WSL runner.
+- [ ] **Full VCV Rack 2 Manual Chapter (SWE & EN):** Add complete VCV 73 HP panel guide (48 Mono + 3 Poly outs, 4 color-coded control frames, CV MOD inputs, LCD keyboard shortcuts, and right-click context menu) to Extended Manuals & F10.
