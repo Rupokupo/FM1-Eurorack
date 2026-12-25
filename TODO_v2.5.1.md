@@ -26,3 +26,7 @@
 
 ## 4. Future v3.0 Architecture Ideas
 - [ ] **Sparse Bitmask File Format (`TRK4`, `.XM`/`.IT`-style):** Skip empty/unused patterns and pack active steps with a 1-byte bitmask (empty step = 1 byte, active note = 2-5 bytes) + 0-RAM Flash streaming so even dense 16-track imported `.MID` symphonies fit inside a single 20 KB FM-1 Flash slot.
+
+## Dev Workflow & Quality-of-Life
+- [ ] **WSL `cliprun` Clipboard Helper:** Add `alias cliprun="powershell.exe -NoProfile -Command Get-Clipboard | tr -d '\r' | bash"` to `~/.bashrc` to bypass Windows Terminal paste truncation and link/email rewriting.
+- [ ] **VibeBrowser (Lightweight Dev Shell):** Minimal WebView2/WebKitGTK browser shell with raw-UTF8 Smart Paste & direct WSL runner.
