@@ -6,11 +6,7 @@
 #include <cmath>
 extern "C" {
 extern "C" {
-#define trk_hw_midi_send trk_hw_midi_send_weak
-#define trk_hw_midi_realtime trk_hw_midi_realtime_weak
 #include "../../firmware/src/tracker.c"
-#undef trk_hw_midi_send
-#undef trk_hw_midi_realtime
 }
 }
 static struct EuroTRK16* g_vcv_inst = nullptr;
@@ -39,6 +35,8 @@ static bool vcvLoadTrkBuffer(const uint8_t* b, size_t n) {
     return ok;
 }
 static bool g_vcv_ext_midi_clk = false;
+static void vcv_midi_tx(uint8_t st, uint8_t d1, uint8_t d2);
+static void vcv_midi_rt(uint8_t msg);
 struct EuroTRK16 : Module {
     enum ParamId { PLAY_PARAM, STOP_PARAM, REC_PARAM, PAT_PARAM, SLOT_PARAM, GROOVE_PARAM, MUTE_PARAM, SOLO_PARAM, GEN_PARAM, COPY_PARAM, PASTE_PARAM, UNDO_PARAM, BANK_PARAM, ORDER_PARAM, CLEAR_PARAM, BPM_PARAM, CVPOL_PARAM, PRESET_PARAM, SAVE_PARAM, LOAD_PARAM, MANUAL_PARAM, CLKDIV_PARAM, OCTDN_PARAM, OCTUP_PARAM, TIE_PARAM, PROB_PARAM, TRSPUP_PARAM, TRSPDN_PARAM, DIR_PARAM, RATCH_PARAM, COND_PARAM, LEN_PARAM, SCALE_PARAM, TRKTYP_PARAM, SLIDE_PARAM, THEME_PARAM, TURING_PARAM, CHORD_PARAM, ARP_PARAM, LFO_PARAM, OCTV_PARAM, REV_PARAM, INV_PARAM, ROT_PARAM, FILL_PARAM, ACC_PARAM, GATEP_PARAM, HUM_PARAM, CCMOD_PARAM, PFILL_PARAM, STEP_ARP_PARAM, CV_CURVE_PARAM, TRK_GROOVE_PARAM, RR_VOICE_PARAM, ORD_SCENE_PARAM, RHY_PRESET_PARAM, PARAMS_LEN };
     enum InputId { CLK_INPUT, RST_INPUT, REC_VOCT_INPUT, REC_GATE_INPUT, CV_TUR_INPUT, CV_PRB_INPUT, CV_TRP_INPUT, CV_PAT_INPUT, INPUTS_LEN };
@@ -72,7 +70,7 @@ struct EuroTRK16 : Module {
         configOutput(VOCT_OUTPUT, "Polyphonic 1V/Oct (16 ch)"); configOutput(GATE_OUTPUT, "Polyphonic Gate (16 ch)");
         configOutput(CVMOD_OUTPUT, "Polyphonic 14-bit CVMOD (16 ch)"); configOutput(CLK_OUTPUT, "Clock Out");
         for (int c = 0; c < 16; c++) { configOutput(MONO_VOCT + c, string::f("Track %d 1V/Oct", c + 1)); configOutput(MONO_GATE + c, string::f("Track %d Gate", c + 1)); configOutput(MONO_CVMOD + c, string::f("Track %d CVMOD", c + 1)); }
-        g_vcv_inst = this; trk_init(); trk_tool_preset(0u); for(int i=0;i<16;i++){ g_trk.slot_a.patterns[0].tracks[i].midi_ch=i; g_trk.slot_a.patterns[1].tracks[i].midi_ch=i; } g_trk.slot_a.active_tracks=16;
+        g_vcv_inst = this; g_trk_midi_tx_cb = vcv_midi_tx; g_trk_midi_rt_cb = vcv_midi_rt; trk_init(); trk_tool_preset(0u); for(int i=0;i<16;i++){ g_trk.slot_a.patterns[0].tracks[i].midi_ch=i; g_trk.slot_a.patterns[1].tracks[i].midi_ch=i; } g_trk.slot_a.active_tracks=16;
     }
     void onMidi(uint8_t st, uint8_t d1, uint8_t d2) {
         uint8_t cmd = st & 0xF0u, ch = st & 0x0Fu;
@@ -175,8 +173,8 @@ struct EuroTRK16 : Module {
         }
     }
 };
-extern "C" void trk_hw_midi_send(uint8_t st, uint8_t d1, uint8_t d2) { if (g_vcv_inst) g_vcv_inst->onMidi(st, d1, d2); }
-extern "C" void trk_hw_midi_realtime(uint8_t msg) { if (g_vcv_inst && msg == 0xF8u) g_vcv_inst->clkPulse.trigger(1e-3f); }
+static void vcv_midi_tx(uint8_t st, uint8_t d1, uint8_t d2) { if (g_vcv_inst) g_vcv_inst->onMidi(st, d1, d2); }
+static void vcv_midi_rt(uint8_t msg) { if (g_vcv_inst && msg == 0xF8u) g_vcv_inst->clkPulse.trigger(1e-3f); }
 struct EuroTRKDisplay : TransparentWidget {
     EuroTRK16* mod; bool focused = false;
     EuroTRKDisplay(EuroTRK16* m) : mod(m) {}

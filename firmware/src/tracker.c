@@ -23,14 +23,16 @@ uint8_t trk_step_clk_div(uint8_t cur_div, int dir)
 }
 
 #if !defined(__PI32V2__)
+void (*g_trk_midi_tx_cb)(uint8_t, uint8_t, uint8_t) = 0;
+void (*g_trk_midi_rt_cb)(uint8_t) = 0;
 __attribute__((weak)) void trk_hw_midi_send(uint8_t status, uint8_t d1, uint8_t d2)
 {
-    (void)status; (void)d1; (void)d2;
+    if (g_trk_midi_tx_cb) g_trk_midi_tx_cb(status, d1, d2);
 }
 
 __attribute__((weak)) void trk_hw_midi_realtime(uint8_t msg)
 {
-    (void)msg;
+    if (g_trk_midi_rt_cb) g_trk_midi_rt_cb(msg);
 }
 #endif
 
