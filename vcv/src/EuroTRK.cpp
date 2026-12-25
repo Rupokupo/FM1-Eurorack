@@ -43,6 +43,7 @@ struct EuroTRK16 : Module {
     enum OutputId { VOCT_OUTPUT, GATE_OUTPUT, CVMOD_OUTPUT, CLK_OUTPUT, ENUMS(MONO_VOCT, 16), ENUMS(MONO_GATE, 16), ENUMS(MONO_CVMOD, 16), OUTPUTS_LEN };
     enum LightId { PLAY_LIGHT, REC_LIGHT, SLOT_A_LIGHT, SLOT_B_LIGHT, GRP_BLUE, GRP_GRN, GRP_YEL, GRP_RED, LIGHTS_LEN };
     float voct[16] = {}, gate[16] = {}, cvmod[16] = {};
+    midi::Output midiOut;
     uint8_t presetIdx = 0, grooveIdx = 0, genIdx = 0;
     dsp::SchmittTrigger tPlay, tStop, tRec, tPat, tSlot, tGrv, tMute, tSolo, tGen, tCopy, tPaste, tUndo, tBank, tOrd, tClr, tPol, tPre, tSave, tLoad, tMan, tClkDiv, tOctDn, tOctUp, tTie, tProb, tTrspUp, tTrspDn, tDir, tRatch, tCond, tLen, tScale, tTrkTyp, tSlide, tTheme, tTuring, tChord, tArp, tLfo, tOctv, tRev, tInv, tRot, tFill, tAcc, tGateP, tHum, tCcMod, tPFill, tStepArp, tCvCrv, tTrkGrv, tRrVc, tOrdSc, tRhyPr, tClk, tRst, tRecGt;
     dsp::PulseGenerator clkPulse;
@@ -77,6 +78,10 @@ struct EuroTRK16 : Module {
         if (cmd == 0x90u && d2 > 0u) { voct[ch] = ((float)d1 - 60.f) / 12.f; gate[ch] = 10.f; }
         else if (cmd == 0x80u || (cmd == 0x90u && d2 == 0u)) gate[ch] = 0.f;
         else if (cmd == 0xE0u) { uint16_t v14 = (uint16_t)(d1 & 0x7Fu) | ((uint16_t)(d2 & 0x7Fu) << 7); cvmod[ch] = ((float)v14 - 8192.f) / 8192.f * 5.f; }
+        if (midiOut.deviceId >= 0) {
+            midi::Message m; m.setSize(3); m.bytes[0] = st; m.bytes[1] = d1 & 0x7Fu; m.bytes[2] = d2 & 0x7Fu;
+            midiOut.sendMessage(m);
+        }
     }
     void process(const ProcessArgs& args) override {
         g_vcv_inst = this; trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a; uint8_t tr = g_trk.sel_track & 15u, stp = g_trk.sel_step & 127u;
@@ -160,12 +165,15 @@ struct EuroTRK16 : Module {
     }
     json_t* dataToJson() override {
         json_t* root = json_object();
+        json_object_set_new(root, "midiOut", midiOut.toJson());
         static uint8_t b[sizeof(trk_song_file_t) + 64];
         uint32_t l = trk_serialize_song(b, sizeof(b));
         if (l > 0) json_object_set_new(root, "songHex", json_string(string::toBase64(b, l).c_str()));
         return root;
     }
     void dataFromJson(json_t* root) override {
+        json_t* jm = json_object_get(root, "midiOut");
+        if (jm) midiOut.fromJson(jm);
         json_t* j = json_object_get(root, "songHex");
         if (j && json_is_string(j)) {
             std::vector<uint8_t> d = string::fromBase64(json_string_value(j));
@@ -174,7 +182,7 @@ struct EuroTRK16 : Module {
     }
 };
 static void vcv_midi_tx(uint8_t st, uint8_t d1, uint8_t d2) { if (g_vcv_inst) g_vcv_inst->onMidi(st, d1, d2); }
-static void vcv_midi_rt(uint8_t msg) { if (g_vcv_inst && msg == 0xF8u) g_vcv_inst->clkPulse.trigger(1e-3f); }
+static void vcv_midi_rt(uint8_t msg) { if (g_vcv_inst) { if (msg == 0xF8u) g_vcv_inst->clkPulse.trigger(1e-3f); if (g_vcv_inst->midiOut.deviceId >= 0) { midi::Message m; m.setSize(1); m.bytes[0] = msg; g_vcv_inst->midiOut.sendMessage(m); } } }
 struct EuroTRKDisplay : TransparentWidget {
     EuroTRK16* mod; bool focused = false;
     EuroTRKDisplay(EuroTRK16* m) : mod(m) {}
@@ -535,6 +543,8 @@ struct EuroTRK16Widget : ModuleWidget {
         }
     }
     void appendContextMenu(Menu* menu) override {
+        EuroTRK16* mod = getModule<EuroTRK16>();
+        if (mod) { menu->addChild(new MenuSeparator); menu->addChild(createMenuLabel("External MIDI Output (CM1A / FM-1)")); appendMidiMenu(menu, &mod->midiOut); }
         menu->addChild(new MenuSeparator);
         menu->addChild(createMenuItem("Cycle CVMOD Polarity (Bipolar / Unipolar / Ducking)", "Alt+F8", []() { uint8_t tr = g_trk.sel_track % 16u; uint8_t np = (g_trk.cv_pol[tr] + 1u) % 3u; static const char* PN[3]={"Bipolar -5..+5V","Unipolar 0..+5V","Invert/Ducking"}; trk_tool_cv_pol(np); std::snprintf(g_vcv_msg, 80, "CV T%02u: %s", tr+1u, PN[np]); }));
         menu->addChild(createMenuItem("Toggle In-App Quick Manual Overlay", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_bank = 0; g_vcv_chain = 0; g_vcv_hpage = 0; }));
