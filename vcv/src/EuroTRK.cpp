@@ -38,6 +38,7 @@ static bool vcvLoadTrkBuffer(const uint8_t* b, size_t n) {
     }
     return ok;
 }
+static bool g_vcv_ext_midi_clk = false;
 struct EuroTRK16 : Module {
     enum ParamId { PLAY_PARAM, STOP_PARAM, REC_PARAM, PAT_PARAM, SLOT_PARAM, GROOVE_PARAM, MUTE_PARAM, SOLO_PARAM, GEN_PARAM, COPY_PARAM, PASTE_PARAM, UNDO_PARAM, BANK_PARAM, ORDER_PARAM, CLEAR_PARAM, BPM_PARAM, CVPOL_PARAM, PRESET_PARAM, SAVE_PARAM, LOAD_PARAM, MANUAL_PARAM, CLKDIV_PARAM, OCTDN_PARAM, OCTUP_PARAM, TIE_PARAM, PROB_PARAM, TRSPUP_PARAM, TRSPDN_PARAM, DIR_PARAM, RATCH_PARAM, COND_PARAM, LEN_PARAM, SCALE_PARAM, TRKTYP_PARAM, SLIDE_PARAM, THEME_PARAM, TURING_PARAM, CHORD_PARAM, ARP_PARAM, LFO_PARAM, OCTV_PARAM, REV_PARAM, INV_PARAM, ROT_PARAM, FILL_PARAM, ACC_PARAM, GATEP_PARAM, HUM_PARAM, CCMOD_PARAM, PFILL_PARAM, STEP_ARP_PARAM, CV_CURVE_PARAM, TRK_GROOVE_PARAM, RR_VOICE_PARAM, ORD_SCENE_PARAM, RHY_PRESET_PARAM, PARAMS_LEN };
     enum InputId { CLK_INPUT, RST_INPUT, REC_VOCT_INPUT, REC_GATE_INPUT, CV_TUR_INPUT, CV_PRB_INPUT, CV_TRP_INPUT, CV_PAT_INPUT, INPUTS_LEN };
@@ -138,8 +139,13 @@ struct EuroTRK16 : Module {
         if (tLoad.process(params[LOAD_PARAM].getValue())) { uint8_t nx = (uint8_t)((g_trk.sel_pattern + 1u) % TRK_PATTERNS_MAX); trk_queue_pattern(nx); std::snprintf(g_vcv_msg, 80, "Queued Pattern P%02u (Bar Sync)", nx + 1u); }
         if (g_vcv_rec && inputs[REC_GATE_INPUT].isConnected() && tRecGt.process(inputs[REC_GATE_INPUT].getVoltage())) { int nn = (int)std::round(inputs[REC_VOCT_INPUT].getVoltage() * 12.f + 60.f); if (nn < 0) nn = 0; if (nn > 127) nn = 127; trk_step_t* st = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[tr].steps[stp]; st->active = 1; st->tie = 0; st->note = (uint8_t)nn; st->prob_2pct = 50u; trk_step_cursor(1); }
         if (tRst.process(inputs[RST_INPUT].getVoltage())) { trk_stop(msNow); trk_play(); }
-        if (!inputs[CLK_INPUT].isConnected()) s->bpm = (uint16_t)params[BPM_PARAM].getValue();
-        else if (tClk.process(inputs[CLK_INPUT].getVoltage())) trk_midi_rx_realtime(0xF8u, msNow);
+        if (inputs[CLK_INPUT].isConnected()) {
+            g_trk.ext_clk_active = 1u;
+            if (tClk.process(inputs[CLK_INPUT].getVoltage())) trk_midi_rx_realtime(0xF8u, msNow);
+        } else {
+            if (!g_vcv_ext_midi_clk) g_trk.ext_clk_active = 0u;
+            s->bpm = (uint16_t)params[BPM_PARAM].getValue();
+        }
         uint32_t sr = (uint32_t)(args.sampleRate > 1000.f ? args.sampleRate : 44100.f);
         msAcc += 1000u; if (msAcc >= sr) { msNow += msAcc / sr; msAcc %= sr; }
         if (inputs[CV_TUR_INPUT].isConnected()) { float v=clamp(inputs[CV_TUR_INPUT].getVoltage()/10.f,0.f,1.f); s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr].turing_lock=(uint8_t)(v*100.f); }
@@ -535,6 +541,7 @@ struct EuroTRK16Widget : ModuleWidget {
         menu->addChild(createMenuItem("Cycle CVMOD Polarity (Bipolar / Unipolar / Ducking)", "Alt+F8", []() { uint8_t tr = g_trk.sel_track % 16u; uint8_t np = (g_trk.cv_pol[tr] + 1u) % 3u; static const char* PN[3]={"Bipolar -5..+5V","Unipolar 0..+5V","Invert/Ducking"}; trk_tool_cv_pol(np); std::snprintf(g_vcv_msg, 80, "CV T%02u: %s", tr+1u, PN[np]); }));
         menu->addChild(createMenuItem("Toggle In-App Quick Manual Overlay", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_bank = 0; g_vcv_chain = 0; g_vcv_hpage = 0; }));
         menu->addChild(createMenuItem("Cycle Screen Theme (Grey / Olive / Blue)", "Alt+B", []() { g_vcv_thm = (g_vcv_thm + 1) % 3; }));
+        menu->addChild(createMenuItem("Toggle Clock Mode (Internal Master / External MIDI Slave)", "", []() { g_vcv_ext_midi_clk = !g_vcv_ext_midi_clk; g_trk.ext_clk_active = g_vcv_ext_midi_clk ? 1u : 0u; std::snprintf(g_vcv_msg, 80, "Clock Mode: %s", g_vcv_ext_midi_clk ? "EXT MIDI SLAVE" : "INTERNAL MASTER"); }));
         menu->addChild(createMenuItem("Toggle Soft MIDI / CV Thru & Merge", "", []() { g_trk.midi_thru ^= 1u; std::snprintf(g_vcv_msg, 80, "Soft MIDI/CV Thru: %s", g_trk.midi_thru ? "ON" : "OFF"); }));
         menu->addChild(createMenuItem("Track Pitch Follow (OFF / T01 / T02 / T03 / T04)", "", []() {
             trk_song_file_t* s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
