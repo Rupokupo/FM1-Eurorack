@@ -70,7 +70,7 @@ fi
 echo -e "\n${GRN}--- [5/6] Bygger VCV Rack 2 Windows Plugin (MinGW) ---${RST}"
 if [ -f "Rack-SDK/libRack.dll.a" ] && command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
     (cd vcv && make clean >/dev/null 2>&1 && make dist CXX=x86_64-w64-mingw32-g++ CC=x86_64-w64-mingw32-gcc STRIP=x86_64-w64-mingw32-strip ARCH_WIN=1 >/dev/null 2>&1) && \
-        echo -e "  ${GRN}[OK]${RST} vcv/dist/EuroTRK-2.5.0-win-x64.vcvplugin byggd (146K)" || \
+        echo -e "  ${GRN}[OK]${RST} vcv/dist/Rupokupo-$VER-win-x64.vcvplugin byggd" || \
         echo -e "  ${YEL}[FEL]${RST} VCV MinGW-bygge misslyckades"
 else
     echo -e "  ${YEL}[INFO]${RST} Rack-SDK/libRack.dll.a saknas"
@@ -91,7 +91,7 @@ copy_best() {
     echo -e "  ${YEL}[SAKNAS]${RST} $dst_name"
 }
 
-copy_best "EuroTRK-$VER-win-x64.vcvplugin" "vcv/dist/EuroTRK-$VER-win-x64.vcvplugin" "vcv/dist/EuroTRK-2.5.0-win-x64.vcvplugin" "release-v2.5.0/EuroTRK-2.5.0-win-x64.vcvplugin"
+copy_best "Rupokupo-$VER-win-x64.vcvplugin" "vcv/dist/Rupokupo-$VER-win-x64.vcvplugin" "vcv/dist/EuroTRK-2.5.0-win-x64.vcvplugin" "release-v2.5.0/EuroTRK-2.5.0-win-x64.vcvplugin"
 copy_best "EuroTRK-$VER-lin-x64.vcvplugin" "vcv/dist/EuroTRK-$VER-lin-x64.vcvplugin" "vcv/dist/EuroTRK-2.5.0-lin-x64.vcvplugin" "release-v2.5.0/EuroTRK-2.5.0-lin-x64.vcvplugin"
 copy_best "EuroTRK-PC-v$VER.exe"           "pc/EuroTRK-PC-v$VER.exe" "release-v2.5.0/EuroTRK-PC-v2.5.0.exe"
 copy_best "EuroTRK-Linux-v$VER"             "linux/EuroTRK-Linux-v$VER" "release-v2.5.0/EuroTRK-Linux-v2.5.0"
@@ -112,7 +112,7 @@ EUROTRK v2.5.1 "THE FAT LADY" — RELEASE PACKAGE (ENGLISH & SVENSKA)
 ================================================================================
 
 PACKAGE CONTENTS:
-- EuroTRK-2.5.1-win-x64.vcvplugin : VCV Rack 2 module for Windows (73 HP)
+- Rupokupo-2.5.1-win-x64.vcvplugin : VCV Rack 2 module for Windows (73 HP)
 - EuroTRK-2.5.1-lin-x64.vcvplugin : VCV Rack 2 module for Linux x64
 - EuroTRK-PC-v2.5.1.exe           : Standalone Windows PC tracker (zero deps)
 - EuroTRK-Linux-v2.5.1            : Native Linux X11/ALSA tracker
