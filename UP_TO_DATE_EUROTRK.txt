@@ -1,138 +1,69 @@
+================================================================================
+EUROTRK — PROJEKTSTATUS & SESSIONSHANDOVER (UPPDATERAD 2026-12-26)
+================================================================================
 
---- V2.4.9 ROADMAP ---
-1. Soft MIDI Thru & Merge (ON/OFF):
-   - Skickar vidare inkommande MIDI-meddelanden (Noter, CC, Klocka) från MIDI In rakt ut till MIDI Out / CVMOD (med valfri kanalmappning & skalkvantisering) sa man kan spela live genom EuroTRK och blanda med sequencerns 16 spar.
+1. AKTUELL VERSION & REPOSITORIES
+--------------------------------------------------------------------------------
+- Version:        v2.5.1 "The Fat Lady" (51/51 funktioner synkade i tracker.h)
+- Huvudrepo:      https://github.com (branch: eurorack-tracker)
+- VCV-repo:       https://github.com (commit: 1b987680)
+- VCV Library:    https://github.com (Status: Backlog)
+- Testbranch FM1: fm1-slim (commit: 6f670df — slimmad FM-1-firmware, 87 KB)
 
---- LÅNGTIDSPROJEKT (FRAMTIDA HÅRDVARUMODUL) ---
-- Dedikerad Raspberry Pi Zero 2 W / CM4 Eurorack-modul i --embedded Kiosk Mode:
-  * Inbyggd USB-MIDI Host + 5-polig DIN-MIDI In, Out och 0-ms Hard-Thru (6N138 + 74HC14).
-  * 16 x 1V/Oct / CVMOD analoga utgångar (2x 8-kanals SPI DAC t.ex. MCP4828/DAC8568 + TL074).
-  * 16 x Gate/Trigger-utgångar (2x 74HC595 skiftregister + 74HCT245 buffert).
+2. AVKLARAT I SENASTE SESSIONEN (2026-12-26)
+--------------------------------------------------------------------------------
+- VCV Library-omstrukturering (#1093 -> #1094):
+  * Uppdaterat vcv/plugin.json i både FM1-Eurorack och EuroTRK-VCV till:
+    - slug:  "Rupokupo"
+    - name:  "Rupokupo"
+    - brand: "Rupokupo"
+    - modul: slug "EuroTRK16", name "16-Track Eurorack Tracker"
+    - Korrekta repo- och manual-URL:er till https://github.com.
+  * Öppnat ny VCV Library submission: VCVRack/library#1094 (commit 1b987680d09465c528ec88afb9b3497ed4314b03).
+- Release-paket v2.5.1:
+  * Uppdaterat tools/build_all_v2.5.1.sh så att Rupokupo-2.5.1-win-x64.vcvplugin packas.
+  * Genererat färdigt release-paket på Windows-skrivbordet:
+    C:\Users\urban\Desktop\EuroTRK-v2.5.1-The-Fat-Lady.zip + SHA256SUMS.txt.
+  * Förberett GitHub Release v2.5.1 (tag v2.5.1 -> eurorack-tracker).
+- FM-1 Firmware-städning (branch: fm1-slim):
+  * Rensat bort ~60 oanvända Felucca synth-, audio- och UI-filer (~28 000 rader kod)
+    och ersatt med minimala systemstubbar i firmware/src/fm1_stubs.c.
+  * Kapat firmware-storleken med 67 %: från 278 196 B till 87 320 B (85,2 KB).
+  * Kapat byggtiden i tools/build.py (generate()) till ~2,1 sekunder genom att
+    hoppa över oanvända typsnitts-, ikon-, FM6- och vågformsgeneratorer.
+  * Sparat testpaket på skrivbordet: C:\Users\urban\Desktop\EuroTRK-FM1-slim.fwsc.
+  * Återställt lokal WSL-arbetskatalog till huvudgrenen eurorack-tracker (git pull).
 
---- SKIFF-FRIENDLY EURORACK HÅRDVARUSPEC (<26 MM DJUP) ---
-- Mål: Passa i alla Eurorack-case (även grunda skiff-case <30 mm djupa) + flexibelt för 5" (38-42 HP) eller 7" (54-60 HP) skärm.
-- Dator: Raspberry Pi Zero 2 W (utan stiftlist, 5-8 mm hög) eller Compute Module 4/5 (CM4/CM5, ~7 mm hög).
-- Skärm: 5" eller 7" MIPI DSI-display med pappersunn platt FPC-bandkabel (10-14 mm djup, inga tjocka HDMI-kablar).
-- Layout: Sidomonterat huvudkort bredvid skärmen (inget dubbelstaplat "sandwich"-djup).
-- Kontakter & Ström:
-  * 32 x 3.5 mm Thonkiconn PJ398SM (16x CV + 16x Gate, bara 14 mm djupa).
-  * 3.5 mm TRS-MIDI Type A (In / Out / 0-ms Hard-Thru via 6N138 + 74HC14) + front-USB för tangentbord & USB-MIDI-hubb.
-  * Inbyggd DC-DC buck converter (+12V -> +5V, 2-3 A) på kortet så rackets +5V-lina inte överbelastas.
+3. KVAR ATT GÖRA — PRIORITERAD ORDNING
+--------------------------------------------------------------------------------
+[ ] 1. Slutför GitHub Release v2.5.1:
+       Verifiera att "Publish release" är klickad på:
+       https://github.com
 
---- BYGGPLAN & BUDGET: EURORACK HÅRDVARUPROTOTYP (~1 200 - 2 000 KR) ---
-- Budget ca: Pi Zero 2 W / CM4 (200-450 kr) + 5"/7" DSI-skärm (350-650 kr) + 2x SPI DAC & 74HC595 & op-ampar (150-250 kr) + 32x Thonkiconn-jack & MIDI/knappar (250-350 kr) + 5x PCB & alu-panel från JLCPCB (250-400 kr).
-- Zero-Respin-metoden (slippa beställa kort flera gånger):
-  1. Etapp 1 (Mjukvara & Skärm): Kör EuroTRK --embedded på Pi + DSI-skärm + GPIO-rattar på skrivbordet.
-  2. Etapp 2 (Breadboard / Kopplingsdäck): Testa 1x MCP4828 DAC, 1x 74HC595 & DIN-MIDI In/Out/Thru på kopplingsdäck och mät 1V/Oct innan PCB ritas.
-  3. Etapp 3 (1:1 Pappersmall -> KiCad PCB): Skriv ut kretskort och frontpanel i 1:1 på papper, provmontera alla jack/skärm/Pi fysiskt, kör KiCad DRC/3D-vy och lägg in 0-ohms jumper-pads/testpunkter på kortet.
+[ ] 2. VCV Library (#1094) & Community-lansering:
+       - Invänta att VCV Library-byggroboten godkänner #1094.
+       - När pluginet ligger live i VCV Library: posta lanseringsinlägg på:
+         * VCV Community (https://vcvrack.com)
+         * Reddit (r/vcvrack, r/modular, r/synthesizers)
+         * Lines (llllllll.co)
 
---- UPPDATERAD MÅLBILD: 48-JACKS EURORACK-MODUL (3 UTTAG PER SPÅR!) ---
-- Varför EuroTRK är guld för embedded: Hela C-motorn (tracker.c) beräknar Pitch, Gate och CVMOD internt och driver DAC-chippen direkt över SPI utan extra MIDI-chip eller latens.
-- 3 uttag per kanal x 16 spår = 48 st Thonkiconn-jack:
-  1. V/OCT (1V/Oct tonhöjd, 0-10V) -> 2x 8-kanals SPI DAC (DAC8568 / MCP4828)
-  2. GATE / TRIG (0/+5V eller +10V) -> 2x 74HC595 skiftregister
-  3. MOD / VEL / ENV (CVMOD 14-bit LFO/Envelope/Ducking) -> 2x 8-kanals SPI DAC på samma SPI-buss
-- Total kretslösning: Endast 4 st 8-kanals DAC-chip + 2 st 74HC595 + quad op-ampar (TL074) klonat i 4 identiska 4-kanalsblock i KiCad.
+[ ] 3. Hårdvarutesta & merga fm1-slim (när tillfälle ges):
+       - Sätt M-VAVE FM-1 i USB Mass Storage / uppdateringsläge (Boot + REC)
+         och för över EuroTRK-FM1-slim.fwsc från skrivbordet.
+       - Verifiera skärm, knappar, USB/TRS-MIDI och Flash-sparning.
+       - Vid godkänt hårdvarutest: merga branchen fm1-slim in i eurorack-tracker.
 
---- KVAR INFÖR V2.4.8 RELEASE (KÖR PÅ NYCKELMASTER) ---
-1. Bygg Raspberry Pi-binärer för v2.4.8 (EuroTRK-Pi-armhf-v2.4.8 & EuroTRK-Pi-arm64-v2.4.8) med ARM-korskompilator / ARM-sysroot och lägg in i release-v2.4.8/ + uppdatera SHA256SUMS.txt.
-2. (Valfritt) Kompilera skarp .vcvplugin i vcv/ med RACK_DIR=/sökväg/till/Rack-SDK make dist och lägg i release-v2.4.8/.
-3. Provkör v2.4.8 på FM-1, Windows, Linux & Pi innan publicering till origin/main.
+[ ] 4. Nästa hårdvaruport — Anbernic RG35XX H / RG40XX H (muOS):
+       - Bygg en ny fristående frontend i SDL2 (640x480) + ALSA USB-MIDI ovanpå
+         den befintliga tracker.h-motorn utan att ändra några kärnfunktioner.
 
---- IDÉ TILL VCV RACK 2 MODULEN (80-TALS HÅRDVARU-TRACKER PANEL) ---
-- Lägg till dedikerade hårdvaruknappar direkt på VCV-frontpanelen för blixtsnabbt handhavande utan tangentbordsgenvägar:
-  * [SLOT A/B] (med tvåfärgad LED A/B) – växla direkt mellan två hela låtar i RAM
-  * [COPY] & [PASTE] – kopiera/klistra in aktivt spår (och Shift+Click för hela mönstret)
-  * [UNDO] – ångra senaste ändring
-  * [BANK] – öppna/stäng 16-platsers Låtbank (B01–B16) direkt i skärmen
-  * [ORDER] – öppna/stäng Song Order List Editor (P1/P2-kedja) direkt i skärmen
-  * [REC] (med röd REC-LED) – Step Record / Live-inspelning med automatisk framstegning (samt V/Oct + Gate CV-in för inspelning från andra VCV-moduler!)
-  * [MUTE] & [SOLO] – tysta eller sololyssna aktivt spår direkt under jam
-  * [GEN] – ett tryck genererar Euclidean / Smart Arp / Auto-LFO på aktivt spår
-  * [CLEAR] – radera aktivt steg (Shift+Click rensar hela spåret)
-  * [SAVE] & [LOAD] – direkt spara/ladda .TRK-låt med ett knapptryck
-
---- IDÉER TILL V2.5 (PROGRAMMERBAR RHYTHM / PITCH FOLLOW) ---
-- Track Pitch Follow (Master Pitch Track): Låt ett spår (t.ex. Spår 2–4) följa grundtonen från ett annat spår (t.ex. Spår 1 eller 16) medan spåret behåller sin egen rytm, gate, accent och 14-bitars CVMOD-filterkurva (även över en enda MIDI-kanal på FM-1!).
-- Clave & Filter Rhythm Presets: Enknapps-rytmer (Son Clave, Rumba Clave, 16th Filter Pulse, Off-Beat Pump) som lägger rytmiska accenter och CVMOD-pulser på aktivt spår.
-
---- FACTORY PATCHES TILL VCV RACK 2 (vcv/presets/EuroTRK16/) ---
-- Skapa 3 färdiga startpatchar med enbart VCV Core & Fundamental-moduler (så att de dyker upp under Högerklick -> Presets -> Factory och fungerar för alla utan extra plugins):
-  1. 01_Marinelli_Rhythm_Split.vcv (T01 V/O -> VCO Pitch, T02 GT/MOD -> ADSR/VCF)
-  2. 02_14Bit_CVMOD_Acid_Sculptor.vcv (T02 i CVMD-läge + Auto-LFO -> VCF Cutoff/Res)
-  3. 03_Polymetric_Techno_16Ch.vcv (Techno Preset över T01-T04 -> VCV Mixer -> Audio)
-- Lägg till `DISTRIBUTABLES += res presets plugin.json` i `vcv/Makefile` när patcharna är sparade.
-
---- NY VCV RACK 2 MODUL (PORTA "SWISS ARMY SYNTH" VST MED 13 MOTORER FRÅN NYCKELMASTER) ---
-- Bygg en syskonmodul i samma Rupokupo VCV-plugin och exakt samma 80-tals målade metallplåt-design (#4a505c -> #2b2f37) som EuroTRK-16!
-- Lyft över de 13 syntmotorerna från VST-projektet på Nyckelmaster till VCV Rack 2 C++ DSP (med upp till 16-rösters polyfoni, 1V/Oct, Gate, CVMOD-ingångar för Cutoff/Res/Morph/Engine Select och Stereo Audio Out + OLED-display som visar aktiv syntmotor & vågform).
-
---- VARUMÄRKESFRIA NAMN PÅ SYNT-RÖSTERNA ---
-01. 24dB LADDER   | 05. PATCH-2600    | 09. ACID BASS 303
-02. SEMI-MOD 100  | 06. DUAL-FILT 20  | 10. WEST COAST LPG
-03. STATE VAR 12dB| 07. CMOS BUZZ     | 11. WAVE TABLE 80
-04. POLY-5 REV    | 08. MATRIX PIN    | 12. 2-OP FM
-
---- VCV SAVE/LOAD & PATRONSPARNING FIX ---
-- Byt SAVE/LOAD-sökvägen i vcv/src/EuroTRK.cpp från relativ sökväg (som kan peka på skrivskyddad Program Files-mapp i Windows) till asset::user("EuroTRK_slotA.TRK") / OS-fildialog (osdialog_file) så att SAVE & LOAD alltid fungerar på Windows, Linux och macOS.
-- Lägg även in dataToJson() / dataFromJson() i EuroTRK16 så att hela trackerlåten (Slot A & Slot B) automatiskt sparas inuti själva .vcv-patchen när man sparar i VCV Rack 2!
-- Slutför Alt+D (spår-clock divider) i vcv/src/EuroTRK.cpp.
-
---- SLUTCHECKLISTA INFÖR PUBLIK RELEASE v2.4.8 & VCV LIBRARY ---
-1. Verifiera/lägg till dataToJson() + dataFromJson() och asset::user() SAVE/LOAD i vcv/src/EuroTRK.cpp på Nyckelmaster (så att hela trackerlåten sparas inuti .vcv-patchen).
-2. Uppdatera inbyggda MANUAL-sidorna i vcv/src/EuroTRK.cpp samt docs/ (EN & SWE) + vcv/README.md med hela 5-modulssystemet:
-   - EuroTRK 2.4.8 Modul (66HP, 35 fysiska knappar, 8-kanalsvy med CLK/CVMOD/TRG direkt i rutnätet)
-   - SynthHord-12 (28HP, 12 varumärkesfria motorer, 4x-oversamplad gräddig CMOS Buzz, 12 Signature Presets + 3-sidig Manual)
-   - EuroKick-80, EuroSnare-80, EuroHat-80 (10HP vardera i matchande 80-tals målad stålplåt)
-3. Spara de 3 färdiga VCV Factory-patcharna i vcv/presets/EuroTRK16/ (enbart Rupokupo-moduler + VCV Mixer/Audio).
-4. Bygg Windows + Linux .vcvplugin, mergea v2.4.8-dev -> origin/main (utan Rack-SDK/ eller UP_TO_DATE_*.txt), skapa publik GitHub-release v2.4.8 och skicka in Rupokupo till VCV Library.
-
---- STATUS & ATT GÖRA EFTER v2.4.8 PUBLIC RELEASE ---
-[KLAR] Publik GitHub-release v2.4.8 skapad med alla 13 filer (VCV Win/Lin, FM-1 .bin, PC .exe, Linux, Pi arm64/armhf, Manualer EN/SWE + SHA256SUMS.txt).
-1. Skicka in EuroTRK v2.4.8 till VCV Library (https://github.com -> subdir: vcv, commit: main).
-2. Posta releasen + skärmbild på VCV Community Forum (Plugins & Modules) och r/vcvrack.
-3. Fortsätt testa & finjustera SynthHord-12 (12 motorer x 4 presets = 48 ljud) + EuroKick-80 / EuroSnare-80 / EuroHat-80 på v2.4.8-dev inför framtida v2.5.0.
-
---- UPPDATERAD ATT GÖRA-LISTA (EFTER 67HP 50-KONTROLLS & 128-STEGS SCROLL) ---
-4. Uppdatera de inbyggda MANUAL-sidorna (1-9) i EuroTRK VCV-modulen med alla 50 knapparna (TURING, CHORD, ARP, AUTO LFO, OCTAVIZE, REVERSE, INVERT, ROTATE, FILL, ACCENT, GATE %, HUMANIZE, CC MOD, PERF FILL) + 128-stegs auto-scroll (000-127).
-5. Synka ut den färdiga 67HP 50-kontrollsmodulen + 128-stegs scroll + TRK2-laddningen till publika origin/main och uppdatera .vcvplugin-filerna på GitHub Releases.
-
---- UPPDATERAD ATT GÖRA-LISTA (EFTER 16-PATTERN 2048-STEGS IMPORT & AUTO-PATTERN EDIT) ---
-[KLAR] 16 patterns (P01-P16 = 2048 steg) med automatisk Song Order vid MIDI-import samt automatiskt pattern-byte vid redigering förbi steg 127.
-6. Uppdatera de inbyggda MANUAL-sidorna (1-9) i EuroTRK VCV-modulen med 67HP 50-knapparskonsolen, 16 patterns (2048 steg) och automatisk Song Order.
-7. Bygg om Linux-desktop (linux/eurotrk_linux.c) med samma 16-patterns (2048 steg) motor och synka ut den färdiga v2.4.8-uppdateringen till publika origin/main.
-8. Skicka in EuroTRK till VCV Library och posta skärmbild på VCV Community Forum + r/vcvrack.
-
---- UTVÄRDERING / FRAMTIDA IDÉ ---
-9. [UTVÄRDERING] Minska antalet fysiska knappar i VCV-modulen (från 50 st) genom att ge enskilda knappar dubbla funktioner (t.ex. SHIFT-knapp / kort vs långt tryck / kontextberoende knappar) för en ännu kompaktare och renare panel.
-
---- NÄSTA PUBLIKA RELEASE: v2.4.9 ---
-* Allt i release-v2.4.9/ (67HP 50-kontrolls VCV-konsol, 16 patterns = 2048 steg, auto-Song Order vid .MID-import, auto-pattern vid editering, 0-warning bygge och uppdaterade EN/SWE-manualer) släpps samlat som publik v2.4.9 när du känner dig helt klar med testerna.
-
---- V2.5.0 ROADMAP: MINNESOPTIMERING FÖR FM-1 & KOMPAKTA .TRK-FILER ---
-1. [HUVUDMÅL v2.5.0] Sparse Event Pool (Gles lagring):
-   - Spara enbart rader/steg som faktiskt innehåller en not eller parameterfunktion ([pattern, track, step, trk_step_t] = 7 bytes/event).
-   - Tomma rader (---) tar 0 bytes i både .TRK-filen (~2-5 KB istället för 131 KB) och i FM-1 SRAM (~12 KB pool för 2 000 aktiva noter).
-   - Ger M-VAVE FM-1 samma 16 patterns x 128 steg (2 048 steg) som PC, Linux, Pi och VCV Rack 2!
-2. Alternativa minnesbesparingar för __PI32V2__ (FM-1 SRAM):
-   - Variant A (1-Pattern Undo/Snapshot): Låt undo_buf och pat_snap spara aktivt pattern (trk_pattern_t) istället för hela låten (~16 KB sparat direkt med 100% .TRK-kompatibilitet).
-   - Variant B (Slot B på SD-kort/Flash): Växla Slot A/B via tempfil på SD-kortet istället för dubbla låtar i RAM (~16 KB sparat).
-   - REGEL: Samma TRK_MAX_STEPS=128 och 100% binär .TRK-kompatibilitet behålls ALLTID mellan FM-1, PC, Linux, Pi och VCV Rack 2.
-
---- V2.5.0 ROADMAP: KLASSISKA TRACKER-FUNKTIONER ANPASSADE FÖR EURORACK ---
-1. FT2 Classic Step Arpeggio (0xy - SID/Amiga-snabb växling på 1V/Oct per steg):
-   - Växlar tonhöjd (t.ex. 037 moll, 047 dur, 07C oktav+kvint) varje tick inom ett steg på monofonisk 1V/Oct för klassiska C64/Amiga-ackord på en enda analog VCO.
-2. NerdSEQ CVMOD Envelope Curves (Linjär / Exponentiell pluck / Log-svällning per steg):
-   - Låter varje steg forma 14-bitars CVMOD-utgången som en programmerbar funktionsgenerator (linjär ramp, exponentiell pluck eller logaritmisk swell) in i VCF, LPG eller VCA.
-3. Per-Track Groove & Micro-Timing (individuell shuffle/offset per spår):
-   - Individuell swing/shuffle och millisekund-offset per spår (T01-T16), så kick/bas kan gå spikrakt medan hi-hats har tung shuffle och lead ligger lätt tillbakalutad.
-
---- MILSTOLPE: STÄDA, RENSA OANVÄND KOD & RLE-MINNESOPTIMERING ---
-1. RLE-komprimering av inaktiva patterns i RAM och .TRK-filer (TRK3 med bakåtkompatibilitet för TRK2):
-   - Krymper .TRK-filer från ~134 KB till ~3-8 KB och ger tillbaka ~130 KB SRAM (inklusive Slot B) på M-VAVE FM-1.
-2. Storstädning & borttagning av död kod i firmware/src/:
-   - Ta bort oanvända gamla Felucca-synt/FX/sample-filer som inte längre används av EuroTRK så att hela kodbasen blir kortare, renare och ännu snabbare att kompilera.
-
---- ARKITEKTUR & REPO-STRUKTUR (EFTER v2.4.9) ---
-- Bryt ut SynthHord-12 (SwissArmySynth) och trummodulerna (EuroKick-80, EuroSnare-80, EuroHat-80) ur FM1-Eurorack till ett eget separat GitHub-repo och VCV Rack 2-pluginpaket.
-- Behåll FM1-Eurorack 100 % renodlat för EuroTRK (16-spårs Eurorack & MIDI-tracker för FM-1, VCV Rack 2, Windows, Linux och Raspberry Pi) inför inlämning till VCV Library.
+4. VIKTIGA SÖKVÄGAR & KOMMANDON
+--------------------------------------------------------------------------------
+- Huvudkod (WSL):       ~/FM1-Eurorack (branch: eurorack-tracker)
+- VCV Library-repo:     ~/EuroTRK-VCV-Library (remote: Rupokupo/EuroTRK-VCV)
+- Fullständigt bygge:   ./tools/build_all_v2.5.1.sh
+- FM-1 firmware-bygge:  ./build.sh
+- VCV Windows-bygge:    cd ~/FM1-Eurorack/vcv && make clean && make dist \
+                        CXX=x86_64-w64-mingw32-g++ CC=x86_64-w64-mingw32-gcc \
+                        STRIP=x86_64-w64-mingw32-strip ARCH_WIN=1
+================================================================================
