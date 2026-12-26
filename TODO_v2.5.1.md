@@ -1,38 +1,30 @@
-# EuroTRK v2.5.0 "The Fat Lady" (Feature Complete 51/51) — Final Sprint TODO
+# EUROTRK v2.5.1 "The Fat Lady" — Status & Next Steps TODO
+**Last Updated:** 2026-12-25
 
-## 1. "The Fat Lady" Extended Reference Manual (SWE & EN)
-- [ ] **Sales Intro & Package Overview:** File table for all 5 platforms + highlight EuroTRK's 2 unique inventions:
-      (a) 14-bit CVMOD (16,384 steps) turning cheap pitch-only MIDI-to-CV (e.g. Behringer CM1A) into a smooth CV modulator
-      (b) Marinelli Rhythm Split (separating pitch and filter/VCA rhythm across two tracks).
-- [ ] **60-Second Quick Start:** Step-by-step to first sound on VCV Rack 2, Windows/Linux Desktop, and M-VAVE FM-1.
-- [ ] **Visual ASCII Panel Map:** Diagram of the 73 HP VCV console (4 color-coded hardware frames, CV MOD inputs, 48 Mono Outputs) & FM-1 knobs/buttons.
-- [ ] **USB MIDI Host Guide:** Explain why standalone FM-1 -> USB MIDI-to-CV (e.g. Behringer CM1A) requires a USB MIDI Host (CME H4MIDI/U6MIDI, Kenton, DoreMIDI, or Raspberry Pi) vs. direct TRS/DIN MIDI or PC/VCV host.
-- [ ] **MIDI Channel & CV Mapping Table:** Full T01-T16 -> MIDI Ch 1-16 -> VCV 48 Mono Jacks & Poly Jacks + 14-bit CVMOD voltage table.
-- [ ] **FM-1 Flashing & Pi Kiosk Guide:** Step-by-step `tools/fm1_install.py` firmware install + Raspberry Pi fullscreen kiosk startup.
-- [ ] **USB MIDI Host Guide:** Standalone FM-1 -> USB MIDI-to-CV (CM1A) requires a USB MIDI Host (CME/Kenton/DoreMIDI/Pi) vs. direct TRS/DIN MIDI or PC/VCV host.
-- [ ] **MIDI Channel & CV Mapping Table:** T01-T16 -> MIDI Ch 1-16 -> VCV 48 Mono Jacks & Poly Jacks + 14-bit CVMOD voltage table.
-- [ ] **FM-1 Flashing & Pi Kiosk Guide:** `tools/fm1_install.py` firmware install + Raspberry Pi fullscreen kiosk startup.
-- [ ] **Workflow & Troubleshooting:** "Studio on PC/VCV, pocket player/backup on FM-1", MIDI Panic, CM1A +/-12 Pitch Bend, SHA256SUMS.txt.
-- [ ] **Update Controls in Encyclopedia (#01-#51):** Reflect the 5 new VCV live buttons (`PANIC`, `QUEUE P`, `SNAP`, `RELOAD`, `PTCH FLW`) and right-click setup menu.
+---
 
-## 2. Embed Extended Manual & Rebuild Final Release Package
-- [ ] **Embed Manual in Binaries:** Compile the full "The Fat Lady" manual into `pc/eurotrk_pc.c` (`F10`), `linux/eurotrk_linux.c` (`F10`), and bundle in `vcv/` (`MANUAL` menu item).
-- [ ] **Rebuild All 5 Release Binaries:** `EuroTRK-2.5.0-win-x64.vcvplugin`, `EuroTRK-2.5.0-lin-x64.vcvplugin`, `EuroTRK-FM1-v2.5.0.bin`, `EuroTRK-PC-v2.5.0.exe`, `EuroTRK-Linux-v2.5.0`, all 6 manuals + `SHA256SUMS.txt` in `Desktop\release-v2.5.0`.
+## Completed in v2.5.1
+- [x] **6 Extended Manuals (SWE & EN):** Created dedicated manuals for VCV Rack 2, Desktop/Pi, and M-VAVE FM-1 in `docs/` + `README.txt`.
+- [x] **Right-Click VCV Manual Launchers:** Added `"Open Full VCV Manual (English)..."` and `"Open Full VCV Manual (Svenska)..."` directly to the VCV module context menu + updated panel banner to `EUROTRK 2.5.1`.
+- [x] **In-App `F10` Desktop Manual:** Synced `linux/help_lines.h` from the clean Desktop manual and shared it between `pc/eurotrk_pc.c` and `linux/eurotrk_linux.c`.
+- [x] **Lean `.bss` Desktop Builds & macOS Fix:** Guarded `__attribute__((section(".pool")))` with `#if defined(__PI32V2__)` in `tracker.c` — fixing macOS Mach-O compilation and shrinking standalone binaries (`104 KB` Windows `.exe`, `80 KB` Linux).
+- [x] **WSL 1-Click Master Build & Release Packager:** Verified `tools/build_all_v2.5.1.sh` (builds Linux x64, Pi `armhf`/`arm64`, Windows `.exe`, FM-1 `.bin`/`.fwsc`, and Windows `.vcvplugin` via MinGW in WSL, plus `SHA256SUMS.txt` & ZIP).
+- [x] **VCV Library Submission Updated (`#1093`):** Fixed module name (`16-Track Eurorack Tracker`) and pushed commit `ad80a29c1ce19ac294cbd8cf06c23387a868f167` to `EuroTRK-VCV` (issue reopened in `Backlog`).
 
-## 3. VCV Rack Library Submission & SynthHord Repo
-- [ ] **Prepare VCV Library Repo Layout:** Ensure `plugin.json` is at the root of the VCV submission repo/branch (`EuroTRK` v2.5.0, GPL-3.0-or-later, clean build).
-- [ ] **Publish GitHub Release:** Upload final "The Fat Lady" v2.5.0 binaries & manuals to GitHub Releases.
-- [ ] **Separate `SynthHord-Eurorack` Repo:** Add custom features & publish `SynthHord-12` + `EuroDrums-80` independently.
+---
 
-## 4. Future v3.0 Architecture Ideas
-- [ ] **Sparse Bitmask File Format (`TRK4`, `.XM`/`.IT`-style):** Skip empty/unused patterns and pack active steps with a 1-byte bitmask (empty step = 1 byte, active note = 2-5 bytes) + 0-RAM Flash streaming so even dense 16-track imported `.MID` symphonies fit inside a single 20 KB FM-1 Flash slot.
+## Pending Release Actions (v2.5.1)
+- [ ] **VCV Library Build Approval:** Wait for `VCVRack/library#1093` automated build & review to complete.
+- [ ] **GitHub Release `v2.5.1`:** Bump `README.md` to `v2.5.1`, upload `Desktop/release-v2.5.1` + `EuroTRK-v2.5.1-The-Fat-Lady.zip` to `Rupokupo/FM1-Eurorack` Releases, and fill in GitHub **About** description + topics (`eurorack`, `midi-tracker`, `vcv-rack`, `sequencer`, `synthesizer`, `raspberry-pi`, `chiptune`).
+- [ ] **Community Launch Post:** Share screenshot/short demo video on **VCV Community Forum**, **ModWiggler**, and **Reddit** (`r/vcvrack`, `r/modular`).
 
-## Dev Workflow & Quality-of-Life
-- [ ] **WSL `cliprun` Clipboard Helper:** Add `alias cliprun="powershell.exe -NoProfile -Command Get-Clipboard | tr -d '\r' | bash"` to `~/.bashrc` to bypass Windows Terminal paste truncation and link/email rewriting.
-- [ ] **VibeBrowser (Lightweight Dev Shell):** Minimal WebView2/WebKitGTK browser shell with raw-UTF8 Smart Paste & direct WSL runner.
-- [ ] **Full VCV Rack 2 Manual Chapter (SWE & EN):** Add complete VCV 73 HP panel guide (48 Mono + 3 Poly outs, 4 color-coded control frames, CV MOD inputs, LCD keyboard shortcuts, and right-click context menu) to Extended Manuals & F10.
+---
 
-## Final Pre-Release Manual Split (3 Dedicated Extended Manuals - SWE & EN)
-- [ ] **1. Extended VCV Rack 2 Manual (SWE & EN):** Dedicated, exhaustive VCV manual (73 HP panel, 48 Mono + 3 Poly outs, 4 control frames, CV MOD inputs, USB MIDI Host, LCD keys, right-click menu & patch recipes).
-- [ ] **2. Extended Windows & Linux Desktop/Pi Manual (SWE & EN):** Dedicated, exhaustive desktop & Raspberry Pi kiosk manual (all 51 functions, F1-F12, Alt/Ctrl shortcuts, USB MIDI Host, .TRK3/.MID & embedded workflow).
-- [ ] **3. Extended M-VAVE FM-1 Hardware Manual (SWE & EN):** Dedicated, exhaustive hardware manual (knobs K1-K4, Shift combos, all 32 SEQ tools, 13-item FILES menu, USB Mass Storage, Behringer CM1A 14-bit CVMOD & USB MIDI Host).
+## Next Hardware Port: Anbernic Handheld (No New Engine Features!)
+- **Target Hardware:** **Anbernic RG35XX H** or **RG40XX H** (`640x480` IPS, Allwinner H700 `aarch64`, USB-C OTG MIDI).
+- **Target OS / CFW:** **muOS** (fast boot, SSH/SFTP over Wi-Fi, native ALSA `snd-rawmidi` / `snd-seq` USB-MIDI, SDL2).
+- **Scope:** Strict 1:1 port of the existing 51-feature `tracker.c` engine and `.TRK3` RLE file format (zero feature creep).
+- **Tasks:**
+  - [ ] Create `anbernic/eurotrk_anbernic.c` (~250 lines C) using **SDL2** (`640x480` framebuffer, `8x8`/`8x16` bitmap font) + **ALSA MIDI** (`snd-rawmidi` / `snd-seq` OTG out/in).
+  - [ ] Map handheld controls (**D-Pad**, **A/B/X/Y**, **L1/R1/L2/R2**, **Start/Select/Menu**) to the M-VAVE FM-1 / Tracker workflow.
+  - [ ] Add `anbernic/build_anbernic.sh` using existing `aarch64-linux-gnu-gcc` cross-compiler in WSL + PortMaster/muOS launcher script.
