@@ -46,6 +46,11 @@ struct EuroTRK16 : Module {
     dsp::SchmittTrigger tPlay, tStop, tRec, tPat, tSlot, tGrv, tMute, tSolo, tGen, tCopy, tPaste, tUndo, tBank, tOrd, tClr, tPol, tPre, tSave, tLoad, tMan, tClkDiv, tOctDn, tOctUp, tTie, tProb, tTrspUp, tTrspDn, tDir, tRatch, tCond, tLen, tScale, tTrkTyp, tSlide, tTheme, tTuring, tChord, tArp, tLfo, tOctv, tRev, tInv, tRot, tFill, tAcc, tGateP, tHum, tCcMod, tPFill, tStepArp, tCvCrv, tTrkGrv, tRrVc, tOrdSc, tRhyPr, tClk, tRst, tRecGt;
     dsp::PulseGenerator clkPulse;
     uint32_t msAcc = 0, msNow = 0, uiDiv = 0;
+    EuroTRKExpMsg expLeft[2], expRight[2];
+    uint8_t expAccMask = 0u;
+    int8_t expLastTrp = 0;
+    uint8_t expLastScene = 0xFFu;
+    bool expFillPrev = false;
     EuroTRK16() {
         config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
         configButton(PLAY_PARAM, "Play"); configButton(STOP_PARAM, "Stop"); configButton(REC_PARAM, "Step Record");
@@ -70,10 +75,12 @@ struct EuroTRK16 : Module {
         configOutput(CVMOD_OUTPUT, "Polyphonic 14-bit CVMOD (16 ch)"); configOutput(CLK_OUTPUT, "Clock Out");
         for (int c = 0; c < 16; c++) { configOutput(MONO_VOCT + c, string::f("Track %d 1V/Oct", c + 1)); configOutput(MONO_GATE + c, string::f("Track %d Gate", c + 1)); configOutput(MONO_CVMOD + c, string::f("Track %d CVMOD", c + 1)); }
         g_vcv_inst = this; g_trk_midi_tx_cb = vcv_midi_tx; g_trk_midi_rt_cb = vcv_midi_rt; trk_init(); trk_tool_preset(0u); for(int i=0;i<16;i++){ g_trk.slot_a.patterns[0].tracks[i].midi_ch=i; g_trk.slot_a.patterns[1].tracks[i].midi_ch=i; } g_trk.slot_a.active_tracks=16;
+        leftExpander.producerMessage = &expLeft[0]; leftExpander.consumerMessage = &expLeft[1];
+        rightExpander.producerMessage = &expRight[0]; rightExpander.consumerMessage = &expRight[1];
     }
     void onMidi(uint8_t st, uint8_t d1, uint8_t d2) {
         uint8_t cmd = st & 0xF0u, ch = st & 0x0Fu;
-        if (cmd == 0x90u && d2 > 0u) { voct[ch] = ((float)d1 - 60.f) / 12.f; gate[ch] = 10.f; }
+        if (cmd == 0x90u && d2 > 0u) { voct[ch] = ((float)d1 - 60.f) / 12.f; gate[ch] = 10.f; if (ch < 8u && d2 >= 120u) expAccMask |= (uint8_t)(1u << ch); }
         else if (cmd == 0x80u || (cmd == 0x90u && d2 == 0u)) gate[ch] = 0.f;
         else if (cmd == 0xE0u) { uint16_t v14 = (uint16_t)(d1 & 0x7Fu) | ((uint16_t)(d2 & 0x7Fu) << 7); cvmod[ch] = ((float)v14 - 8192.f) / 8192.f * 5.f; }
         if (midiOut.deviceId >= 0) {
@@ -153,8 +160,35 @@ struct EuroTRK16 : Module {
         if (inputs[CV_PRB_INPUT].isConnected()) { uint8_t p2=(uint8_t)(clamp(inputs[CV_PRB_INPUT].getVoltage()/10.f,0.f,1.f)*50.f); trk_track_t* tt=&s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr]; for(uint32_t i=0;i<TRK_MAX_STEPS;i++) if(tt->steps[i].active) tt->steps[i].prob_2pct=p2; }
         if (inputs[CV_PAT_INPUT].isConnected()) { uint8_t np=(uint8_t)(clamp(inputs[CV_PAT_INPUT].getVoltage()/10.f,0.f,0.999f)*16.f); if(np!=(g_trk.sel_pattern%TRK_PATTERNS_MAX)) g_trk.sel_pattern=np; }
         if (inputs[CV_TRP_INPUT].isConnected()) { static int8_t lastTr=0; int8_t nt=(int8_t)std::round(clamp(inputs[CV_TRP_INPUT].getVoltage(),-5.f,5.f)*4.8f); if(nt!=lastTr){ trk_tool_transpose(nt-lastTr); lastTr=nt; } }
+        EuroTRKExpMsg* em = nullptr;
+        if (rightExpander.module && rightExpander.module->model == modelEuroTRKExp && rightExpander.consumerMessage)
+            em = (EuroTRKExpMsg*)rightExpander.consumerMessage;
+        else if (leftExpander.module && leftExpander.module->model == modelEuroTRKExp && leftExpander.consumerMessage)
+            em = (EuroTRKExpMsg*)leftExpander.consumerMessage;
+        if (em) {
+            if (em->patConnected && (em->patSelect % TRK_PATTERNS_MAX) != (g_trk.sel_pattern % TRK_PATTERNS_MAX))
+                g_trk.sel_pattern = em->patSelect % TRK_PATTERNS_MAX;
+            if (em->trpConnected && em->transposeSt != expLastTrp) {
+                trk_tool_transpose((int8_t)(em->transposeSt - expLastTrp));
+                expLastTrp = em->transposeSt;
+            } else if (!em->trpConnected) expLastTrp = 0;
+            if (em->fillActive) { g_trk.momentary_fill = 1u; expFillPrev = true; }
+            else if (expFillPrev) { g_trk.momentary_fill = 0u; expFillPrev = false; }
+            if (em->sceneConnected && em->sceneSelect != expLastScene) {
+                trk_mute_scene_load(em->sceneSelect & 7u);
+                expLastScene = em->sceneSelect;
+            } else if (!em->sceneConnected) expLastScene = 0xFFu;
+        }
         trk_tick(1u, sr);
-        outputs[CLK_OUTPUT].setVoltage(clkPulse.process(args.sampleTime) ? 10.f : 0.f);
+        float clkV = clkPulse.process(args.sampleTime) ? 10.f : 0.f;
+        outputs[CLK_OUTPUT].setVoltage(clkV);
+        static bool prevClkHigh = false;
+        bool clkEdge = (clkV > 5.f && !prevClkHigh);
+        prevClkHigh = (clkV > 5.f);
+        auto sendToExp = [&](EuroTRKExpMsg* dst) { dst->linked = true; dst->playing = (g_trk.playing != 0u); dst->masterClk = clkEdge; dst->accentMask = expAccMask; };
+        if (rightExpander.module && rightExpander.module->model == modelEuroTRKExp && rightExpander.producerMessage) { sendToExp((EuroTRKExpMsg*)rightExpander.producerMessage); rightExpander.messageFlipRequested = true; }
+        if (leftExpander.module && leftExpander.module->model == modelEuroTRKExp && leftExpander.producerMessage) { sendToExp((EuroTRKExpMsg*)leftExpander.producerMessage); leftExpander.messageFlipRequested = true; }
+        expAccMask = 0u;
         if ((++uiDiv & 7u) != 0u) return;
         outputs[VOCT_OUTPUT].setChannels(16); outputs[GATE_OUTPUT].setChannels(16); outputs[CVMOD_OUTPUT].setChannels(16);
         for (int c = 0; c < 16; c++) { outputs[VOCT_OUTPUT].setVoltage(voct[c], c); outputs[GATE_OUTPUT].setVoltage(gate[c], c); outputs[CVMOD_OUTPUT].setVoltage(cvmod[c], c); outputs[MONO_VOCT + c].setVoltage(voct[c]); outputs[MONO_GATE + c].setVoltage(gate[c]); outputs[MONO_CVMOD + c].setVoltage(cvmod[c]); }
