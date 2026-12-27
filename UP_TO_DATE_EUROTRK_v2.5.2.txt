@@ -98,3 +98,21 @@ E. VCV Rack 2 Plugin ("Rupokupo") — Main Module + 12HP Expander:
    platforms, merge v2.5.2-dev into eurorack-tracker, and publish GitHub Release.
 3. Update Rupokupo/EuroTRK-VCV only AFTER VCV Library PR #1094 is merged.
 ================================================================================
+
+6. PLANNED EURORACK ENGINE FEATURES FOR v2.5.2 (BACKLOG)
+---------------------------------------------------------
+- Logic Tracks (Boolean Rack Logic between Tracks):
+  * Allow any track to trigger via logic gates on other tracks' raw step triggers:
+    OFF, AND (T_A & T_B), OR (T_A | T_B), XOR (T_A ^ T_B), NOT (!T_A).
+  * Zero extra struct overhead in trk_track_t (pack op + srcA/srcB into 16-bit
+    engine mask or existing spare byte so .TRK4 RLE format stays 100% compatible).
+- Scale-Aware Turing Mutation:
+  * Upgrade Turing Machine mutation mode to step +/-1 or +/-2 scale degrees
+    within the track's selected scale (Major, Minor, Penta, Dorian, Mixol, Phryg)
+    instead of purely random octave jumps.
+- 4-Channel Macro Knob & Live Scene Randomizer:
+  * Macro knob (0-127) sending 4 weighted MIDI CCs simultaneously (CC74 Cutoff,
+    CC71 Reso, CC73 Attack, CC72 Decay) with per-target depth.
+  * Live Scene Randomizer (key 'R' in F9 Performance View + FM-1 Tool) generating
+    musical mute combinations while guaranteeing at least 3 active tracks.
+================================================================================
