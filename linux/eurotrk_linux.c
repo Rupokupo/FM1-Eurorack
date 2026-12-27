@@ -17,7 +17,7 @@ static snd_seq_t *g_seq = NULL;
 static int g_out_port = -1, g_in_port = -1, g_dest_c = -1, g_dest_p = -1, g_dest_idx = 0;
 static char g_midi_name[48] = "ALSA Virtual Port";
 static char g_status[112] = "EuroTRK Linux v2.5.1 | Space:Play | Alt+Y:CVMOD | F10:Help";
-static int g_preview = 0, g_help = 0, g_bank_ui = 0, g_chain_ui = 0, g_hscroll = 0, g_zoom = 0, g_theme = 1, g_quit = 0;
+static int g_preview = 0, g_help = 0, g_bank_ui = 0, g_chain_ui = 0, g_perf_ui = 0, g_hscroll = 0, g_zoom = 0, g_theme = 1, g_quit = 0;
 
 static void alsa_connect(int target) {
     if (!g_seq) return;
@@ -270,6 +270,39 @@ static void render_ui(Display *dpy, Window win, Pixmap pix, GC gc, int w, int h)
             g_cur_col = sel ? rgb(255,255,255) : fg_txt; xft_txt(dpy, 58, 84 + i * 20, row, (int)strlen(row));
         }
     }
+    if (g_perf_ui) {
+        trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+        trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
+        int bw = 820, bh = 430, x0 = (w - bw)/2, y0 = (h - bh)/2;
+        XSetForeground(dpy, gc, rgb(16,22,32)); XFillRectangle(dpy, win, gc, x0, y0, bw, bh);
+        XSetForeground(dpy, gc, rgb(255,255,255)); XDrawRectangle(dpy, win, gc, x0, y0, bw, bh);
+        char hdr[128];
+        if (g_trk.queued_pattern != 0xFFu)
+            snprintf(hdr, sizeof(hdr), "LIVE PERFORMANCE | PAT P%02u -> QUEUED P%02u | %u BPM | %s", (g_trk.sel_pattern%TRK_PATTERNS_MAX)+1u, (g_trk.queued_pattern%TRK_PATTERNS_MAX)+1u, s->bpm, g_trk.playing?"PLAY":"STOP");
+        else
+            snprintf(hdr, sizeof(hdr), "LIVE PERFORMANCE | PAT P%02u / 64 | %u BPM | %s", (g_trk.sel_pattern%TRK_PATTERNS_MAX)+1u, s->bpm, g_trk.playing?"PLAY":"STOP");
+        g_cur_col = rgb(120,245,190); xft_txt(dpy, x0+16, y0+26, hdr, (int)strlen(hdr));
+        for (int t = 0; t < 16; t++) {
+            int col = t & 3, row = t >> 2, cx = x0 + 18 + col * 198, cy = y0 + 46 + row * 82;
+            trk_track_t *tr = &pat->tracks[t];
+            int act = (t < s->active_tracks);
+            XSetForeground(dpy, gc, !act ? rgb(30,36,46) : (tr->mute ? rgb(110,32,38) : rgb(28,118,92)));
+            XFillRectangle(dpy, win, gc, cx, cy, 188, 72);
+            if (t == g_trk.sel_track) { XSetForeground(dpy, gc, rgb(255,255,255)); XDrawRectangle(dpy, win, gc, cx, cy, 188, 72); }
+            g_cur_col = !act ? rgb(130,140,155) : rgb(255,255,255);
+            const char *tp = tr->type==TRK_TYPE_TRIG?"TRIG":tr->type==TRK_TYPE_CLK?"CLK":tr->type==TRK_TYPE_CVMOD?"CVMD":"NOTE";
+            char l1[48], l2[48];
+            snprintf(l1, sizeof(l1), "T%02d [%s] CH%02u", t+1, tp, (tr->midi_ch&15u)+1u);
+            if (!act) snprintf(l2, sizeof(l2), "INACTIVE");
+            else if (tr->mute) snprintf(l2, sizeof(l2), "MUTED");
+            else { uint8_t ln = tr->length ? tr->length : 16u; snprintf(l2, sizeof(l2), "ACTIVE %03u/%03u", (g_trk.cur_step[t]%ln)+1u, ln); }
+            xft_txt(dpy, cx+10, cy+26, l1, (int)strlen(l1));
+            xft_txt(dpy, cx+10, cy+52, l2, (int)strlen(l2));
+        }
+        g_cur_col = g_trk.momentary_fill ? rgb(255,230,80) : rgb(190,210,230);
+        const char *ft = "[1-0] Mute T1-10 | [Shift+1-6] Mute T11-16 | [S] Solo | [F1-8] Scene | [+/-] Queue | [F] Fill | [ESC] Close";
+        xft_txt(dpy, x0+16, y0+bh-14, ft, (int)strlen(ft));
+    }
     if (g_help) {
         XSetForeground(dpy, gc, thm(rgb(48,43,35), rgb(52,52,52), rgb(22,26,34)));
         XFillRectangle(dpy, win, gc, 30, 40, w - 60, h - 80);
@@ -345,7 +378,27 @@ int main(int argc, char **argv) { int g_fs = 0;
                 trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
                 trk_track_t *tr = &pat->tracks[g_trk.sel_track];
                 trk_step_t *st = &tr->steps[g_trk.sel_step];
-                if (g_chain_ui) {
+                if (alt && ks == XK_F9) { g_perf_ui ^= 1; dirty = 1; }
+                else if (g_perf_ui) {
+                    int sh = (ev.xkey.state & ShiftMask) != 0;
+                    if (ks == XK_Escape || ks == XK_F9) g_perf_ui = 0;
+                    else if (ks == XK_space) { if (g_trk.playing) trk_stop(0u); else trk_play(); }
+                    else if (ks == XK_s || ks == XK_S) {
+                        uint8_t any = 0u;
+                        for (uint8_t t = 0u; t < 16u; t++) if (t != g_trk.sel_track && !pat->tracks[t].mute) any = 1u;
+                        for (uint8_t t = 0u; t < 16u; t++) pat->tracks[t].mute = any ? (t != g_trk.sel_track ? 1u : 0u) : 0u;
+                    }
+                    else if (ks == XK_f || ks == XK_F) g_trk.momentary_fill ^= 1u;
+                    else if (ks == XK_plus || ks == XK_equal || ks == XK_Down) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+1u)%TRK_PATTERNS_MAX)); }
+                    else if (ks == XK_minus || ks == XK_Up) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+TRK_PATTERNS_MAX-1u)%TRK_PATTERNS_MAX)); }
+                    else if (ks >= XK_F1 && ks <= XK_F8) { trk_mute_scene_load((uint8_t)(ks - XK_F1)); snprintf(g_status, sizeof(g_status), "Loaded Mute Scene %d", (int)(ks - XK_F1 + 1)); }
+                    else if ((ks >= XK_1 && ks <= XK_9) || ks == XK_0) {
+                        int idx = (ks == XK_0) ? 9 : (int)(ks - XK_1);
+                        if (sh && idx < 6) idx += 10;
+                        if (idx < 16) { pat->tracks[idx].mute ^= 1u; g_trk.sel_track = (uint8_t)idx; }
+                    }
+                }
+                else if (g_chain_ui) {
                     if (ks == XK_Escape || ks == XK_F7) g_chain_ui = 0;
                     else if (ks == XK_Up) g_cpos = g_cpos > 0 ? g_cpos - 1 : (s->chain_len > 0 ? s->chain_len - 1 : 0);
                     else if (ks == XK_Down) g_cpos = (s->chain_len > 0) ? (g_cpos + 1) % s->chain_len : 0;
