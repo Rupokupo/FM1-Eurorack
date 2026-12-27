@@ -1,9 +1,9 @@
 ================================================================================
-EUROTRK v2.5.2-dev — COMPLETE PROJECT STATE & RECOVERY HANDOFF (2026-12-27)
+EUROTRK v2.5.2-dev — COMPLETE PROJECT STATE & HANDOFF (2026-12-27 22:00 CET)
 ================================================================================
 
-1. GIT REPOSITORIES & BRANCHES
-------------------------------
+1. GIT REPOSITORIES, BRANCHES & SUBMISSION RULES
+------------------------------------------------
 - Main Repo (WSL):      /home/urban/FM1-Eurorack
 - Remote URL:           https://github.com
 - Active Dev Branch:    v2.5.2-dev  (isolated from public eurorack-tracker)
@@ -11,38 +11,37 @@ EUROTRK v2.5.2-dev — COMPLETE PROJECT STATE & RECOVERY HANDOFF (2026-12-27)
 - VCV Library Repo:     https://github.com
   * Open VCV PR #1094:  Pinned at commit 1b987680 (DO NOT touch until reviewed)
 
-2. WHAT IS IMPLEMENTED & VERIFIED IN v2.5.2-dev
------------------------------------------------
+2. COMPLETED & VERIFIED FEATURES IN v2.5.2-dev
+----------------------------------------------
 A. 64 Patterns (8,192 Steps) & 64-Step Order List Across All 5 Platforms:
    - firmware/src/tracker.h & tracker.c:
      * TRK_PATTERNS_MAX = 64u, TRK_CHAIN_MAX = 64u (8,192 steps per song).
-     * Streaming 4-byte RLE file format ("TRK4") with full backwards-compatible
+     * Streaming 4-byte RLE file format ("TRK4") with backwards-compatible
        loading of legacy "TRK3" (16-pattern) and "TRK2" files.
      * Unified pattern accessor: trk_pat(trk_song_file_t *s, uint8_t p).
 
-B. M-VAVE FM-1 Memory Architecture (firmware/src/tracker.h, tracker.c, tracker_hw.c):
+B. M-VAVE FM-1 Hardware Memory & Flash Architecture:
    - 3-Slot Sliding Window in RAM (win_pats[3] = 25,440 B):
-     * Holds [Previous, Current, Next] pattern unpacked for zero-latency step access.
+     * Holds [Previous, Current, Next] pattern unpacked for zero-latency playback.
    - 96 KB Live RLE RAM Pool (TRK_RLE_POOL_SIZE = 96u * 1024u):
      * Compresses inactive patterns in RAM on-the-fly with automatic defragmentation.
    - 400 KB Dynamic RLE Flash Pool (0x00098000..0x000FC000, 100 x 4 KB sectors):
-     * Supports 32 save banks: Bank A (A01-A16) + Bank B (B01-B16).
-     * Variable sector allocation (1 sector = 4 KB for short songs, multi-sector for
-       dense 64-pattern songs), automatic Garbage Collection, CRC32 verification,
-       and power-loss-safe atomic 32-byte header commit ("TRKP").
+     * 32 save banks: Bank A (A01-A16) + Bank B (B01-B16).
+     * Variable sector allocation, automatic Garbage Collection, CRC32 check,
+       and atomic power-loss-safe 32-byte header commit ("TRKP").
    - 90% Capacity Warnings (firmware/src/tracker_ui.c):
-     * Bottom status bar shows live RAM pool usage ("MEM:XX%"):
+     * Bottom status bar shows live RAM usage ("MEM:XX%"):
        Yellow warning at >= 90%, Red ("MEM FULL!") at >= 98%.
      * Files menu shows bank slot size in KB and Flash usage ("FLS:XX%"):
        Yellow warning at >= 90%, Red when full.
 
-C. Dedicated 4x4 Live Performance View Across All Platforms:
+C. Dedicated 4x4 Live Performance View Across All 5 Platforms:
    - M-VAVE FM-1 (VIEW_PERFORM):
      * Cycle via B_SEQ: TRACKER -> TOOLS -> LIVE PERFORM -> TRACKER.
      * Keys 1-16: Direct Track Mute/Unmute; REC + Keys 1-16: Direct Track Solo.
      * Keys 17-23: Bar-synced Pattern Queue (P01-P07); Knob K2: Queue P01-P64.
      * Hold OCT-: Momentary FILL while playing.
-   - Windows (pc/eurotrk_pc.c) & Linux/Pi (linux/eurotrk_linux.c) & VCV (EuroTRK.cpp):
+   - Windows (pc/eurotrk_pc.c), Linux/Pi (linux/eurotrk_linux.c) & VCV (EuroTRK.cpp):
      * Toggle with F9 or Ctrl+L (also in VCV right-click context menu).
      * 4x4 track grid (T01-T16) showing active/muted status and live step counters.
      * Keys 1-9,0: Mute T01-T10; Shift+1-6: Mute T11-T16; S: Solo; F1-F8: Load
@@ -55,46 +54,45 @@ D. Toggleable Note-Preview (Audition) on M-VAVE FM-1:
      while stopped ("PREVIEW: ON" / "PREVIEW: OFF (SILENT)").
    - Sends 150 ms MIDI audition notes when navigating steps/tracks while stopped.
 
-E. VCV Rack 2 12HP Expander Module ("EuroTRKExp" under brand "Rupokupo"):
-   - Files: vcv/src/EuroTRKExp.cpp, vcv/res/EuroTRKExp.svg, vcv/src/EuroTRK.cpp,
-     vcv/src/plugin.hpp, vcv/src/plugin.cpp, vcv/plugin.json.
-   - Connects automatically via leftExpander / rightExpander when placed next to
-     EuroTRK16 (green LINK LED lights up, no patch cables needed).
-   - 4 CV Inputs:
-     * PAT SEL (0-10V -> P01-P64)
-     * ROOT TRP (1V/Oct +/-5V -> real-time track transpose)
-     * FILL IN (>1V gate -> Momentary Performance FILL)
-     * SCENE CV (0-10V -> Mute Scene S1-S8)
-   - 12 Outputs:
-     * CLK /1, CLK /2, CLK /4, CLK /8 (+10V master clock dividers)
-     * ACC 1..ACC 8 (+10V trigger pulses whenever Track 1-8 hits accent == 2)
+E. VCV Rack 2 Plugin ("Rupokupo") — Main Module + 12HP Expander:
+   - EuroTRK16 (73HP, vcv/src/EuroTRK.cpp):
+     * Updated header to "EUROTRK 2.5.2" and matching "RUPOKUPO" bottom branding.
+     * Full rightExpander / leftExpander bidirectional real-time message bus.
+   - EuroTRKExp (12HP, vcv/src/EuroTRKExp.cpp & vcv/res/EuroTRKExp.svg):
+     * Brushed dark metal panel matching EuroTRK16, dark jack wells, white output
+       rings, "RUPOKUPO" footer, and green "LINKED" LED when docked next to EuroTRK16.
+     * 4 CV Inputs: PAT SEL (0-10V -> P01-P64), ROOT TRP (1V/Oct +/-5V),
+       FILL IN (>1V gate -> Momentary FILL), SCENE CV (0-10V -> Scene S1-S8).
+     * 12 Outputs: CLK /1, /2, /4, /8 (+10V) and ACC 1..ACC 8 (+10V accent triggers).
 
-3. KEY FILE LOCATIONS & BUILD COMMANDS (WSL / UBUNTU)
------------------------------------------------------
-- FM-1 Firmware Build:
+3. KEY BUILD & DEPLOY COMMANDS (WSL / UBUNTU)
+----------------------------------------------
+- FM-1 Firmware:
   cd ~/FM1-Eurorack && ./build.sh
   -> Outputs: build/felucca.bin (89,516 B), build/felucca.fwsc (610,090 B)
 - Automated Parity & Engine Test Suite:
   cd ~/FM1-Eurorack && ./tests/verify_all.sh
-- Windows PC Build:
+- Windows PC Desktop Binary:
   x86_64-w64-mingw32-gcc -O2 -s -Wall -Ifirmware/src pc/eurotrk_pc.c firmware/src/tracker.c -o EuroTRK-PC-v2.5.2.exe -mwindows -lwinmm -lgdi32 -lcomdlg32
-- Linux Desktop / Pi Build:
+- Linux Desktop / Raspberry Pi Binary:
   gcc -O2 -s -Wall -Ifirmware/src linux/eurotrk_linux.c firmware/src/tracker.c -o EuroTRK-Linux-v2.5.2 -lX11 -lXft -I/usr/include/freetype2 -lasound -lm
-- VCV Rack 2 Plugin Build (includes both EuroTRK16 & EuroTRKExp):
+- VCV Rack 2 Plugin Build & Unpacked Local Install (both EuroTRK16 & EuroTRKExp):
   cd ~/FM1-Eurorack/vcv && make dist CXX=x86_64-w64-mingw32-g++ CC=x86_64-w64-mingw32-gcc STRIP=x86_64-w64-mingw32-strip ARCH_WIN=1
-  -> Output: vcv/dist/Rupokupo-2.5.1-win-x64.vcvplugin (155 KB)
+  -> Always install unpacked folder dist/Rupokupo/* into:
+     /mnt/c/Users/urban/AppData/Local/Rack2/plugins-win-x64/Rupokupo/
+     (VCV Rack 2 on Windows fails to extract WSL tar+zstd .vcvplugin archives directly)
 
-4. WINDOWS LOCAL TEST & VCV INSTALL PATHS
------------------------------------------
-- Desktop Test Folder:  C:\Users\urban\Desktop\EuroTRK-v2.5.2-Test
+4. LOCAL ARTIFACT PATHS & TERMINAL AI SETUP
+-------------------------------------------
+- Windows Desktop Folder: C:\Users\urban\Desktop\EuroTRK-v2.5.2-Test
   Contains: EuroTRK-PC-v2.5.2.exe, Rupokupo-2.5.2-win-x64.vcvplugin,
             EuroTRK-FM1-v2.5.2.bin, EuroTRK-FM1-v2.5.2.fwsc, EuroTRK-Linux-v2.5.2,
             and UP_TO_DATE_EUROTRK_v2.5.2.txt
-- VCV Rack 2 Plugins:   C:\Users\urban\AppData\Local\Rack2\plugins-win-x64\
-                        (and C:\Users\urban\Documents\Rack2\plugins-win-x64\)
+- Terminal AI Agent:      Run `ai` in WSL (alias for `cd ~/FM1-Eurorack && gemini`).
+                          Use `/model` -> Flash inside `ai` for 1-2s fast responses.
 
-5. PLANNED NEXT STEPS (WHEN READY)
-----------------------------------
+5. PLANNED NEXT STEPS
+---------------------
 1. Anbernic RG35XX H / RG40XX H handheld port (SDL2 640x480 + ALSA USB-MIDI Host).
 2. Update version strings (v2.5.1 -> v2.5.2) & EN/SWE manuals across all 5
    platforms, merge v2.5.2-dev into eurorack-tracker, and publish GitHub Release.

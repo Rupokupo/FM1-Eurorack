@@ -1,0 +1,5 @@
+build/
+vcv/build/
+vcv/dist/
+Rack-SDK/
+.git/
