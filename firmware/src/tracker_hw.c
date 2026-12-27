@@ -357,6 +357,12 @@ static void trk_hw_poll_inputs(void)
         else if (g_trk_ui.view == VIEW_FILES)
             g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + (k2 > 0 ? 1 : 10)) % 11u);
         else if (g_trk_ui.view == VIEW_HELP) { g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + (k2 > 0 ? 1 : 5)) % 6u); if (trk_easter_egg_konami(k2 > 0 ? 1u : 0u)) trk_fmt(g_trk_ui.status_msg, 31, "C64 SID6581 THEME UNLOCKED!"); }
+        else if (g_trk_ui.view == VIEW_PERFORM) {
+            uint8_t base = (g_trk.queued_pattern != 0xFFu) ? g_trk.queued_pattern : g_trk.sel_pattern;
+            uint8_t nx = (uint8_t)((base + (k2 > 0 ? 1u : (TRK_PATTERNS_MAX - 1u))) % TRK_PATTERNS_MAX);
+            trk_queue_pattern(nx);
+            trk_fmt(g_trk_ui.status_msg, 31, "QUEUED PAT P%02u", nx + 1u);
+        }
         else {
             int32_t step_jump = shift_held ? 16 : 1;
             int32_t next_row = (int32_t)g_trk.sel_step + (k2 > 0 ? step_jump : -step_jump);
@@ -404,7 +410,8 @@ static void trk_hw_poll_inputs(void)
         trk_fmt(g_trk_ui.status_msg, 31, "BPM: %u", s->bpm);
     }
 
-    g_trk.momentary_fill = (uint8_t)(shift_held && (((btns >> panel.btn[B_PLAY]) & 1u) != 0) && g_trk.playing);
+    g_trk.momentary_fill = (uint8_t)(((shift_held && (((btns >> panel.btn[B_PLAY]) & 1u) != 0)) ||
+                                      (g_trk_ui.view == VIEW_PERFORM && (((btns >> panel.btn[B_OCTDN]) & 1u) != 0))) && g_trk.playing);
     if ((b_edge >> panel.btn[B_PLAY]) & 1u && !shift_held) {
         if (g_trk.playing) { trk_stop(fm1_ms); trk_fmt(g_trk_ui.status_msg, 31, "STOPPED"); }
         else { trk_play(); trk_fmt(g_trk_ui.status_msg, 31, "PLAYING"); }
@@ -418,7 +425,9 @@ static void trk_hw_poll_inputs(void)
             if (g_trk_ui.view == VIEW_FILES) g_trk_ui.view = VIEW_TRACKER;
             else { trk_flash_scan_slots(); g_trk_ui.view = VIEW_FILES; }
         } else {
-            g_trk_ui.view = (g_trk_ui.view == VIEW_TOOLS || g_trk_ui.view == VIEW_HELP || g_trk_ui.view == VIEW_CHAIN) ? VIEW_TRACKER : VIEW_TOOLS;
+            if (g_trk_ui.view == VIEW_TRACKER) g_trk_ui.view = VIEW_TOOLS;
+            else if (g_trk_ui.view == VIEW_TOOLS) { g_trk_ui.view = VIEW_PERFORM; trk_fmt(g_trk_ui.status_msg, 31, "LIVE PERFORMANCE"); }
+            else g_trk_ui.view = VIEW_TRACKER;
         }
     }
     if ((b_edge >> panel.btn[B_SAVE]) & 1u) {
@@ -523,7 +532,24 @@ static void trk_hw_poll_inputs(void)
     for (uint32_t k = 0; k < 27u; k++) {
         if ((k_edge >> k) & 1u) {
             uint8_t ki = (uint8_t)(k % 23u);
-            if (g_trk_ui.view == VIEW_TOOLS && ki < 16u) { g_trk_ui.tool_sel = (uint8_t)(ki + (shift_held ? 16u : 0u)); trk_fmt(g_trk_ui.status_msg, 31, "SELECT TOOL %u", g_trk_ui.tool_sel + 1u); }
+            if (g_trk_ui.view == VIEW_PERFORM) {
+                if (rec_held && ki < 16u) {
+                    trk_pattern_t *sp = trk_pat(s, g_trk.sel_pattern);
+                    uint8_t any_other = 0u;
+                    for (uint8_t t = 0u; t < 16u; t++) if (t != ki && !sp->tracks[t].mute) any_other = 1u;
+                    for (uint8_t t = 0u; t < 16u; t++) sp->tracks[t].mute = any_other ? (t != ki ? 1u : 0u) : 0u;
+                    trk_fmt(g_trk_ui.status_msg, 31, any_other ? "SOLO TRK %02u" : "UNSOLO ALL", ki + 1u);
+                } else if (ki < 16u) {
+                    trk_track_t *mt = &trk_pat(s, g_trk.sel_pattern)->tracks[ki];
+                    mt->mute ^= 1u;
+                    trk_fmt(g_trk_ui.status_msg, 31, "TRK %02u %s", ki + 1u, mt->mute ? "MUTED" : "UNMUTED");
+                } else {
+                    uint8_t qp = (uint8_t)((ki - 16u) % TRK_PATTERNS_MAX);
+                    trk_queue_pattern(qp);
+                    trk_fmt(g_trk_ui.status_msg, 31, "QUEUED PAT P%02u", qp + 1u);
+                }
+            }
+            else if (g_trk_ui.view == VIEW_TOOLS && ki < 16u) { g_trk_ui.tool_sel = (uint8_t)(ki + (shift_held ? 16u : 0u)); trk_fmt(g_trk_ui.status_msg, 31, "SELECT TOOL %u", g_trk_ui.tool_sel + 1u); }
             else if (rec_held && ki < 16u) {
                 trk_pattern_t *sp = trk_pat(s, g_trk.sel_pattern);
                 uint8_t any_other = 0;

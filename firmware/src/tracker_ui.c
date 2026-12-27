@@ -522,6 +522,60 @@ static void render_chain_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     }
 }
 
+static void render_perform_view(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
+{
+    trk_song_file_t *s = &g_trk.slot_a;
+    trk_pattern_t *pat = trk_pat(s, g_trk.sel_pattern);
+    char buf[38];
+
+    fill_rect(fb, 0, 0, TRK_LCD_W, 15, C_WHITE);
+    if (g_trk.queued_pattern != 0xFFu)
+        trk_fmt(buf, 37, "LIVE P%02u>P%02u %3uBPM %s", (g_trk.sel_pattern % TRK_PATTERNS_MAX) + 1u,
+                (g_trk.queued_pattern % TRK_PATTERNS_MAX) + 1u, s->bpm, g_trk.playing ? "PLAY" : "STOP");
+    else
+        trk_fmt(buf, 37, "LIVE PERF P%02u %3uBPM %s", (g_trk.sel_pattern % TRK_PATTERNS_MAX) + 1u,
+                s->bpm, g_trk.playing ? "PLAY" : "STOP");
+    draw_str(fb, 4, 4, buf, C_DARK_INK, C_WHITE);
+
+    /* 4x4 spår-matris (T01..T16) med live steg-indikator och Mute/Solo-status */
+    for (uint8_t t = 0u; t < 16u; t++) {
+        uint8_t col = t & 3u, row = t >> 2;
+        int x = 4 + col * 59, y = 20 + row * 48;
+        trk_track_t *tr = &pat->tracks[t];
+        int active_trk = (t < s->active_tracks);
+        int is_sel = (t == g_trk.sel_track);
+        uint16_t bg = !active_trk ? C_GRID_ALT : (tr->mute ? C_SURF : C_ACCENT);
+        uint16_t fg = (!active_trk || tr->mute) ? C_SILVER : C_DARK_INK;
+        if (is_sel) {
+            fill_rect(fb, x - 2, y - 2, 59, 48, C_WHITE);
+        }
+        fill_rect(fb, x, y, 55, 44, bg);
+
+        const char *tp = tr->type == TRK_TYPE_TRIG ? "TRG" : tr->type == TRK_TYPE_CLK ? "CLK" : tr->type == TRK_TYPE_CVMOD ? "CVM" : "NOT";
+        trk_fmt(buf, 12, "T%02u %s", t + 1u, tp);
+        draw_str(fb, x + 4, y + 5, buf, fg, bg);
+
+        if (!active_trk) {
+            draw_str(fb, x + 4, y + 18, "OFF", C_SILVER, bg);
+        } else if (tr->mute) {
+            draw_str(fb, x + 4, y + 18, "MUTED", C_WARN_RED, bg);
+        } else {
+            uint8_t len = tr->length ? tr->length : 16u;
+            uint8_t cur = (uint8_t)((g_trk.cur_step[t] % len) + 1u);
+            trk_fmt(buf, 12, "%03u/%03u", cur, len);
+            draw_str(fb, x + 4, y + 18, buf, fg, bg);
+        }
+        trk_fmt(buf, 12, "CH%02u", (tr->midi_ch & 0x0Fu) + 1u);
+        draw_str(fb, x + 4, y + 31, buf, fg, bg);
+    }
+
+    fill_rect(fb, 0, 212, TRK_LCD_W, 11, C_BG);
+    if (g_trk.momentary_fill)
+        draw_str(fb, 4, 214, ">>> MOMENTARY FILL ACTIVE <<<", C_WARN_YEL, C_BG);
+    else
+        draw_str(fb, 4, 214, "[1-16]MUTE [REC]SOLO [17-24]Q-PAT", C_SILVER, C_BG);
+}
+
 void trk_ui_render(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 {
     fill_rect(fb, 0, 0, TRK_LCD_W, TRK_LCD_H, C_BG);
@@ -538,18 +592,30 @@ void trk_ui_render(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
         render_files_menu(fb);
     else if (g_trk_ui.view == VIEW_CHAIN)
         render_chain_menu(fb);
+    else if (g_trk_ui.view == VIEW_PERFORM)
+        render_perform_view(fb);
     else
         render_tracker_grid(fb);
 
-    /* Visa exakta FX-värden för markerat steg om det har Prob/Ratchet/Glide */
-    char foot[36];
+    char foot[30];
     trk_song_file_t *s = &g_trk.slot_a;
     trk_step_t *st = &trk_pat(s, g_trk.sel_pattern)->tracks[g_trk.sel_track].steps[g_trk.sel_step];
     if (g_trk_ui.view == VIEW_TRACKER && st->active && (st->prob_2pct < 50u || st->ratchet > 1u || st->glide || st->delay)) {
-        trk_fmt(foot, 35, "FX: P:%u%% R:X%u D:%u/6 %s", (unsigned)(st->prob_2pct * 2u), st->ratchet, st->delay, st->glide ? "GLIDE~" : "");
+        trk_fmt(foot, 29, "FX:P%u%% R%u D%u %s", (unsigned)(st->prob_2pct * 2u), st->ratchet, st->delay, st->glide ? "~" : "");
+    } else if (g_trk.ram_warn == 1u && g_trk_ui.status_msg[0] == 0u) {
+        trk_strcpy(foot, "WARN: RAM >90%!");
     } else {
-        trk_strcpy(foot, g_trk_ui.status_msg);
+        trk_fmt(foot, 29, "%.26s", g_trk_ui.status_msg);
     }
+
+    uint8_t mem_pct = trk_ram_usage_pct();
+    uint16_t mem_fg = (g_trk.ram_warn >= 2u) ? C_WARN_RED : (g_trk.ram_warn == 1u ? C_WARN_YEL : C_ACCENT);
+    char mem_str[12];
+    if (g_trk.ram_warn >= 2u) trk_strcpy(mem_str, "MEM FULL!");
+    else if (g_trk.ram_warn == 1u) trk_fmt(mem_str, 12, "MEM:%u%%!", mem_pct);
+    else trk_fmt(mem_str, 12, "MEM:%u%%", mem_pct);
+
     fill_rect(fb, 0, 224, TRK_LCD_W, 16, C_SURF);
-    draw_str(fb, 4, 228, foot, C_WHITE, C_SURF);
+    draw_str(fb, 4, 228, foot, (g_trk.ram_warn == 1u && g_trk_ui.status_msg[0] == 0u) ? C_WARN_YEL : C_WHITE, C_SURF);
+    draw_str(fb, 174, 228, mem_str, mem_fg, C_SURF);
 }

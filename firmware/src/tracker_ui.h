@@ -23,7 +23,8 @@ enum {
     VIEW_TOOLS   = 1,
     VIEW_FILES   = 2,
     VIEW_HELP    = 3,
-    VIEW_CHAIN   = 4
+    VIEW_CHAIN   = 4,
+    VIEW_PERFORM = 5
 };
 
 #define TRK_FLASH_SLOTS 32u
