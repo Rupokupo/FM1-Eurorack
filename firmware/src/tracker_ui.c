@@ -119,17 +119,17 @@ static void note_to_str(uint8_t note, char out[4])
 static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 {
     trk_song_file_t *s = &g_trk.slot_a;
-    trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
+    trk_pattern_t *pat = trk_pat(s, g_trk.sel_pattern);
     char buf[42];
 
     fill_rect(fb, 0, 0, TRK_LCD_W, 14, C_SURF);
     char p_ind[10];
     if (g_trk.queued_pattern != 0xFFu)
-        trk_fmt(p_ind, 10, "P%u->P%u", (g_trk.sel_pattern%2u)+1u, (g_trk.queued_pattern%2u)+1u);
+        trk_fmt(p_ind, 10, "P%02u>%02u", (g_trk.sel_pattern%TRK_PATTERNS_MAX)+1u, (g_trk.queued_pattern%TRK_PATTERNS_MAX)+1u);
     else if (s->chain_len > 0u)
         trk_fmt(p_ind, 10, "C%02u/%02u", (g_trk.chain_pos%s->chain_len)+1u, s->chain_len);
     else
-        trk_fmt(p_ind, 10, "P%u", (g_trk.sel_pattern%2u)+1u);
+        trk_fmt(p_ind, 10, "P%02u", (g_trk.sel_pattern%TRK_PATTERNS_MAX)+1u);
     trk_fmt(buf, sizeof(buf), "[%c]%.6s %3u%s %s %s", g_trk.active_slot?'B':'A', s->name, s->bpm,
             g_trk.ext_clk_active?"EX":"BP", g_trk.momentary_fill?"FILL":(g_trk.playing?"PLAY":"STOP"), p_ind);
     draw_str(fb, 4, 3, buf, C_WHITE, C_SURF);
@@ -230,6 +230,20 @@ static void render_tracker_grid(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             draw_str(fb, x, y + 2, buf, cell_fg, cell_bg);
         }
     }
+
+    uint8_t mem_pct = trk_ram_usage_pct();
+    uint16_t mem_fg = (g_trk.ram_warn >= 2u) ? C_WARN_RED : (g_trk.ram_warn == 1u ? C_WARN_YEL : C_ACCENT);
+    char mem_str[12];
+    if (g_trk.ram_warn >= 2u) trk_strcpy(mem_str, "MEM FULL!");
+    else if (g_trk.ram_warn == 1u) trk_fmt(mem_str, 12, "MEM:%u%%!", mem_pct);
+    else trk_fmt(mem_str, 12, "MEM:%u%%", mem_pct);
+
+    fill_rect(fb, 0, 221, TRK_LCD_W, 19, C_SURF);
+    if (g_trk.ram_warn == 1u && g_trk_ui.status_msg[0] == 0u)
+        draw_str(fb, 4, 226, "WARN: RAM POOL >90%!", C_WARN_YEL, C_SURF);
+    else
+        draw_str(fb, 4, 226, g_trk_ui.status_msg, C_WHITE, C_SURF);
+    draw_str(fb, 174, 226, mem_str, mem_fg, C_SURF);
 }
 static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 {
@@ -297,13 +311,19 @@ static void render_files_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
 {
     char line[38];
     uint8_t sl = g_trk_ui.flash_slot_sel % TRK_FLASH_SLOTS;
+    char b_lbl = (sl < 16u) ? 'A' : 'B';
+    uint8_t b_num = (sl % 16u) + 1u;
     const char *fname = g_trk_ui.flash_valid[sl] ? g_trk_ui.flash_names[sl] : "<EMPTY>";
+    uint16_t f_fg = (g_trk_ui.flash_warn >= 2u) ? C_WARN_RED : (g_trk_ui.flash_warn == 1u ? C_WARN_YEL : C_ACCENT);
     fill_rect(fb, 0, 0, TRK_LCD_W, 15, C_WHITE);
-    draw_str(fb, 4, 4, "FILES [K1] SLOT [OCT+] EXEC", C_DARK_INK, C_WHITE);
+    draw_str(fb, 4, 4, "FILES [K1] BANK [OCT+] EXEC", C_DARK_INK, C_WHITE);
 
-    trk_fmt(line, 37, "FLASH #%02u: %-8s", sl + 1u, fname);
+    if (g_trk_ui.flash_valid[sl])
+        trk_fmt(line, 37, "%c%02u:%-7s [%uK] FLS:%u%%", b_lbl, b_num, fname, g_trk_ui.flash_slot_kb[sl], g_trk_ui.flash_used_pct);
+    else
+        trk_fmt(line, 37, "%c%02u:<EMPTY>      FLS:%u%%", b_lbl, b_num, g_trk_ui.flash_used_pct);
     fill_rect(fb, 4, 22, TRK_LCD_W - 8, 18, C_GRID_ALT);
-    draw_str(fb, 8, 27, line, C_ACCENT, C_GRID_ALT);
+    draw_str(fb, 8, 27, line, f_fg, C_GRID_ALT);
 
     static const char * const items[13] = {
         "1. LOAD FROM SELECTED SLOT",
@@ -524,7 +544,7 @@ void trk_ui_render(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
     /* Visa exakta FX-värden för markerat steg om det har Prob/Ratchet/Glide */
     char foot[36];
     trk_song_file_t *s = &g_trk.slot_a;
-    trk_step_t *st = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track].steps[g_trk.sel_step];
+    trk_step_t *st = &trk_pat(s, g_trk.sel_pattern)->tracks[g_trk.sel_track].steps[g_trk.sel_step];
     if (g_trk_ui.view == VIEW_TRACKER && st->active && (st->prob_2pct < 50u || st->ratchet > 1u || st->glide || st->delay)) {
         trk_fmt(foot, 35, "FX: P:%u%% R:X%u D:%u/6 %s", (unsigned)(st->prob_2pct * 2u), st->ratchet, st->delay, st->glide ? "GLIDE~" : "");
     } else {

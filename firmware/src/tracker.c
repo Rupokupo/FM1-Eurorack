@@ -56,11 +56,131 @@ static trk_song_file_t *cur_song(void)
 #endif
 }
 
-static trk_pattern_t *cur_pattern(void)
-{
+static size_t trk_rle_pack_raw(const uint8_t *raw, size_t raw_len, uint8_t *dst, size_t max_len) {
+    size_t out = 0u, i = 0u;
+    while (i < raw_len) {
+        size_t run4 = 1u, run1 = 1u;
+        while (i + (run4 + 1u) * 4u <= raw_len && run4 < 64u && memcmp(raw + i, raw + i + run4 * 4u, 4u) == 0) run4++;
+        while (i + run1 < raw_len && run1 < 64u && raw[i + run1] == raw[i]) run1++;
+        if (run4 >= 2u && run4 * 4u >= run1) {
+            if (out + 5u > max_len) return 0u;
+            dst[out++] = (uint8_t)(0xC0u | (run4 - 1u));
+            memcpy(dst + out, raw + i, 4u); out += 4u; i += run4 * 4u;
+        } else if (run1 >= 3u) {
+            if (out + 2u > max_len) return 0u;
+            dst[out++] = (uint8_t)(0x80u | (run1 - 1u)); dst[out++] = raw[i]; i += run1;
+        } else {
+            size_t lit = 1u;
+            while (i + lit < raw_len && lit < 128u) {
+                if (i + lit + 2u < raw_len && raw[i + lit] == raw[i + lit + 1u] && raw[i + lit] == raw[i + lit + 2u]) break;
+                if (i + lit + 8u <= raw_len && memcmp(raw + i + lit, raw + i + lit + 4u, 4u) == 0) break;
+                lit++;
+            }
+            if (out + 1u + lit > max_len) return 0u;
+            dst[out++] = (uint8_t)(lit - 1u); memcpy(dst + out, raw + i, lit); out += lit; i += lit;
+        }
+    }
+    return out;
+}
+
+static int trk_rle_unpack_raw(const uint8_t *src, size_t len, uint8_t *out, size_t orig) {
+    size_t sp = 0u, dp = 0u;
+    while (sp < len && dp < orig) {
+        uint8_t tag = src[sp++];
+        if ((tag & 0xC0u) == 0xC0u) {
+            size_t cnt4 = (size_t)(tag & 0x3Fu) + 1u;
+            if (sp + 4u > len) return 0;
+            for (size_t k = 0u; k < cnt4 && dp < orig; k++) {
+                size_t c = orig - dp < 4u ? orig - dp : 4u;
+                memcpy(out + dp, src + sp, c); dp += c;
+            }
+            sp += 4u;
+        } else if (tag & 0x80u) {
+            size_t cnt = (size_t)(tag & 0x3Fu) + 1u;
+            if (dp + cnt > orig) cnt = orig - dp;
+            if (sp >= len) return 0;
+            memset(out + dp, src[sp++], cnt); dp += cnt;
+        } else {
+            size_t cnt = (size_t)(tag & 0x7Fu) + 1u;
+            if (dp + cnt > orig) cnt = orig - dp;
+            if (sp + cnt > len) return 0;
+            memcpy(out + dp, src + sp, cnt); sp += cnt; dp += cnt;
+        }
+    }
+    return (dp == orig) ? 1 : 0;
+}
+
+#if defined(__PI32V2__)
+static uint8_t trk_rle_scratch[sizeof(trk_pattern_t) + 64u] __attribute__((section(".pool")));
+static void trk_rle_compact(void) {
+    uint32_t wp = 0u;
+    for (uint8_t p = 0u; p < TRK_PATTERNS_MAX; p++) {
+        uint16_t len = g_trk.rle_len[p];
+        if (len > 0u) {
+            if (g_trk.rle_off[p] != wp) { trk_memmove(g_trk.rle_pool + wp, g_trk.rle_pool + g_trk.rle_off[p], len); g_trk.rle_off[p] = wp; }
+            wp += len;
+        } else g_trk.rle_off[p] = 0u;
+    }
+    g_trk.rle_used = wp;
+    uint32_t pct = (wp * 100u) / TRK_RLE_POOL_SIZE;
+    g_trk.ram_warn = (pct >= 98u) ? 2u : (pct >= 90u ? 1u : 0u);
+}
+static void trk_rle_store_pat(uint8_t p, const trk_pattern_t *pat) {
+    p %= TRK_PATTERNS_MAX;
+    size_t clen = trk_rle_pack_raw((const uint8_t *)pat, sizeof(trk_pattern_t), trk_rle_scratch, sizeof(trk_rle_scratch));
+    if (!clen) return;
+    g_trk.rle_len[p] = 0u; trk_rle_compact();
+    if (g_trk.rle_used + clen > TRK_RLE_POOL_SIZE) { g_trk.ram_warn = 2u; return; }
+    g_trk.rle_off[p] = g_trk.rle_used; g_trk.rle_len[p] = (uint16_t)clen;
+    memcpy(g_trk.rle_pool + g_trk.rle_used, trk_rle_scratch, clen);
+    g_trk.rle_used += (uint32_t)clen;
+    uint32_t pct = (g_trk.rle_used * 100u) / TRK_RLE_POOL_SIZE;
+    g_trk.ram_warn = (pct >= 98u) ? 2u : (pct >= 90u ? 1u : 0u);
+}
+static void trk_rle_load_pat(uint8_t p, trk_pattern_t *dst) {
+    p %= TRK_PATTERNS_MAX;
+    if (g_trk.rle_len[p] > 0u && trk_rle_unpack_raw(g_trk.rle_pool + g_trk.rle_off[p], g_trk.rle_len[p], (uint8_t *)dst, sizeof(trk_pattern_t))) return;
+    memset(dst, 0, sizeof(*dst));
+}
+static void trk_win_flush_slot(uint8_t sl) {
+    uint8_t p = g_trk.win_idx[sl];
+    if (p < TRK_PATTERNS_MAX && g_trk.win_dirty[sl]) { trk_rle_store_pat(p, &g_trk.win_pats[sl]); g_trk.win_dirty[sl] = 0u; }
+}
+static uint8_t trk_adj_pat(uint8_t p, int dir) {
     trk_song_file_t *s = cur_song();
-    uint8_t p = g_trk.sel_pattern < TRK_PATTERNS_MAX ? g_trk.sel_pattern : 0;
-    return &s->patterns[p];
+    if (s->chain_len > 1u) {
+        for (uint8_t i = 0u; i < s->chain_len; i++)
+            if ((s->chain[i].pattern_idx % TRK_PATTERNS_MAX) == p)
+                return s->chain[(i + s->chain_len + (uint8_t)dir) % s->chain_len].pattern_idx % TRK_PATTERNS_MAX;
+    }
+    return (uint8_t)((p + TRK_PATTERNS_MAX + (uint8_t)dir) % TRK_PATTERNS_MAX);
+}
+uint8_t trk_ram_usage_pct(void) { uint32_t pct = (g_trk.rle_used * 100u) / TRK_RLE_POOL_SIZE; return pct > 100u ? 100u : (uint8_t)pct; }
+trk_pattern_t *trk_pat(trk_song_file_t *s, uint8_t p) {
+    (void)s; p %= TRK_PATTERNS_MAX;
+    for (uint8_t sl = 0u; sl < 3u; sl++) if (g_trk.win_idx[sl] == p) { g_trk.win_dirty[sl] = 1u; return &g_trk.win_pats[sl]; }
+    uint8_t want[3] = { trk_adj_pat(p, -1), p, trk_adj_pat(p, 1) };
+    for (uint8_t sl = 0u; sl < 3u; sl++) {
+        if (g_trk.win_idx[sl] != want[0] && g_trk.win_idx[sl] != want[1] && g_trk.win_idx[sl] != want[2]) { trk_win_flush_slot(sl); g_trk.win_idx[sl] = 0xFFu; }
+    }
+    for (uint8_t w = 0u; w < 3u; w++) {
+        uint8_t tgt = want[w], has = 0u;
+        for (uint8_t sl = 0u; sl < 3u; sl++) if (g_trk.win_idx[sl] == tgt) has = 1u;
+        if (!has) for (uint8_t sl = 0u; sl < 3u; sl++) if (g_trk.win_idx[sl] == 0xFFu) {
+            trk_rle_load_pat(tgt, &g_trk.win_pats[sl]); g_trk.win_idx[sl] = tgt; g_trk.win_dirty[sl] = (tgt == p) ? 1u : 0u; break;
+        }
+    }
+    for (uint8_t sl = 0u; sl < 3u; sl++) if (g_trk.win_idx[sl] == p) { g_trk.win_dirty[sl] = 1u; return &g_trk.win_pats[sl]; }
+    return &g_trk.win_pats[1];
+}
+#else
+uint8_t trk_ram_usage_pct(void) { return 0u; }
+trk_pattern_t *trk_pat(trk_song_file_t *s, uint8_t p) { return &s->patterns[p % TRK_PATTERNS_MAX]; }
+#endif
+
+static trk_pattern_t *cur_pattern(void) {
+    trk_song_file_t *s = cur_song();
+    return trk_pat(s, g_trk.sel_pattern < TRK_PATTERNS_MAX ? g_trk.sel_pattern : 0);
 }
 
 static trk_track_t *cur_track(void)
@@ -105,45 +225,34 @@ static void trk_emit_pattern_pc(void)
     trk_song_file_t *s = cur_song();
     uint8_t p = g_trk.sel_pattern % TRK_PATTERNS_MAX;
     if (s->prog_change[p] > 0u) {
-        uint8_t ch = s->patterns[p].tracks[0].midi_ch & 0x0Fu;
+        uint8_t ch = (*trk_pat(s, (uint8_t)p)).tracks[0].midi_ch & 0x0Fu;
         send_pc(ch, (uint8_t)((s->prog_change[p] - 1u) & 0x7Fu));
     }
 }
-static void init_song_defaults(trk_song_file_t *s, const char *name)
-{
-    uint32_t p, t, i;
-    memset(s, 0, sizeof(*s));
-    s->magic[0] = TRK_MAGIC_0;
-    s->magic[1] = TRK_MAGIC_1;
-    s->magic[2] = TRK_MAGIC_2;
-    s->magic[3] = TRK_MAGIC_3;
-    for (uint8_t k = 0u; k < 8u && name && name[k]; k++) s->name[k] = name[k];
-    s->name[8] = '\0';
-    s->active_tracks = 4u;
-    s->bpm = 120u;
-    s->swing = 50u;
-    s->send_midi_clock = 1u;
-    s->chain_len = 0u;
-    for (p = 0; p < TRK_PATTERNS_MAX; p++) {
-        for (t = 0; t < TRK_MAX_TRACKS; t++) {
-            trk_track_t *tr = &s->patterns[p].tracks[t];
-            tr->type = TRK_TYPE_NOTE;
-            tr->midi_ch = (uint8_t)(t & 0x0Fu);
-            tr->length = 16u;
-            tr->clk_div = 1u;
-            tr->clk_note = 60u;
-            tr->mute = 0u;
-            tr->root_note = 0u;
-            tr->scale = TRK_SCALE_CHROMATIC;
-            tr->turing_lock = 100u;
-            for (i = 0; i < TRK_MAX_STEPS; i++) {
-                tr->steps[i].prob_2pct = 50u;
-                tr->steps[i].ratchet = 1u;
-                tr->steps[i].gate_q = 0u;
-                tr->steps[i].glide = 0u;
-            }
-        }
+static void init_pattern_defaults(trk_pattern_t *pat) {
+    memset(pat, 0, sizeof(*pat));
+    for (uint32_t t = 0; t < TRK_MAX_TRACKS; t++) {
+        trk_track_t *tr = &pat->tracks[t];
+        tr->type = TRK_TYPE_NOTE; tr->midi_ch = (uint8_t)(t & 0x0Fu); tr->length = 16u;
+        tr->clk_div = 1u; tr->clk_note = 60u; tr->turing_lock = 100u;
+        for (uint32_t i = 0; i < TRK_MAX_STEPS; i++) { tr->steps[i].prob_2pct = 50u; tr->steps[i].ratchet = 1u; }
     }
+}
+static void init_song_defaults(trk_song_file_t *s, const char *name) {
+    memset(s, 0, sizeof(*s));
+    s->magic[0] = TRK_MAGIC_0; s->magic[1] = TRK_MAGIC_1; s->magic[2] = TRK_MAGIC_2; s->magic[3] = TRK_MAGIC_3;
+    for (uint8_t k = 0u; k < 8u && name && name[k]; k++) s->name[k] = name[k];
+    s->name[8] = '\0'; s->active_tracks = 4u; s->bpm = 120u; s->swing = 50u; s->send_midi_clock = 1u;
+#if defined(__PI32V2__)
+    memset(g_trk.rle_off, 0, sizeof(g_trk.rle_off)); memset(g_trk.rle_len, 0, sizeof(g_trk.rle_len));
+    g_trk.rle_used = 0u; g_trk.ram_warn = 0u;
+    for (uint8_t sl = 0u; sl < 3u; sl++) { g_trk.win_idx[sl] = 0xFFu; g_trk.win_dirty[sl] = 0u; }
+    init_pattern_defaults(&g_trk.win_pats[1]);
+    for (uint32_t p = 0; p < TRK_PATTERNS_MAX; p++) trk_rle_store_pat((uint8_t)p, &g_trk.win_pats[1]);
+    g_trk.win_idx[1] = 0u; g_trk.win_dirty[1] = 0u;
+#else
+    for (uint32_t p = 0; p < TRK_PATTERNS_MAX; p++) init_pattern_defaults(&(*trk_pat(s, (uint8_t)p)));
+#endif
 }
 
 void trk_init(void)
@@ -611,8 +720,8 @@ static trk_pattern_t trk_pat_clip __attribute__((section(".pool")));
 static trk_pattern_t trk_pat_clip;
 #endif
 static uint8_t trk_pat_clip_ok;
-void trk_copy_pattern(void) { trk_pat_clip = cur_song()->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX]; trk_pat_clip_ok = 1u; }
-void trk_paste_pattern(void) { if (trk_pat_clip_ok) cur_song()->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX] = trk_pat_clip; }
+void trk_copy_pattern(void) { trk_pat_clip = *cur_pattern(); trk_pat_clip_ok = 1u; }
+void trk_paste_pattern(void) { if (trk_pat_clip_ok) *cur_pattern() = trk_pat_clip; }
 void trk_queue_pattern(uint8_t p) { g_trk.queued_pattern = (uint8_t)(p % TRK_PATTERNS_MAX); }
 void trk_copy_track(void) { g_trk.clip_track = *cur_track(); g_trk.has_clip_track = 1u; }
 void trk_paste_track(void) { if (!g_trk.has_clip_track) return; trk_save_undo(); *cur_track() = g_trk.clip_track; }
@@ -846,81 +955,59 @@ int trk_next_song_name(const char *cur_name, char out_name[9])
     return 1;
 }
 
-size_t trk_serialize_song(uint8_t *dst, size_t max_len)
-{
+#define TRK_HDR_BYTES (offsetof(trk_song_file_t, chain) + sizeof(((trk_song_file_t *)0)->chain))
+size_t trk_serialize_song(uint8_t *dst, size_t max_len) {
     trk_song_file_t *s = cur_song();
-    const uint8_t *raw = (const uint8_t *)s;
-    size_t raw_len = sizeof(trk_song_file_t), out = 8u, i = 0u;
-    if (!dst || max_len < 16u) return 0;
+    size_t raw_len = TRK_HDR_BYTES + (size_t)TRK_PATTERNS_MAX * sizeof(trk_pattern_t), out = 8u;
+    if (!dst || max_len < 16u) return 0u;
     s->magic[0] = TRK_MAGIC_0; s->magic[1] = TRK_MAGIC_1; s->magic[2] = TRK_MAGIC_2; s->magic[3] = TRK_MAGIC_3;
-    dst[0] = 'T'; dst[1] = 'R'; dst[2] = 'K'; dst[3] = '3';
-    dst[4] = (uint8_t)(raw_len & 0xFFu); dst[5] = (uint8_t)((raw_len >> 8) & 0xFFu);
-    dst[6] = (uint8_t)((raw_len >> 16) & 0xFFu); dst[7] = (uint8_t)((raw_len >> 24) & 0xFFu);
-    while (i < raw_len) {
-        size_t run4 = 1u, run1 = 1u;
-        while (i + (run4 + 1u) * 4u <= raw_len && run4 < 64u && memcmp(raw + i, raw + i + run4 * 4u, 4u) == 0) run4++;
-        while (i + run1 < raw_len && run1 < 64u && raw[i + run1] == raw[i]) run1++;
-        if (run4 >= 2u && run4 * 4u >= run1) {
-            if (out + 5u > max_len) return 0;
-            dst[out++] = (uint8_t)(0xC0u | (run4 - 1u));
-            memcpy(dst + out, raw + i, 4u);
-            out += 4u; i += run4 * 4u;
-        } else if (run1 >= 3u) {
-            if (out + 2u > max_len) return 0;
-            dst[out++] = (uint8_t)(0x80u | (run1 - 1u));
-            dst[out++] = raw[i];
-            i += run1;
-        } else {
-            size_t lit = 1u;
-            while (i + lit < raw_len && lit < 128u) {
-                if (i + lit + 2u < raw_len && raw[i + lit] == raw[i + lit + 1u] && raw[i + lit] == raw[i + lit + 2u]) break;
-                if (i + lit + 8u <= raw_len && memcmp(raw + i + lit, raw + i + lit + 4u, 4u) == 0) break;
-                lit++;
-            }
-            if (out + 1u + lit > max_len) return 0;
-            dst[out++] = (uint8_t)(lit - 1u);
-            memcpy(dst + out, raw + i, lit);
-            out += lit; i += lit;
-        }
+    dst[0] = 'T'; dst[1] = 'R'; dst[2] = 'K'; dst[3] = '4';
+    dst[4] = (uint8_t)raw_len; dst[5] = (uint8_t)(raw_len >> 8); dst[6] = (uint8_t)(raw_len >> 16); dst[7] = (uint8_t)(raw_len >> 24);
+    size_t h_out = trk_rle_pack_raw((const uint8_t *)s, TRK_HDR_BYTES, dst + out, max_len - out);
+    if (!h_out) return 0u;
+    out += h_out;
+    for (uint8_t p = 0u; p < TRK_PATTERNS_MAX; p++) {
+        size_t p_out = trk_rle_pack_raw((const uint8_t *)trk_pat(s, p), sizeof(trk_pattern_t), dst + out, max_len - out);
+        if (!p_out) return 0u;
+        out += p_out;
     }
     return out;
 }
-
-int trk_deserialize_song(const uint8_t *src, size_t len)
-{
+int trk_deserialize_song(const uint8_t *src, size_t len) {
     trk_song_file_t *dst = cur_song();
     if (!src || len < 16u) return 0;
-    if (src[0] == 'T' && src[1] == 'R' && src[2] == 'K' && src[3] == '3') {
+    if (src[0] == 'T' && src[1] == 'R' && src[2] == 'K' && (src[3] == '3' || src[3] == '4')) {
         uint32_t orig = (uint32_t)src[4] | ((uint32_t)src[5] << 8) | ((uint32_t)src[6] << 16) | ((uint32_t)src[7] << 24);
-        if (orig < 64u || orig > sizeof(trk_song_file_t)) return 0;
-        trk_midi_panic();
-        init_song_defaults(dst, "AAA001");
-        uint8_t *out = (uint8_t *)dst;
-        size_t sp = 8u, dp = 0u;
+        size_t max_orig = TRK_HDR_BYTES + (size_t)TRK_PATTERNS_MAX * sizeof(trk_pattern_t);
+        if (orig < 64u || orig > max_orig) return 0;
+        trk_midi_panic(); init_song_defaults(dst, "AAA001");
+        size_t sp = 8u, dp = 0u, pat_off = 0u;
+        size_t hdr_bytes = (src[3] == '3') ? (TRK_HDR_BYTES - (48u + 32u * sizeof(trk_chain_step_t))) : TRK_HDR_BYTES;
+        uint8_t *hdr_out = (uint8_t *)dst, cur_p = 0u;
+        static trk_pattern_t tmp_pat;
         while (sp < len && dp < orig) {
-            uint8_t tag = src[sp++];
-            if ((tag & 0xC0u) == 0xC0u) {
-                size_t cnt4 = (size_t)(tag & 0x3Fu) + 1u;
-                if (sp + 4u > len) return 0;
-                for (size_t k = 0u; k < cnt4 && dp < orig; k++) {
-                    size_t c = orig - dp < 4u ? orig - dp : 4u;
-                    memcpy(out + dp, src + sp, c);
-                    dp += c;
+            uint8_t tag = src[sp++], mode = 0u, fill_b = 0u, lit4[4] = {0};
+            size_t run = 0u;
+            if ((tag & 0xC0u) == 0xC0u) { run = ((size_t)(tag & 0x3Fu) + 1u) * 4u; if (sp + 4u > len) return 0; memcpy(lit4, src + sp, 4u); sp += 4u; mode = 2u; }
+            else if (tag & 0x80u) { run = (size_t)(tag & 0x3Fu) + 1u; if (sp >= len) return 0; fill_b = src[sp++]; mode = 1u; }
+            else { run = (size_t)(tag & 0x7Fu) + 1u; if (sp + run > len) return 0; }
+            if (dp + run > orig) run = orig - dp;
+            for (size_t b = 0u; b < run; b++) {
+                uint8_t val = (mode == 2u) ? lit4[b & 3u] : (mode == 1u ? fill_b : src[sp + b]);
+                if (dp < hdr_bytes) {
+                    if (src[3] == '3') {
+                        size_t off_pc = offsetof(trk_song_file_t, prog_change), off_ms = offsetof(trk_song_file_t, mute_scenes), off_ch = offsetof(trk_song_file_t, chain);
+                        if (dp < off_pc + 16u) hdr_out[dp] = val;
+                        else if (dp < off_pc + 33u) hdr_out[off_ms + (dp - (off_pc + 16u))] = val;
+                        else hdr_out[off_ch + (dp - (off_pc + 33u))] = val;
+                    } else hdr_out[dp] = val;
+                } else if (cur_p < TRK_PATTERNS_MAX) {
+                    ((uint8_t *)&tmp_pat)[pat_off++] = val;
+                    if (pat_off == sizeof(trk_pattern_t)) { *trk_pat(dst, cur_p++) = tmp_pat; pat_off = 0u; }
                 }
-                sp += 4u;
-            } else if (tag & 0x80u) {
-                size_t cnt = (size_t)(tag & 0x3Fu) + 1u;
-                if (dp + cnt > orig) cnt = orig - dp;
-                if (sp >= len) return 0;
-                memset(out + dp, src[sp++], cnt);
-                dp += cnt;
-            } else {
-                size_t cnt = (size_t)(tag & 0x7Fu) + 1u;
-                if (dp + cnt > orig) cnt = orig - dp;
-                if (sp + cnt > len) return 0;
-                memcpy(out + dp, src + sp, cnt);
-                sp += cnt; dp += cnt;
+                dp++;
             }
+            if (mode == 0u) sp += run;
         }
         dst->magic[0] = TRK_MAGIC_0; dst->magic[1] = TRK_MAGIC_1; dst->magic[2] = TRK_MAGIC_2; dst->magic[3] = TRK_MAGIC_3;
         trk_emit_pattern_pc();
@@ -1206,7 +1293,7 @@ void trk_mute_scene_load(uint8_t sc) {
 
 void trk_copy_block(uint8_t start_step, uint8_t count) {
     trk_song_file_t *s = cur_song();
-    trk_track_t *tr = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track];
+    trk_track_t *tr = &(*cur_pattern()).tracks[g_trk.sel_track];
     uint8_t len = tr->length ? tr->length : 16u;
     if (count > TRK_MAX_STEPS) count = TRK_MAX_STEPS;
     for (uint8_t i = 0; i < count; i++) g_trk.clip_steps[i] = tr->steps[(start_step + i) % len];
@@ -1216,7 +1303,7 @@ void trk_copy_block(uint8_t start_step, uint8_t count) {
 void trk_paste_block(uint8_t target_step) {
     if (!g_trk.clip_step_count) return;
     trk_song_file_t *s = cur_song();
-    trk_track_t *tr = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX].tracks[g_trk.sel_track];
+    trk_track_t *tr = &(*cur_pattern()).tracks[g_trk.sel_track];
     uint8_t len = tr->length ? tr->length : 16u;
     for (uint8_t i = 0; i < g_trk.clip_step_count; i++) tr->steps[(target_step + i) % len] = g_trk.clip_steps[i];
 }
@@ -1238,7 +1325,7 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
     s->active_tracks = 16u;
     for (uint32_t p = 0; p < TRK_PATTERNS_MAX; p++) {
         for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) {
-            trk_track_t *tr = &s->patterns[p].tracks[t];
+            trk_track_t *tr = &(*trk_pat(s, (uint8_t)p)).tracks[t];
             memset(tr, 0, sizeof(trk_track_t));
             tr->length = 128u;
             tr->midi_ch = t; tr->clk_div = 1u; tr->clk_note = 60u; tr->turing_lock = 100u;
@@ -1278,7 +1365,7 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
                     uint8_t d2 = (cm != 0xC0u && cm != 0xD0u && tp < te) ? buf[tp++] : 0;
                     uint32_t step = (tk + tp16 / 2u) / tp16;
                     if (cm == 0x90u && d2 > 0 && step < MAXS) {
-                        trk_step_t *ts = &s->patterns[step / TRK_MAX_STEPS].tracks[ch].steps[step % TRK_MAX_STEPS];
+                        trk_step_t *ts = &(*trk_pat(s, (uint8_t)(step / TRK_MAX_STEPS))).tracks[ch].steps[step % TRK_MAX_STEPS];
                         ts->active = 1u; ts->tie = 0u; ts->note = d1 & 0x7Fu;
                         ts->accent = (d2 >= 115) ? 2u : (d2 <= 75 ? 1u : 0u);
                         an[ch] = d1 & 0x7Fu; ss[ch] = step;
@@ -1287,8 +1374,8 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
                     } else if ((cm == 0x80u || (cm == 0x90u && d2 == 0)) && an[ch] == (d1 & 0x7Fu)) {
                         uint32_t end = step < MAXS ? step : MAXS;
                         for (uint32_t k = ss[ch] + 1; k < end; k++)
-                            if (!s->patterns[k / TRK_MAX_STEPS].tracks[ch].steps[k % TRK_MAX_STEPS].active)
-                                s->patterns[k / TRK_MAX_STEPS].tracks[ch].steps[k % TRK_MAX_STEPS].tie = 1u;
+                            if (!(*trk_pat(s, (uint8_t)(k / TRK_MAX_STEPS))).tracks[ch].steps[k % TRK_MAX_STEPS].active)
+                                (*trk_pat(s, (uint8_t)(k / TRK_MAX_STEPS))).tracks[ch].steps[k % TRK_MAX_STEPS].tie = 1u;
                         an[ch] = 0xFFu;
                     }
                 }
@@ -1306,7 +1393,7 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
         uint32_t ps = (uint32_t)p * TRK_MAX_STEPS;
         uint32_t rm = (ms > ps) ? (ms - ps) : 16u;
         uint8_t sl = (rm <= 16u) ? 16u : (rm <= 32u ? 32u : (rm <= 64u ? 64u : 128u));
-        for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) s->patterns[p].tracks[t].length = sl;
+        for (uint8_t t = 0; t < TRK_MAX_TRACKS; t++) (*trk_pat(s, (uint8_t)p)).tracks[t].length = sl;
     }
 
     // Bygg Song Order-kedjan automatiskt (P01 -> P02 -> ... -> Pnpats)
@@ -1364,7 +1451,7 @@ const char* trk_load_demo_preset(uint8_t idx) {
     trk_midi_panic(); trk_save_undo();
     trk_song_file_t *s = cur_song();
     s->bpm = BPMS[p]; s->chain_len = 0u; g_trk.sel_pattern = 0u;
-    trk_pattern_t *pat = &s->patterns[0];
+    trk_pattern_t *pat = &(*trk_pat(s, 0u));
     for (uint8_t t = 0; t < 4; t++) {
         pat->tracks[t].length = 16u; pat->tracks[t].midi_ch = t; pat->tracks[t].type = TRK_TYPE_NOTE;
         for (uint32_t i = 0; i < 16; i++) {

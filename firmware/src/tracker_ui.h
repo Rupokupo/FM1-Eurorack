@@ -15,14 +15,18 @@
 #define C_SILVER    0x9D15u
 #define C_DARK_INK  0x18C3u
 #define C_ACCENT    0xAF7Fu
+#define C_WARN_YEL  0xFFE0u
+#define C_WARN_RED  0xF800u
 
 enum {
     VIEW_TRACKER = 0,
     VIEW_TOOLS   = 1,
-    VIEW_FILES = 2, VIEW_HELP = 3, VIEW_CHAIN = 4
+    VIEW_FILES   = 2,
+    VIEW_HELP    = 3,
+    VIEW_CHAIN   = 4
 };
 
-#define TRK_FLASH_SLOTS 25u
+#define TRK_FLASH_SLOTS 32u
 
 typedef struct {
     uint8_t view;
@@ -41,6 +45,9 @@ typedef struct {
     uint8_t col_offset;
     char flash_names[TRK_FLASH_SLOTS][9];
     uint8_t flash_valid[TRK_FLASH_SLOTS];
+    uint16_t flash_slot_kb[TRK_FLASH_SLOTS];
+    uint8_t flash_used_pct;
+    uint8_t flash_warn;
     char status_msg[32];
 } trk_ui_state_t;
 

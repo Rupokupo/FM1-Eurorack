@@ -4,12 +4,30 @@
 #include "tracker_ui.h"
 
 #define TRK_FLASH_BASE      0x00098000u
-#define TRK_FLASH_SIZE      (512u * 1024u)
-#define TRK_FLASH_SLOT_STEP 0x5000u /* 16 KB per latplats -> 32 platser i 512 KB */
+#define TRK_POOL_SECTORS    100u
+#define TRK_POOL_HDR_BYTES  32u
+#define TRK_MAX_SAVE_BYTES  (48u * 1024u)
+
+typedef struct {
+    char magic[4];
+    uint8_t slot_idx;
+    uint8_t sec_count;
+    uint16_t rsv;
+    uint32_t seq;
+    uint32_t payload_len;
+    uint32_t crc32;
+    char name[9];
+    uint8_t pad[3];
+} trk_pool_hdr_t;
+_Static_assert(sizeof(trk_pool_hdr_t) == 32u, "trk_pool_hdr_t must be 32 bytes");
 
 static uint8_t trk_flash_sector_buf[4096] __attribute__((section(".pool"), aligned(4)));
+static uint8_t trk_flash_tx_buf[TRK_MAX_SAVE_BYTES] __attribute__((section(".pool"), aligned(4)));
+static uint8_t trk_slot_sec[TRK_FLASH_SLOTS];
+static uint8_t trk_slot_cnt[TRK_FLASH_SLOTS];
+static uint32_t trk_slot_seq[TRK_FLASH_SLOTS];
+static uint32_t trk_max_seq;
 
-/* 1. USB-MIDI utgang (Note On vel 127, Note Off, CC 65 Glide & MIDI Clock) */
 void trk_hw_midi_send(uint8_t status, uint8_t d1, uint8_t d2)
 {
     uint8_t st = status & 0xF0u;
@@ -29,97 +47,127 @@ void trk_hw_midi_realtime(uint8_t msg)
         midi_out_event(0x0Fu | ((uint32_t)msg << 8));
 }
 
-/* 2. SPI Flash Filhantering med TRK1-synk & kollisionsskydd */
+static uint32_t trk_crc32_buf(const uint8_t *p, uint32_t n)
+{
+    uint32_t c = 0xFFFFFFFFu;
+    for (uint32_t i = 0u; i < n; i++) {
+        c ^= p[i];
+        for (uint8_t b = 0u; b < 8u; b++)
+            c = (c & 1u) ? ((c >> 1) ^ 0xEDB88320u) : (c >> 1);
+    }
+    return ~c;
+}
+
 static void trk_flash_scan_slots(void)
 {
-    for (uint8_t i = 0; i < TRK_FLASH_SLOTS; i++) {
-        uint32_t off = TRK_FLASH_BASE + (uint32_t)i * TRK_FLASH_SLOT_STEP;
-        g_trk_ui.flash_valid[i] = 0;
+    for (uint8_t i = 0u; i < TRK_FLASH_SLOTS; i++) {
+        g_trk_ui.flash_valid[i] = 0u; g_trk_ui.flash_slot_kb[i] = 0u;
         memset(g_trk_ui.flash_names[i], 0, 9);
-        if (!flash_ok) continue;
-        if (st_read(off, trk_flash_sector_buf, 64u) == 0) {
-            if (trk_flash_sector_buf[0] == 'T' && trk_flash_sector_buf[1] == 'R' && trk_flash_sector_buf[2] == 'K') {
-                if (trk_flash_sector_buf[3] == '2') {
-                    g_trk_ui.flash_valid[i] = 1;
-                    memcpy(g_trk_ui.flash_names[i], &trk_flash_sector_buf[4], 8);
-                } else if (trk_flash_sector_buf[3] == '3') {
-                    uint8_t hdr[16] = {0};
-                    size_t sp = 8u, dp = 0u;
-                    while (sp < 64u && dp < 16u) {
-                        uint8_t tag = trk_flash_sector_buf[sp++];
-                        size_t cnt = (size_t)(tag & 0x7Fu) + 1u;
-                        if (dp + cnt > 16u) cnt = 16u - dp;
-                        if (tag & 0x80u) { if (sp >= 64u) break; memset(hdr + dp, trk_flash_sector_buf[sp++], cnt); }
-                        else { if (sp + cnt > 64u) break; memcpy(hdr + dp, trk_flash_sector_buf + sp, cnt); sp += cnt; }
-                        dp += cnt;
-                    }
-                    g_trk_ui.flash_valid[i] = 1;
-                    memcpy(g_trk_ui.flash_names[i], &hdr[4], 8);
-                }
-                g_trk_ui.flash_names[i][8] = '\0';
+        trk_slot_sec[i] = 0xFFu; trk_slot_cnt[i] = 0u; trk_slot_seq[i] = 0u;
+    }
+    trk_max_seq = 0u; g_trk_ui.flash_used_pct = 0u; g_trk_ui.flash_warn = 0u;
+    if (!flash_ok) return;
+    uint32_t s = 0u;
+    while (s < TRK_POOL_SECTORS) {
+        uint32_t off = TRK_FLASH_BASE + s * 4096u;
+        trk_pool_hdr_t h;
+        if (st_read(off, &h, sizeof(h)) != 0) { s++; continue; }
+        if (h.magic[0] == 'T' && h.magic[1] == 'R' && h.magic[2] == 'K' && h.magic[3] == 'P' &&
+            h.slot_idx < TRK_FLASH_SLOTS && h.sec_count >= 1u && (s + h.sec_count) <= TRK_POOL_SECTORS &&
+            h.payload_len > 0u && h.payload_len <= (uint32_t)h.sec_count * 4096u - TRK_POOL_HDR_BYTES) {
+            uint8_t sl = h.slot_idx;
+            if (h.seq > trk_max_seq) trk_max_seq = h.seq;
+            if (!g_trk_ui.flash_valid[sl] || h.seq > trk_slot_seq[sl]) {
+                g_trk_ui.flash_valid[sl] = 1u; trk_slot_sec[sl] = (uint8_t)s;
+                trk_slot_cnt[sl] = h.sec_count; trk_slot_seq[sl] = h.seq;
+                uint16_t kb = (uint16_t)((h.payload_len + 1023u) / 1024u);
+                g_trk_ui.flash_slot_kb[sl] = kb ? kb : 1u;
+                memcpy(g_trk_ui.flash_names[sl], h.name, 8);
+                g_trk_ui.flash_names[sl][8] = '\0';
             }
+            s += h.sec_count;
+        } else s++;
+    }
+    uint32_t used_secs = 0u;
+    for (uint8_t i = 0u; i < TRK_FLASH_SLOTS; i++) if (g_trk_ui.flash_valid[i]) used_secs += trk_slot_cnt[i];
+    uint32_t pct = (used_secs * 100u) / TRK_POOL_SECTORS;
+    g_trk_ui.flash_used_pct = pct > 100u ? 100u : (uint8_t)pct;
+    g_trk_ui.flash_warn = (pct >= 98u) ? 2u : (pct >= 90u ? 1u : 0u);
+}
+
+static int trk_flash_find_gap(uint8_t need_secs, uint8_t ignore_slot)
+{
+    uint8_t used[TRK_POOL_SECTORS];
+    memset(used, 0, sizeof(used));
+    for (uint8_t i = 0u; i < TRK_FLASH_SLOTS; i++) {
+        if (i == ignore_slot || !g_trk_ui.flash_valid[i]) continue;
+        for (uint8_t k = 0u; k < trk_slot_cnt[i] && (trk_slot_sec[i] + k) < TRK_POOL_SECTORS; k++)
+            used[trk_slot_sec[i] + k] = 1u;
+    }
+    uint8_t run = 0u;
+    for (uint8_t s = 0u; s < TRK_POOL_SECTORS; s++) {
+        if (!used[s]) { if (++run >= need_secs) return (int)(s + 1u - need_secs); }
+        else run = 0u;
+    }
+    return -1;
+}
+
+static void trk_flash_gc(uint8_t ignore_slot)
+{
+    uint8_t live[TRK_POOL_SECTORS];
+    memset(live, 0, sizeof(live));
+    for (uint8_t i = 0u; i < TRK_FLASH_SLOTS; i++) {
+        if (i == ignore_slot || !g_trk_ui.flash_valid[i]) continue;
+        for (uint8_t k = 0u; k < trk_slot_cnt[i] && (trk_slot_sec[i] + k) < TRK_POOL_SECTORS; k++)
+            live[trk_slot_sec[i] + k] = 1u;
+    }
+    for (uint8_t s = 0u; s < TRK_POOL_SECTORS; s++) {
+        if (!live[s]) {
+            uint32_t off = TRK_FLASH_BASE + (uint32_t)s * 4096u, magic = 0xFFFFFFFFu;
+            if (st_read(off, &magic, 4u) == 0 && magic != 0xFFFFFFFFu) st_erase(off);
         }
     }
 }
 
 static int trk_flash_save_slot(uint8_t slot_idx)
 {
-    uint32_t off = TRK_FLASH_BASE + (uint32_t)(slot_idx % TRK_FLASH_SLOTS) * TRK_FLASH_SLOT_STEP;
-    uint32_t raw_len = sizeof(trk_song_file_t);
-    const uint8_t *raw = (const uint8_t *)(&g_trk.slot_a);
-    uint32_t i = 0u, sec_off = 0u, bp = 8u;
+    uint8_t idx = slot_idx % TRK_FLASH_SLOTS;
     if (!flash_ok) return -1;
-    memset(trk_flash_sector_buf, 0xFF, 4096u);
-    trk_flash_sector_buf[0] = 'T'; trk_flash_sector_buf[1] = 'R'; trk_flash_sector_buf[2] = 'K'; trk_flash_sector_buf[3] = '3';
-    trk_flash_sector_buf[4] = (uint8_t)(raw_len & 0xFFu); trk_flash_sector_buf[5] = (uint8_t)((raw_len >> 8) & 0xFFu);
-    trk_flash_sector_buf[6] = (uint8_t)((raw_len >> 16) & 0xFFu); trk_flash_sector_buf[7] = (uint8_t)((raw_len >> 24) & 0xFFu);
-    while (i < raw_len) {
-        uint8_t b0 = raw[i];
-        uint32_t run4 = 1u, run1 = 1u, lit = 1u;
-        while (i + (run4 + 1u) * 4u <= raw_len && run4 < 64u && memcmp(raw + i, raw + i + run4 * 4u, 4u) == 0) run4++;
-        while (i + run1 < raw_len && run1 < 64u && raw[i + run1] == b0) run1++;
-        if (run4 >= 2u && run4 * 4u >= run1) {
-            if (bp + 5u > 4096u) {
-                if (sec_off + 4096u > TRK_FLASH_SLOT_STEP) return -4;
-                if (st_erase(off + sec_off) != 0) return -2;
-                if (st_prog(off + sec_off, trk_flash_sector_buf, 4096u) != 0) return -3;
-                sec_off += 4096u; bp = 0u; memset(trk_flash_sector_buf, 0xFF, 4096u);
-            }
-            trk_flash_sector_buf[bp++] = (uint8_t)(0xC0u | (run4 - 1u));
-            memcpy(trk_flash_sector_buf + bp, raw + i, 4u);
-            bp += 4u; i += run4 * 4u;
-        } else if (run1 >= 3u) {
-            if (bp + 2u > 4096u) {
-                if (sec_off + 4096u > TRK_FLASH_SLOT_STEP) return -4;
-                if (st_erase(off + sec_off) != 0) return -2;
-                if (st_prog(off + sec_off, trk_flash_sector_buf, 4096u) != 0) return -3;
-                sec_off += 4096u; bp = 0u; memset(trk_flash_sector_buf, 0xFF, 4096u);
-            }
-            trk_flash_sector_buf[bp++] = (uint8_t)(0x80u | (run1 - 1u));
-            trk_flash_sector_buf[bp++] = b0;
-            i += run1;
-        } else {
-            while (i + lit < raw_len && lit < 128u) {
-                if (i + lit + 2u < raw_len && raw[i + lit] == raw[i + lit + 1u] && raw[i + lit] == raw[i + lit + 2u]) break;
-                if (i + lit + 8u <= raw_len && memcmp(raw + i + lit, raw + i + lit + 4u, 4u) == 0) break;
-                lit++;
-            }
-            if (bp + 1u + lit > 4096u) {
-                if (sec_off + 4096u > TRK_FLASH_SLOT_STEP) return -4;
-                if (st_erase(off + sec_off) != 0) return -2;
-                if (st_prog(off + sec_off, trk_flash_sector_buf, 4096u) != 0) return -3;
-                sec_off += 4096u; bp = 0u; memset(trk_flash_sector_buf, 0xFF, 4096u);
-            }
-            trk_flash_sector_buf[bp++] = (uint8_t)(lit - 1u);
-            memcpy(trk_flash_sector_buf + bp, raw + i, lit);
-            bp += lit; i += lit;
-        }
+    trk_flash_scan_slots();
+    size_t clen = trk_serialize_song(trk_flash_tx_buf, TRK_MAX_SAVE_BYTES);
+    if (clen == 0u) return -4;
+
+    uint32_t total_bytes = TRK_POOL_HDR_BYTES + (uint32_t)clen;
+    uint8_t need_secs = (uint8_t)((total_bytes + 4095u) / 4096u);
+    if (need_secs == 0u) need_secs = 1u;
+
+    int start_sec = trk_flash_find_gap(need_secs, 0xFFu);
+    if (start_sec < 0) { trk_flash_gc(idx); start_sec = trk_flash_find_gap(need_secs, idx); }
+    if (start_sec < 0) { g_trk_ui.flash_warn = 2u; return -5; }
+
+    trk_pool_hdr_t hdr;
+    memset(&hdr, 0, sizeof(hdr));
+    hdr.magic[0] = 'T'; hdr.magic[1] = 'R'; hdr.magic[2] = 'K'; hdr.magic[3] = 'P';
+    hdr.slot_idx = idx; hdr.sec_count = need_secs; hdr.seq = trk_max_seq + 1u;
+    hdr.payload_len = (uint32_t)clen;
+    hdr.crc32 = trk_crc32_buf(trk_flash_tx_buf, (uint32_t)clen);
+    memcpy(hdr.name, g_trk.slot_a.name, 8); hdr.name[8] = '\0';
+
+    uint32_t src_pos = 0u;
+    for (uint8_t k = 0u; k < need_secs; k++) {
+        uint32_t off = TRK_FLASH_BASE + (uint32_t)(start_sec + k) * 4096u;
+        if (st_erase(off) != 0) return -2;
+        memset(trk_flash_sector_buf, 0xFF, 4096u);
+        uint32_t data_off = (k == 0u) ? TRK_POOL_HDR_BYTES : 0u;
+        uint32_t avail = 4096u - data_off;
+        uint32_t chunk = (clen - src_pos < avail) ? (uint32_t)(clen - src_pos) : avail;
+        if (chunk > 0u) { memcpy(trk_flash_sector_buf + data_off, trk_flash_tx_buf + src_pos, chunk); src_pos += chunk; }
+        if (k == 0u) {
+            if (st_prog(off + TRK_POOL_HDR_BYTES, trk_flash_sector_buf + TRK_POOL_HDR_BYTES, 4096u - TRK_POOL_HDR_BYTES) != 0) return -3;
+            if (st_prog(off, &hdr, TRK_POOL_HDR_BYTES) != 0) return -3;
+        } else if (st_prog(off, trk_flash_sector_buf, 4096u) != 0) return -3;
     }
-    if (bp > 0u) {
-        if (sec_off + 4096u > TRK_FLASH_SLOT_STEP) return -4;
-        if (st_erase(off + sec_off) != 0) return -2;
-        if (st_prog(off + sec_off, trk_flash_sector_buf, 4096u) != 0) return -3;
-    }
+    trk_flash_gc(0xFFu);
     trk_flash_scan_slots();
     return 0;
 }
@@ -127,58 +175,26 @@ static int trk_flash_save_slot(uint8_t slot_idx)
 static int trk_flash_load_slot(uint8_t slot_idx)
 {
     uint8_t idx = slot_idx % TRK_FLASH_SLOTS;
-    uint32_t off = TRK_FLASH_BASE + (uint32_t)idx * TRK_FLASH_SLOT_STEP;
-    uint32_t total = sizeof(trk_song_file_t);
-    trk_song_file_t *dst = &g_trk.slot_a;
     if (!flash_ok || !g_trk_ui.flash_valid[idx]) return -1;
-    trk_midi_panic();
-    if (st_read(off, trk_flash_sector_buf, 4096u) != 0) return -2;
-    if (trk_flash_sector_buf[0] == 'T' && trk_flash_sector_buf[1] == 'R' && trk_flash_sector_buf[2] == 'K' && trk_flash_sector_buf[3] == '3') {
-        uint32_t orig = (uint32_t)trk_flash_sector_buf[4] | ((uint32_t)trk_flash_sector_buf[5] << 8) |
-                        ((uint32_t)trk_flash_sector_buf[6] << 16) | ((uint32_t)trk_flash_sector_buf[7] << 24);
-        if (orig < 64u || orig > total) return -3;
-        uint8_t *out = (uint8_t *)dst;
-        uint32_t sec_off = 0u, sp = 8u, dp = 0u;
-        memset(out, 0, total);
-        while (dp < orig) {
-            if (sp + 130u > 4096u && sec_off + 4096u < TRK_FLASH_SLOT_STEP) {
-                uint32_t rem = 4096u - sp;
-                for (uint32_t m = 0u; m < rem; m++) trk_flash_sector_buf[m] = trk_flash_sector_buf[sp + m];
-                sec_off += 4096u;
-                if (st_read(off + sec_off, trk_flash_sector_buf + rem, 4096u - rem) != 0) return -2;
-                sp = 0u;
-            }
-            if (sp >= 4096u) break;
-            uint8_t tag = trk_flash_sector_buf[sp++];
-            if ((tag & 0xC0u) == 0xC0u) {
-                uint32_t cnt4 = (uint32_t)(tag & 0x3Fu) + 1u;
-                if (sp + 4u > 4096u) return -3;
-                for (uint32_t k = 0u; k < cnt4 && dp < orig; k++) {
-                    uint32_t c = orig - dp < 4u ? orig - dp : 4u;
-                    memcpy(out + dp, trk_flash_sector_buf + sp, c);
-                    dp += c;
-                }
-                sp += 4u;
-            } else if (tag & 0x80u) {
-                uint32_t cnt = (uint32_t)(tag & 0x3Fu) + 1u;
-                if (dp + cnt > orig) cnt = orig - dp;
-                if (sp >= 4096u) return -3;
-                memset(out + dp, trk_flash_sector_buf[sp++], cnt);
-                dp += cnt;
-            } else {
-                uint32_t cnt = (uint32_t)(tag & 0x7Fu) + 1u;
-                if (dp + cnt > orig) cnt = orig - dp;
-                if (sp + cnt > 4096u) return -3;
-                memcpy(out + dp, trk_flash_sector_buf + sp, cnt);
-                sp += cnt; dp += cnt;
-            }
-        }
-        dst->magic[0] = TRK_MAGIC_0; dst->magic[1] = TRK_MAGIC_1; dst->magic[2] = TRK_MAGIC_2; dst->magic[3] = TRK_MAGIC_3;
-    } else {
-        if (st_read(off, (uint8_t *)dst, total) != 0) return -2;
-        if (!trk_validate_header(dst, total)) return -3;
+    uint8_t s0 = trk_slot_sec[idx], sc = trk_slot_cnt[idx];
+    if (s0 >= TRK_POOL_SECTORS || sc == 0u || (s0 + sc) > TRK_POOL_SECTORS) return -2;
+    trk_pool_hdr_t hdr;
+    if (st_read(TRK_FLASH_BASE + (uint32_t)s0 * 4096u, &hdr, sizeof(hdr)) != 0) return -2;
+    if (hdr.payload_len == 0u || hdr.payload_len > TRK_MAX_SAVE_BYTES) return -3;
+
+    uint32_t dst_pos = 0u;
+    for (uint8_t k = 0u; k < sc && dst_pos < hdr.payload_len; k++) {
+        uint32_t off = TRK_FLASH_BASE + (uint32_t)(s0 + k) * 4096u;
+        uint32_t data_off = (k == 0u) ? TRK_POOL_HDR_BYTES : 0u;
+        uint32_t avail = 4096u - data_off;
+        uint32_t chunk = (hdr.payload_len - dst_pos < avail) ? (hdr.payload_len - dst_pos) : avail;
+        if (st_read(off + data_off, trk_flash_tx_buf + dst_pos, chunk) != 0) return -2;
+        dst_pos += chunk;
     }
-    memcpy(dst->name, g_trk_ui.flash_names[idx], 9);
+    if (trk_crc32_buf(trk_flash_tx_buf, hdr.payload_len) != hdr.crc32) return -4;
+    trk_midi_panic();
+    if (!trk_deserialize_song(trk_flash_tx_buf, hdr.payload_len)) return -3;
+    memcpy(g_trk.slot_a.name, hdr.name, 9);
     g_trk_ui.loaded_slot[g_trk.active_slot ? 1 : 0] = (int8_t)idx;
     return 0;
 }
@@ -192,8 +208,7 @@ static int trk_name_exists_in_flash(const char *name)
 
 static uint8_t trk_find_free_slot(uint8_t fb)
 {
-    for (uint8_t i = 0; i < TRK_FLASH_SLOTS; i++)
-        if (!g_trk_ui.flash_valid[i]) return i;
+    for (uint8_t i = 0; i < TRK_FLASH_SLOTS; i++) if (!g_trk_ui.flash_valid[i]) return i;
     return fb % TRK_FLASH_SLOTS;
 }
 
@@ -204,34 +219,28 @@ static void trk_prep_save(uint8_t mode, trk_song_file_t *s)
     char c[9]; memcpy(c, s->name, 9);
     uint8_t t = g_trk_ui.flash_slot_sel % TRK_FLASH_SLOTS;
     if (mode == 1 && g_trk_ui.loaded_slot[ri] >= 0) t = (uint8_t)g_trk_ui.loaded_slot[ri];
-    else if (mode == 2) {
-        int g = 999;
-        do { if (!trk_next_version_name(c, c)) break; } while (trk_name_exists_in_flash(c) && g-- > 0);
-        t = trk_find_free_slot(t);
-    } else if (mode == 3) {
-        int g = 999;
-        do { trk_next_song_name(c, c); } while (trk_name_exists_in_flash(c) && g-- > 0);
-        t = trk_find_free_slot(t);
-    }
-    g_trk_ui.confirm_save_mode = mode;
-    g_trk_ui.confirm_target_slot = t;
-    memcpy(g_trk_ui.confirm_name, c, 9);
-    trk_fmt(g_trk_ui.status_msg, 31, "SAVE %.6s #%02u? [OCT+]", c, t + 1u);
+    else if (mode == 2) { int g = 999; do { if (!trk_next_version_name(c, c)) break; } while (trk_name_exists_in_flash(c) && g-- > 0); t = trk_find_free_slot(t); }
+    else if (mode == 3) { int g = 999; do { trk_next_song_name(c, c); } while (trk_name_exists_in_flash(c) && g-- > 0); t = trk_find_free_slot(t); }
+    g_trk_ui.confirm_save_mode = mode; g_trk_ui.confirm_target_slot = t; memcpy(g_trk_ui.confirm_name, c, 9);
+    trk_fmt(g_trk_ui.status_msg, 31, "SAVE %.6s %c%02u? [OCT+]", c, (t < 16u) ? 'A' : 'B', (t % 16u) + 1u);
 }
 
 static void trk_exec_save(trk_song_file_t *s)
 {
-    uint8_t t = g_trk_ui.confirm_target_slot % TRK_FLASH_SLOTS;
-    uint8_t ri = g_trk.active_slot ? 1u : 0u;
+    uint8_t t = g_trk_ui.confirm_target_slot % TRK_FLASH_SLOTS, ri = g_trk.active_slot ? 1u : 0u;
     memcpy(s->name, g_trk_ui.confirm_name, 9); s->magic[0]=TRK_MAGIC_0; s->magic[1]=TRK_MAGIC_1; s->magic[2]=TRK_MAGIC_2; s->magic[3]=TRK_MAGIC_3;
-    g_trk_ui.flash_slot_sel = t;
-    g_trk_ui.confirm_save_mode = 0;
-    if (trk_flash_save_slot(t) == 0) {
+    g_trk_ui.flash_slot_sel = t; g_trk_ui.confirm_save_mode = 0;
+    int rc = trk_flash_save_slot(t);
+    char b_lbl = (t < 16u) ? 'A' : 'B'; uint8_t b_num = (t % 16u) + 1u;
+    if (rc == 0) {
         g_trk_ui.loaded_slot[ri] = (int8_t)t;
-        trk_fmt(g_trk_ui.status_msg, 31, "SAVED #%02u %.6s", t + 1u, s->name);
-    } else trk_strcpy(g_trk_ui.status_msg, "FLASH WRITE ERR");
+        if (g_trk_ui.flash_warn >= 1u) trk_fmt(g_trk_ui.status_msg, 31, "SAVED %c%02u (FLS %u%%!)", b_lbl, b_num, g_trk_ui.flash_used_pct);
+        else trk_fmt(g_trk_ui.status_msg, 31, "SAVED %c%02u %.6s", b_lbl, b_num, s->name);
+    } else if (rc == -5) trk_strcpy(g_trk_ui.status_msg, "FLASH FULL! DEL SLOT");
+    else trk_strcpy(g_trk_ui.status_msg, "FLASH WRITE ERR");
     g_trk_ui.view = VIEW_TRACKER;
 }
+
 /* 3. LCD Framebuffer i Pool/BSS RAM */
 static uint16_t trk_lcd_fb[TRK_LCD_H][TRK_LCD_W] __attribute__((section(".pool"), aligned(4)));
 
@@ -306,7 +315,7 @@ static void trk_hw_poll_inputs(void)
     }
 
     trk_song_file_t *s = &g_trk.slot_a;
-    trk_track_t *tr = &s->patterns[g_trk.sel_pattern].tracks[g_trk.sel_track];
+    trk_track_t *tr = &trk_pat(s, g_trk.sel_pattern)->tracks[g_trk.sel_track];
     int shift_held = ((btns >> panel.btn[B_FX]) & 1u) != 0;
     if (g_trk_ui.confirm_save_mode != 0) {
         if ((b_edge >> panel.btn[B_OCTUP]) & 1u) { trk_exec_save(s); return; }
@@ -516,13 +525,13 @@ static void trk_hw_poll_inputs(void)
             uint8_t ki = (uint8_t)(k % 23u);
             if (g_trk_ui.view == VIEW_TOOLS && ki < 16u) { g_trk_ui.tool_sel = (uint8_t)(ki + (shift_held ? 16u : 0u)); trk_fmt(g_trk_ui.status_msg, 31, "SELECT TOOL %u", g_trk_ui.tool_sel + 1u); }
             else if (rec_held && ki < 16u) {
-                trk_pattern_t *sp = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
+                trk_pattern_t *sp = trk_pat(s, g_trk.sel_pattern);
                 uint8_t any_other = 0;
                 for (uint8_t t = 0; t < 16u; t++) if (t != ki && !sp->tracks[t].mute) any_other = 1u;
                 for (uint8_t t = 0; t < 16u; t++) sp->tracks[t].mute = any_other ? (t != ki ? 1u : 0u) : 0u;
                 trk_fmt(g_trk_ui.status_msg, 31, any_other ? "SOLO TRK %02u" : "UNSOLO ALL", ki + 1u);
             }
-            else if (shift_held && ki < 16u) { trk_track_t *mt = &s->patterns[g_trk.sel_pattern].tracks[ki]; mt->mute ^= 1u; trk_fmt(g_trk_ui.status_msg, 31, "TRK %02u %s", ki + 1u, mt->mute ? "MUTED" : "UNMUTED"); }
+            else if (shift_held && ki < 16u) { trk_track_t *mt = &trk_pat(s, g_trk.sel_pattern)->tracks[ki]; mt->mute ^= 1u; trk_fmt(g_trk_ui.status_msg, 31, "TRK %02u %s", ki + 1u, mt->mute ? "MUTED" : "UNMUTED"); }
             else if (trk_input_key(ki, 1)) { g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u)); trk_fmt(g_trk_ui.status_msg, 31, "STEP %03u SET", g_trk.sel_step + 1u); }
             else { trk_fmt(g_trk_ui.status_msg, 31, "STEP %03u CLEARED", g_trk.sel_step + 1u); }
         }

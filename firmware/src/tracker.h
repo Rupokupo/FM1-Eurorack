@@ -24,12 +24,8 @@ static inline char *trk_strcpy(char *d, const char *s) { char *r = d; while ((*d
 
 #define TRK_MAX_TRACKS   16u
 #define TRK_MAX_STEPS    128u
-#define TRK_CHAIN_MAX    32u
-#if defined(__PI32V2__)
-#define TRK_PATTERNS_MAX 16u
-#else
-#define TRK_PATTERNS_MAX 16u
-#endif
+#define TRK_CHAIN_MAX    64u
+#define TRK_PATTERNS_MAX 64u
 #define TRK_MAGIC_0      'T'
 #define TRK_MAGIC_1      'R'
 #define TRK_MAGIC_2      'K'
@@ -94,8 +90,14 @@ typedef struct {
     uint16_t mute_scenes[8];
     int8_t clk_offset_ms;
     trk_chain_step_t chain[TRK_CHAIN_MAX];
+#if !defined(__PI32V2__)
     trk_pattern_t patterns[TRK_PATTERNS_MAX];
+#endif
 } trk_song_file_t;
+
+#if defined(__PI32V2__)
+#define TRK_RLE_POOL_SIZE (96u * 1024u)
+#endif
 
 typedef struct {
     trk_song_file_t slot_a;
@@ -153,6 +155,13 @@ typedef struct {
     #if defined(__PI32V2__)
     trk_pattern_t pat_snap;
     uint8_t has_pat_snap;
+    trk_pattern_t win_pats[3];
+    uint8_t win_idx[3];
+    uint8_t win_dirty[3];
+    uint8_t rle_pool[TRK_RLE_POOL_SIZE];
+    uint32_t rle_off[TRK_PATTERNS_MAX];
+    uint16_t rle_len[TRK_PATTERNS_MAX];
+    uint32_t rle_used;
 #else
     trk_pattern_t pat_snap[TRK_PATTERNS_MAX];
     uint8_t has_pat_snap[TRK_PATTERNS_MAX];
@@ -162,6 +171,7 @@ typedef struct {
     uint8_t ui_theme;
     uint8_t konami_pos;
     uint8_t midi_thru;
+    uint8_t ram_warn;
 } trk_engine_t;
 
 extern trk_engine_t g_trk;
@@ -171,6 +181,8 @@ uint8_t trk_step_clk_div(uint8_t cur_div, int dir);
 
 void trk_hw_midi_send(uint8_t status, uint8_t d1, uint8_t d2);
 void trk_hw_midi_realtime(uint8_t msg);
+trk_pattern_t *trk_pat(trk_song_file_t *s, uint8_t p);
+uint8_t trk_ram_usage_pct(void);
 void trk_init(void);
 void trk_play(void);
 void trk_stop(uint32_t now_ms);
