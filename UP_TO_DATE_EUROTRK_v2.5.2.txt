@@ -116,3 +116,13 @@ E. VCV Rack 2 Plugin ("Rupokupo") — Main Module + 12HP Expander:
   * Live Scene Randomizer (key 'R' in F9 Performance View + FM-1 Tool) generating
     musical mute combinations while guaranteeing at least 3 active tracks.
 ================================================================================
+
+7. ALREADY IMPLEMENTED IN ENGINE (DO NOT DUPLICATE)
+--------------------------------------------------
+- Interpolated CC / 14-bit CVMOD LFOs & Curves: trk_tool_auto_lfo() + cv_curve
+  (STEP/HOLD, LIN RAMP, EXP PLUCK, LOG SWELL) already exist in tracker.c.
+- MIDI Real-Time Sync (0xFA Start, 0xF8 Clock, 0xFC Stop): already implemented.
+- Per-Track Swing / Groove: trk_groove (GLOBAL, 50%, 58%, 66%, 72% MPC) already exists.
+- 64 Patterns (8,192 steps), 4x4 Live Performance View (F9/Ctrl+L), Note-Preview
+  toggle, 400KB Dynamic Flash Pool, 96KB Live RLE RAM Pool & VCV 12HP Expander
+  (EuroTRKExp) are ALL built and verified on branch v2.5.2-dev.
