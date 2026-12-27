@@ -56,28 +56,8 @@ struct EuroTRKExp : Module {
         if (hasR && rightExpander.producerMessage) { fillOut((EuroTRKExpMsg*)rightExpander.producerMessage); rightExpander.messageFlipRequested = true; }
     }
 };
-struct EuroTRKExpWidget : ModuleWidget {
-    EuroTRKExpWidget(EuroTRKExp* module) {
-        setModule(module);
-        setPanel(createPanel(asset::plugin(pluginInstance, "res/EuroTRKExp.svg")));
-        addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, 0)));
-        addChild(createWidget<ScrewSilver>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, 0)));
-        addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
-        addChild(createWidget<ScrewSilver>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
-        addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(23.5f, 17.5f)), module, EuroTRKExp::LINK_LIGHT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(16.5f, 34.5f)), module, EuroTRKExp::PAT_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(44.5f, 34.5f)), module, EuroTRKExp::TRP_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(16.5f, 45.5f)), module, EuroTRKExp::FILL_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(44.5f, 45.5f)), module, EuroTRKExp::SCENE_INPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(16.5f, 64.5f)), module, EuroTRKExp::CLK1_OUTPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(44.5f, 64.5f)), module, EuroTRKExp::CLK2_OUTPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(16.5f, 75.5f)), module, EuroTRKExp::CLK4_OUTPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(44.5f, 75.5f)), module, EuroTRKExp::CLK8_OUTPUT));
-        for (int i = 0; i < 8; i++)
-            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(11.0f + (i % 4) * 13.0f, (i < 4) ? 95.5f : 112.5f)), module, EuroTRKExp::ACC_OUTPUT + i));
-    }
+struct EuroTRKExpPanel : TransparentWidget {
     void draw(const DrawArgs& args) override {
-        ModuleWidget::draw(args);
         NVGcontext* vg = args.vg;
         auto boxMm = [&](float x, float y, float w, float h, NVGcolor st) {
             Vec p = mm2px(Vec(x, y)), s = mm2px(Vec(w, h));
@@ -120,6 +100,29 @@ struct EuroTRKExpWidget : ModuleWidget {
         outRing(16.5f, 64.5f); outRing(44.5f, 64.5f); outRing(16.5f, 75.5f); outRing(44.5f, 75.5f);
         for (int i = 0; i < 8; i++) outRing(11.0f + (i % 4) * 13.0f, (i < 4) ? 95.5f : 112.5f);
         txtMm(30.48f, 124.2f, 8.8f, nvgRGB(190, 200, 215), NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE, "RUPOKUPO");
+    }
+};
+
+struct EuroTRKExpWidget : ModuleWidget {
+    EuroTRKExpWidget(EuroTRKExp* module) {
+        setModule(module);
+        setPanel(createPanel(asset::plugin(pluginInstance, "res/EuroTRKExp.svg")));
+        auto* pnl = new EuroTRKExpPanel(); pnl->box.pos = Vec(0, 0); pnl->box.size = box.size; addChild(pnl);
+        addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, 0)));
+        addChild(createWidget<ScrewSilver>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, 0)));
+        addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
+        addChild(createWidget<ScrewSilver>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
+        addChild(createLightCentered<SmallLight<GreenLight>>(mm2px(Vec(23.5f, 17.5f)), module, EuroTRKExp::LINK_LIGHT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(16.5f, 34.5f)), module, EuroTRKExp::PAT_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(44.5f, 34.5f)), module, EuroTRKExp::TRP_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(16.5f, 45.5f)), module, EuroTRKExp::FILL_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(44.5f, 45.5f)), module, EuroTRKExp::SCENE_INPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(16.5f, 64.5f)), module, EuroTRKExp::CLK1_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(44.5f, 64.5f)), module, EuroTRKExp::CLK2_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(16.5f, 75.5f)), module, EuroTRKExp::CLK4_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(44.5f, 75.5f)), module, EuroTRKExp::CLK8_OUTPUT));
+        for (int i = 0; i < 8; i++)
+            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(11.0f + (i % 4) * 13.0f, (i < 4) ? 95.5f : 112.5f)), module, EuroTRKExp::ACC_OUTPUT + i));
     }
 };
 Model* modelEuroTRKExp = createModel<EuroTRKExp, EuroTRKExpWidget>("EuroTRKExp");
