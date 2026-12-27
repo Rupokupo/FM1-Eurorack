@@ -161,9 +161,9 @@ struct EuroTRK16 : Module {
         if (inputs[CV_PAT_INPUT].isConnected()) { uint8_t np=(uint8_t)(clamp(inputs[CV_PAT_INPUT].getVoltage()/10.f,0.f,0.999f)*16.f); if(np!=(g_trk.sel_pattern%TRK_PATTERNS_MAX)) g_trk.sel_pattern=np; }
         if (inputs[CV_TRP_INPUT].isConnected()) { static int8_t lastTr=0; int8_t nt=(int8_t)std::round(clamp(inputs[CV_TRP_INPUT].getVoltage(),-5.f,5.f)*4.8f); if(nt!=lastTr){ trk_tool_transpose(nt-lastTr); lastTr=nt; } }
         EuroTRKExpMsg* em = nullptr;
-        if (rightExpander.module && rightExpander.module->model == modelEuroTRKExp && rightExpander.consumerMessage)
+        if (rightExpander.module && rightExpander.module->model && rightExpander.module->model->slug == "EuroTRKExp" && rightExpander.consumerMessage)
             em = (EuroTRKExpMsg*)rightExpander.consumerMessage;
-        else if (leftExpander.module && leftExpander.module->model == modelEuroTRKExp && leftExpander.consumerMessage)
+        else if (leftExpander.module && leftExpander.module->model && leftExpander.module->model->slug == "EuroTRKExp" && leftExpander.consumerMessage)
             em = (EuroTRKExpMsg*)leftExpander.consumerMessage;
         if (em) {
             if (em->patConnected && (em->patSelect % TRK_PATTERNS_MAX) != (g_trk.sel_pattern % TRK_PATTERNS_MAX))
@@ -186,8 +186,8 @@ struct EuroTRK16 : Module {
         bool clkEdge = (clkV > 5.f && !prevClkHigh);
         prevClkHigh = (clkV > 5.f);
         auto sendToExp = [&](EuroTRKExpMsg* dst) { dst->linked = true; dst->playing = (g_trk.playing != 0u); dst->masterClk = clkEdge; dst->accentMask = expAccMask; };
-        if (rightExpander.module && rightExpander.module->model == modelEuroTRKExp && rightExpander.producerMessage) { sendToExp((EuroTRKExpMsg*)rightExpander.producerMessage); rightExpander.messageFlipRequested = true; }
-        if (leftExpander.module && leftExpander.module->model == modelEuroTRKExp && leftExpander.producerMessage) { sendToExp((EuroTRKExpMsg*)leftExpander.producerMessage); leftExpander.messageFlipRequested = true; }
+        if (rightExpander.module && rightExpander.module->model && rightExpander.module->model->slug == "EuroTRKExp" && rightExpander.producerMessage) { sendToExp((EuroTRKExpMsg*)rightExpander.producerMessage); rightExpander.messageFlipRequested = true; }
+        if (leftExpander.module && leftExpander.module->model && leftExpander.module->model->slug == "EuroTRKExp" && leftExpander.producerMessage) { sendToExp((EuroTRKExpMsg*)leftExpander.producerMessage); leftExpander.messageFlipRequested = true; }
         expAccMask = 0u;
         if ((++uiDiv & 7u) != 0u) return;
         outputs[VOCT_OUTPUT].setChannels(16); outputs[GATE_OUTPUT].setChannels(16); outputs[CVMOD_OUTPUT].setChannels(16);

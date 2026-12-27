@@ -1,38 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://w3.org" width="60.96mm" height="128.5mm" viewBox="0 0 60.96 128.5">
-  <rect x="0" y="0" width="60.96" height="128.5" fill="#181c24"/>
-  <rect x="0.6" y="0.6" width="59.76" height="127.3" fill="none" stroke="#364052" stroke-width="0.6"/>
-  <text x="30.48" y="8.5" fill="#78ebff" font-family="monospace" font-size="3.4" font-weight="bold" text-anchor="middle">EUROTRK EXP</text>
-  <text x="30.48" y="13.0" fill="#9aa8bd" font-family="monospace" font-size="2.2" text-anchor="middle">12HP CV / CLK / ACC</text>
-  <text x="36.0" y="18.2" fill="#98f5be" font-family="monospace" font-size="2.2" text-anchor="start">LINK</text>
-
-  <!-- CV CONTROL SECTION -->
-  <rect x="3.5" y="21.0" width="53.96" height="27.5" rx="1.5" fill="#212733" stroke="#3c485c" stroke-width="0.4"/>
-  <text x="30.48" y="24.5" fill="#ffd750" font-family="monospace" font-size="2.3" font-weight="bold" text-anchor="middle">CV PERFORMANCE CTRL</text>
-  <text x="16.5" y="29.0" fill="#d0dae8" font-family="monospace" font-size="2.1" text-anchor="middle">PAT SEL</text>
-  <text x="44.5" y="29.0" fill="#d0dae8" font-family="monospace" font-size="2.1" text-anchor="middle">ROOT TRP</text>
-  <text x="16.5" y="40.5" fill="#d0dae8" font-family="monospace" font-size="2.1" text-anchor="middle">FILL IN</text>
-  <text x="44.5" y="40.5" fill="#d0dae8" font-family="monospace" font-size="2.1" text-anchor="middle">SCENE CV</text>
-
-  <!-- CLOCK DIVIDERS SECTION -->
-  <rect x="3.5" y="51.0" width="53.96" height="27.5" rx="1.5" fill="#1d2430" stroke="#3c485c" stroke-width="0.4"/>
-  <text x="30.48" y="54.5" fill="#78ebff" font-family="monospace" font-size="2.3" font-weight="bold" text-anchor="middle">MASTER CLOCK DIV</text>
-  <text x="16.5" y="59.0" fill="#d0dae8" font-family="monospace" font-size="2.1" text-anchor="middle">CLK /1</text>
-  <text x="44.5" y="59.0" fill="#d0dae8" font-family="monospace" font-size="2.1" text-anchor="middle">CLK /2</text>
-  <text x="16.5" y="70.5" fill="#d0dae8" font-family="monospace" font-size="2.1" text-anchor="middle">CLK /4</text>
-  <text x="44.5" y="70.5" fill="#d0dae8" font-family="monospace" font-size="2.1" text-anchor="middle">CLK /8</text>
-
-  <!-- ACCENT TRIGGERS SECTION -->
-  <rect x="3.5" y="81.0" width="53.96" height="41.0" rx="1.5" fill="#23202d" stroke="#4a405c" stroke-width="0.4"/>
-  <text x="30.48" y="84.5" fill="#ff96b4" font-family="monospace" font-size="2.3" font-weight="bold" text-anchor="middle">TRACK ACCENT OUTS</text>
-  <text x="11.0" y="88.5" fill="#d0dae8" font-family="monospace" font-size="1.9" text-anchor="middle">ACC 1</text>
-  <text x="24.0" y="88.5" fill="#d0dae8" font-family="monospace" font-size="1.9" text-anchor="middle">ACC 2</text>
-  <text x="37.0" y="88.5" fill="#d0dae8" font-family="monospace" font-size="1.9" text-anchor="middle">ACC 3</text>
-  <text x="50.0" y="88.5" fill="#d0dae8" font-family="monospace" font-size="1.9" text-anchor="middle">ACC 4</text>
-  <text x="11.0" y="105.0" fill="#d0dae8" font-family="monospace" font-size="1.9" text-anchor="middle">ACC 5</text>
-  <text x="24.0" y="105.0" fill="#d0dae8" font-family="monospace" font-size="1.9" text-anchor="middle">ACC 6</text>
-  <text x="37.0" y="105.0" fill="#d0dae8" font-family="monospace" font-size="1.9" text-anchor="middle">ACC 7</text>
-  <text x="50.0" y="105.0" fill="#d0dae8" font-family="monospace" font-size="1.9" text-anchor="middle">ACC 8</text>
-
-  <text x="30.48" y="125.5" fill="#8896ab" font-family="monospace" font-size="2.2" font-weight="bold" text-anchor="middle">RUPOKUPO</text>
+<svg width="60.96mm" height="128.5mm" viewBox="0 0 60.96 128.5" xmlns="http://w3.org">
+  <defs><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3c4149"/><stop offset="100%" stop-color="#282b31"/></linearGradient></defs>
+  <rect width="60.96" height="128.5" fill="url(#metal)"/>
 </svg>
