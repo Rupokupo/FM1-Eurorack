@@ -82,8 +82,14 @@ struct EuroTRKExpWidget : ModuleWidget {
         auto boxMm = [&](float x, float y, float w, float h, NVGcolor st) {
             Vec p = mm2px(Vec(x, y)), s = mm2px(Vec(w, h));
             nvgBeginPath(vg); nvgRoundedRect(vg, p.x, p.y, s.x, s.y, 4.f);
-            nvgFillColor(vg, nvgRGBA(16, 20, 26, 135)); nvgFill(vg);
+            nvgFillColor(vg, nvgRGB(22, 25, 30)); nvgFill(vg);
             nvgStrokeColor(vg, st); nvgStrokeWidth(vg, 1.1f); nvgStroke(vg);
+        };
+        auto outRing = [&](float x, float y) {
+            Vec c = mm2px(Vec(x, y));
+            nvgBeginPath(vg); nvgCircle(vg, c.x, c.y, 13.5f);
+            nvgFillColor(vg, nvgRGBA(225, 232, 242, 36)); nvgFill(vg);
+            nvgStrokeColor(vg, nvgRGBA(225, 232, 242, 160)); nvgStrokeWidth(vg, 1.0f); nvgStroke(vg);
         };
         auto txtMm = [&](float x, float y, float sz, NVGcolor col, int al, const char* s) {
             Vec p = mm2px(Vec(x, y)); nvgFontSize(vg, sz); nvgFillColor(vg, col); nvgTextAlign(vg, al); nvgText(vg, p.x, p.y, s, nullptr);
@@ -111,6 +117,8 @@ struct EuroTRKExpWidget : ModuleWidget {
             txtMm(11.0f + i * 13.0f, 88.6f, 7.0f, nvgRGB(220, 226, 235), NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE, L1[i]);
             txtMm(11.0f + i * 13.0f, 105.6f, 7.0f, nvgRGB(220, 226, 235), NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE, L2[i]);
         }
+        outRing(16.5f, 64.5f); outRing(44.5f, 64.5f); outRing(16.5f, 75.5f); outRing(44.5f, 75.5f);
+        for (int i = 0; i < 8; i++) outRing(11.0f + (i % 4) * 13.0f, (i < 4) ? 95.5f : 112.5f);
         txtMm(30.48f, 124.2f, 8.8f, nvgRGB(190, 200, 215), NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE, "RUPOKUPO");
     }
 };
