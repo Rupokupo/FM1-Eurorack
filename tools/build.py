@@ -91,27 +91,14 @@ def tc_all(*cmds):
 
 
 def generate():
-    """generated headers (UI fonts, icons, keycaps, palettes, tables, samples)"""
+    """generated headers (only felucca_tables.h is needed for EuroTRK FM-1)"""
     GEN.mkdir(parents=True, exist_ok=True)
-    for old in ("felucca_font.h", "felucca_icons.h"):     # headers of the bitmap font and icon atlas
-        (GEN / old).unlink(missing_ok=True)
     tools = SRC / "tools"
-    cmds = [[tools / "gen_aa_font.py", GEN / "ui_fonts.h", "--preset", "inter-tight"],
-            [tools / "gen_aa_icons.py", GEN / "ui_icons.h"],
-            [tools / "gen_aa_keycaps.py", GEN / "ui_keycaps.h"],
-            [tools / "gen_ui_palettes.py", GEN / "ui_palettes.h"],
-            [tools / "gen_tables.py", GEN / "felucca_tables.h"],
-            [tools / "gen_fm6_patches.py", GEN / "felucca_fm6.h"],
-            [tools / "gen_samples.py", GEN / "felucca_samples.h"]]
-    procs = [subprocess.Popen([sys.executable, *map(str, c)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              text=True) for c in cmds]
-    failed = []
-    for c, p in zip(cmds, procs):
-        sys.stdout.write(p.communicate()[0])
-        if p.returncode:
-            failed.append(c[0].name)
-    if failed:
-        raise SystemExit(f"build: {', '.join(failed)} failed")
+    r = subprocess.run([sys.executable, str(tools / "gen_tables.py"), str(GEN / "felucca_tables.h")],
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    sys.stdout.write(r.stdout)
+    if r.returncode:
+        raise SystemExit("build: gen_tables.py failed")
 
 
 # ---- update loader
