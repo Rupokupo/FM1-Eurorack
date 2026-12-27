@@ -538,7 +538,8 @@ struct EuroTRKDisplay : TransparentWidget {
         grpBox(122.0f, 50.3f, 82.2f, 40.5f, nvgRGBA(80, 235, 145, 150));
         grpBox(122.0f, 92.1f, 82.2f, 29.2f, nvgRGBA(255, 195, 70, 150));
         grpBox(205.8f,  8.5f, 34.4f, 112.8f, nvgRGBA(215, 130, 255, 150));
-        txt(vg, 61.0f, 6.2f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1");
+        txt(vg, 61.0f, 6.2f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.2");
+        txt(vg, 61.0f, 124.8f, 8.8f, nvgRGB(190, 200, 215), NVG_ALIGN_CENTER, "RUPOKUPO");
         txt(vg, 163.1f, 11.4f, 7.6f, cyan, NVG_ALIGN_CENTER, "SYSTEM & SONG");
         txt(vg, 163.1f, 53.2f, 7.6f, grn, NVG_ALIGN_CENTER, "ENGINE & TRACK");
         txt(vg, 163.1f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_CENTER, "STEP & NOTE");
