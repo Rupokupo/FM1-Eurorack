@@ -343,8 +343,8 @@ static void trk_hw_poll_inputs(void)
             trk_set_active_tracks((uint8_t)(nt < 1 ? 1 : (nt > 16 ? 16 : nt)));
             trk_fmt(g_trk_ui.status_msg, 31, "TRACKS: %u", s->active_tracks);
         } else {
-            if (k1 > 0 && g_trk.sel_track + 1u < s->active_tracks) g_trk.sel_track++;
-            else if (k1 < 0 && g_trk.sel_track > 0u) g_trk.sel_track--;
+            if (k1 > 0 && g_trk.sel_track + 1u < s->active_tracks) { g_trk.sel_track++; trk_preview_cursor(); }
+            else if (k1 < 0 && g_trk.sel_track > 0u) { g_trk.sel_track--; trk_preview_cursor(); }
         }
     }
 
@@ -352,7 +352,7 @@ static void trk_hw_poll_inputs(void)
     if (k2 != 0) {
         if (g_trk_ui.view == VIEW_TOOLS) {
             int j = shift_held ? 5 : 1;
-            g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + (k2 > 0 ? j : (32 - j))) % 32u);
+            g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + (k2 > 0 ? j : (32 - j))) % 39u);
         }
         else if (g_trk_ui.view == VIEW_FILES)
             g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + (k2 > 0 ? 1 : 10)) % 11u);
@@ -368,6 +368,7 @@ static void trk_hw_poll_inputs(void)
             int32_t next_row = (int32_t)g_trk.sel_step + (k2 > 0 ? step_jump : -step_jump);
             while (next_row < 0) next_row += 128;
             g_trk.sel_step = (uint8_t)(next_row % 128);
+            trk_preview_cursor();
         }
     }
 
@@ -412,6 +413,10 @@ static void trk_hw_poll_inputs(void)
 
     g_trk.momentary_fill = (uint8_t)(((shift_held && (((btns >> panel.btn[B_PLAY]) & 1u) != 0)) ||
                                       (g_trk_ui.view == VIEW_PERFORM && (((btns >> panel.btn[B_OCTDN]) & 1u) != 0))) && g_trk.playing);
+    if ((b_edge >> panel.btn[B_PLAY]) & 1u && shift_held && !g_trk.playing) {
+        g_trk.note_preview ^= 1u;
+        trk_fmt(g_trk_ui.status_msg, 31, "PREVIEW: %s", g_trk.note_preview ? "ON" : "OFF (SILENT)");
+    }
     if ((b_edge >> panel.btn[B_PLAY]) & 1u && !shift_held) {
         if (g_trk.playing) { trk_stop(fm1_ms); trk_fmt(g_trk_ui.status_msg, 31, "STOPPED"); }
         else { trk_play(); trk_fmt(g_trk_ui.status_msg, 31, "PLAYING"); }
@@ -446,7 +451,7 @@ static void trk_hw_poll_inputs(void)
         g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
         trk_fmt(g_trk_ui.status_msg, 31, "TIE (===) SET");
     } else if ((b_edge >> panel.btn[B_OCTDN]) & 1u) {
-        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 37u) % 38u);
+        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 38u) % 39u);
         else if (g_trk_ui.view == VIEW_FILES) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 10u) % 11u);
         else if (g_trk_ui.view == VIEW_HELP) g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + 5u) % 6u);
         else if (shift_held) { tr->length = tr->length > 1u ? tr->length - 1u : 128u; trk_fmt(g_trk_ui.status_msg, 31, "LEN: %u STEPS", tr->length); }
@@ -494,6 +499,7 @@ static void trk_hw_poll_inputs(void)
                 case 35: if (v&1) trk_pattern_reload(); else trk_pattern_snapshot(); break;
                 case 36: trk_tool_step_rec((uint8_t)(v&1)); break;
                 case 37: { uint8_t lim = g_trk.c64_unlocked ? 4u : 3u; g_trk.ui_theme = (uint8_t)((v + 40) % lim); } break;
+                case 38: g_trk.note_preview ^= 1u; break;
             }
             g_trk_ui.view = VIEW_TRACKER;
             trk_fmt(g_trk_ui.status_msg, 31, "TOOL %u APPLIED", idx + 1u);

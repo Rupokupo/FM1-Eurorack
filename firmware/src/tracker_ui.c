@@ -300,7 +300,8 @@ static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             case 34: { static const char *CS[4]={"OFF","FAST","MED","SLOW"}; trk_fmt(line, 35, "35. CV SLEW   <%s>", CS[(v+40)%4]); break; }
             case 35: trk_fmt(line, 35, "36. PAT RELOAD<%s>", (v&1)?"RELOAD!":"SNAP"); break;
             case 36: trk_fmt(line, 35, "37. STEP REC  <%s>", (v&1)?"ON":"OFF"); break;
-            default: { static const char *TH[4]={"BUNKER","GREY","DARK","C64 SID"}; uint8_t lim=g_trk.c64_unlocked?4u:3u; trk_fmt(line, 35, "38. UI THEME  <%s>", TH[(v+40)%lim]); break; }
+            case 37: { static const char *TH[4]={"BUNKER","GREY","DARK","C64 SID"}; uint8_t lim=g_trk.c64_unlocked?4u:3u; trk_fmt(line, 35, "38. UI THEME  <%s>", TH[(v+40)%lim]); break; }
+            default: trk_fmt(line, 35, "39. NOTE PREV <%s>", g_trk.note_preview ? "ON" : "OFF"); break;
         }
         fill_rect(fb, 4, y, TRK_LCD_W - 8, 16, bg);
         draw_str(fb, 8, y + 4, line, fg, bg);

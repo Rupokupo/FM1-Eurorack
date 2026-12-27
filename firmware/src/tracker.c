@@ -83,6 +83,7 @@ static size_t trk_rle_pack_raw(const uint8_t *raw, size_t raw_len, uint8_t *dst,
     return out;
 }
 
+#if defined(__PI32V2__)
 static int trk_rle_unpack_raw(const uint8_t *src, size_t len, uint8_t *out, size_t orig) {
     size_t sp = 0u, dp = 0u;
     while (sp < len && dp < orig) {
@@ -110,7 +111,6 @@ static int trk_rle_unpack_raw(const uint8_t *src, size_t len, uint8_t *out, size
     return (dp == orig) ? 1 : 0;
 }
 
-#if defined(__PI32V2__)
 static uint8_t trk_rle_scratch[sizeof(trk_pattern_t) + 64u] __attribute__((section(".pool")));
 static void trk_rle_compact(void) {
     uint32_t wp = 0u;
@@ -761,9 +761,12 @@ int trk_input_key(uint8_t key_idx, uint8_t is_down)
         tr->steps[st_idx].note = note;
         tr->steps[st_idx].active = 1u;
         tr->steps[st_idx].tie = 0u;
-        send_note_on(ch, note);
-        g_trk.active_note[g_trk.sel_track] = note;
-        g_trk.gate_samples_left[g_trk.sel_track] = 8820u;
+        if (g_trk.note_preview) {
+            if (g_trk.active_note[g_trk.sel_track] != 0xFFu) send_note_off(ch, g_trk.active_note[g_trk.sel_track]);
+            send_note_on(ch, note);
+            g_trk.active_note[g_trk.sel_track] = note;
+            g_trk.gate_samples_left[g_trk.sel_track] = 6615u;
+        }
         return 1;
     } else if (tr->type == TRK_TYPE_NOTE) {
         send_note_off(ch, note);
@@ -1407,6 +1410,21 @@ int trk_import_mid(const uint8_t *buf, size_t fsize) {
     return npats;
 }
 
+
+void trk_preview_cursor(void) {
+    if (!g_trk.note_preview || g_trk.playing) return;
+    trk_track_t *tr = cur_track();
+    uint8_t st_idx = g_trk.sel_step % TRK_MAX_STEPS;
+    trk_step_t *st = &tr->steps[st_idx];
+    uint8_t ch = tr->midi_ch & 0x0Fu, ti = g_trk.sel_track % TRK_MAX_TRACKS;
+    if (g_trk.active_note[ti] != 0xFFu) { send_note_off(ch, g_trk.active_note[ti]); g_trk.active_note[ti] = 0xFFu; }
+    if (st->active && tr->type != TRK_TYPE_CVMOD && tr->type != TRK_TYPE_CLK) {
+        uint8_t n = (tr->type == TRK_TYPE_TRIG) ? (tr->clk_note & 0x7Fu) : (st->note & 0x7Fu);
+        send_note_on(ch, n);
+        g_trk.active_note[ti] = n;
+        g_trk.gate_samples_left[ti] = 6615u;
+    }
+}
 
 void trk_step_cursor(int delta) {
     trk_song_file_t *s = cur_song();
