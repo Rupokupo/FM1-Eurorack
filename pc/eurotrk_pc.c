@@ -586,7 +586,7 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     }
     if (msg == WM_CLOSE) { g_confirm_quit = 1; InvalidateRect(hw, NULL, FALSE); return 0; }
     if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && wp == VK_F10) { g_show_help = !g_show_help; InvalidateRect(hw, NULL, FALSE); return 0; }
-    if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && wp == VK_F9 && ((GetKeyState(VK_MENU)&0x8000)!=0)) { g_perf_ui = !g_perf_ui; InvalidateRect(hw, NULL, FALSE); return 0; }
+    if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && ((wp == VK_F9 && (GetKeyState(VK_MENU)&0x8000)==0) || (wp == 'L' && (GetKeyState(VK_CONTROL)&0x8000)!=0))) { g_perf_ui = !g_perf_ui; InvalidateRect(hw, NULL, FALSE); return 0; }
     if (g_perf_ui && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)) {
         trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
         trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];

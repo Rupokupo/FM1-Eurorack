@@ -255,7 +255,7 @@ struct EuroTRKDisplay : TransparentWidget {
     bool handleKey(int k, int mods) {
         bool ctrl = (mods & GLFW_MOD_CONTROL) != 0, alt = (mods & GLFW_MOD_ALT) != 0, sh = (mods & GLFW_MOD_SHIFT) != 0;
         if (k == GLFW_KEY_F10) { g_vcv_help = !g_vcv_help; return true; }
-        if (alt && k == GLFW_KEY_F9) { g_vcv_perf = !g_vcv_perf; return true; }
+        if ((!alt && k == GLFW_KEY_F9) || (ctrl && k == GLFW_KEY_L)) { g_vcv_perf = !g_vcv_perf; return true; }
         if (g_vcv_perf) {
             trk_song_file_t* ps = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
             trk_pattern_t* pp = &ps->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
@@ -372,7 +372,7 @@ struct EuroTRKDisplay : TransparentWidget {
             }
             nvgFontSize(vg, 8.5f);
             nvgFillColor(vg, g_trk.momentary_fill ? nvgRGB(255,230,80) : nvgRGB(190,210,230));
-            nvgText(vg, sp.x + 8.f, sp.y + ss.y - 13.f, "[1-0]Mute [S]Solo [F1-8]Scene [+/-]Queue [F]Fill [Alt+F9]Exit", nullptr);
+            nvgText(vg, sp.x + 8.f, sp.y + ss.y - 13.f, "[1-0]Mute [S]Solo [F1-8]Scene [+/-]Queue [F]Fill [F9]Exit", nullptr);
             return;
         }
         if (g_vcv_help) {
@@ -664,7 +664,7 @@ struct EuroTRK16Widget : ModuleWidget {
             system::openBrowser(asset::plugin(pluginInstance, "EuroTRK-VCV-v2.5.1-Manual-SWE.txt"));
         }));
         menu->addChild(createMenuItem("Toggle Quick Reference on LCD", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }));
-        menu->addChild(createMenuItem("Toggle Live Performance View (Mute / Solo / Queue)", "Alt+F9", []() { g_vcv_perf = !g_vcv_perf; g_vcv_help = false; }));
+        menu->addChild(createMenuItem("Toggle Live Performance View (Mute / Solo / Queue)", "F9", []() { g_vcv_perf = !g_vcv_perf; g_vcv_help = false; }));
         menu->addChild(createMenuItem("Load .TRK Song...", "", [=]() {
             osdialog_filters* flt = osdialog_filters_parse("EuroTRK Song:trk,TRK");
             char* path = osdialog_file(OSDIALOG_OPEN, nullptr, nullptr, flt); osdialog_filters_free(flt);

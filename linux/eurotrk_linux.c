@@ -378,7 +378,7 @@ int main(int argc, char **argv) { int g_fs = 0;
                 trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
                 trk_track_t *tr = &pat->tracks[g_trk.sel_track];
                 trk_step_t *st = &tr->steps[g_trk.sel_step];
-                if (alt && ks == XK_F9) { g_perf_ui ^= 1; dirty = 1; }
+                if ((!alt && ks == XK_F9) || (ctrl && (ks == XK_l || ks == XK_L))) { g_perf_ui ^= 1; dirty = 1; }
                 else if (g_perf_ui) {
                     int sh = (ev.xkey.state & ShiftMask) != 0;
                     if (ks == XK_Escape || ks == XK_F9) g_perf_ui = 0;
