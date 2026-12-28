@@ -187,6 +187,7 @@ static void render_ui(void *ren) {
             draw_str(ren, bx + 8, by + 12, (i == g_trk.sel_track) ? 0xFFE066 : 0xFFFFFF, l1);
             draw_str(ren, bx + 8, by + 40, 0xA8B5C8, l2);
         }
+        }
     } else if (g_view == 2) {
         trk_track_t *tr = &pat->tracks[g_trk.sel_track];
         static const char *TN[4] = {"NOTE","DRUM","CLK","CVMD"};
@@ -277,6 +278,7 @@ static void handle_action(int btn, int down, int a_held, int sel_held) {
         else if (btn == 2) { int any_other = 0; for (int k = 0; k < 16; k++) if (k != g_trk.sel_track && !pat->tracks[k].mute) any_other = 1; for (int k = 0; k < 16; k++) pat->tracks[k].mute = (uint8_t)(any_other ? (k != g_trk.sel_track) : 0); }
         else if (btn == 3) g_trk.momentary_fill = 1u;
         else if (btn == 5) { trk_scene_randomize(); strcpy(g_status, "Randomized Live Mute Scene!"); }
+        }
     } else if (g_view == 2) {
         if (btn == 11) g_fx_row = (g_fx_row + 9) % 10;
         else if (btn == 12) g_fx_row = (g_fx_row + 1) % 10;
