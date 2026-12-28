@@ -294,7 +294,7 @@ static void handle_action(int btn, int down, int a_held, int sel_held) {
             else if (g_fx_row == 8) { trk_tool_euclidean(5u, 16u, 0u); strcpy(g_status, "Euclidean 5/16 applied!"); }
             else if (g_fx_row == 9) rescan_alsa_midi();
         }
-    } else {
+    else {
         if (btn == 11) g_file_row = (g_file_row + 6) % 7;
         else if (btn == 12) g_file_row = (g_file_row + 1) % 7;
         else if (btn == 0) {
