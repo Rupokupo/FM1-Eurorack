@@ -72,10 +72,7 @@ static void rescan_alsa_midi(void) {
     strcpy(g_midi_name, "NONE (PLUG USB-MIDI)");
     if (!psnd_rawmidi_open) return;
     for (int c = 0; c < 8; c++) for (int d = 0; d < 4; d++) {
-        char node[32], dev[24];
-        snprintf(node, sizeof(node), "/dev/snd/midiC%dD%d", c, d);
-        if (access(node, F_OK) != 0) continue;
-        snprintf(dev, sizeof(dev), "hw:%d,%d", c, d);
+        char node[32], dev[24]; snprintf(node, sizeof(node), "/dev/snd/midiC%dD%d", c, d); if (access(node, F_OK) != 0) continue; snprintf(dev, sizeof(dev), "hw:%d,%d", c, d);
         if (psnd_rawmidi_open(NULL, &g_midi_out, dev, 2) == 0 && g_midi_out) {
             snprintf(g_midi_name, sizeof(g_midi_name), "ALSA USB-MIDI (%s)", dev); return;
         }
@@ -187,7 +184,6 @@ static void render_ui(void *ren) {
             draw_str(ren, bx + 8, by + 12, (i == g_trk.sel_track) ? 0xFFE066 : 0xFFFFFF, l1);
             draw_str(ren, bx + 8, by + 40, 0xA8B5C8, l2);
         }
-        }
     } else if (g_view == 2) {
         trk_track_t *tr = &pat->tracks[g_trk.sel_track];
         static const char *TN[4] = {"NOTE","DRUM","CLK","CVMD"};
@@ -220,8 +216,9 @@ static void render_ui(void *ren) {
             if (r == g_file_row) fill_rect(ren, 12, y - 4, 616, 32, pnl);
             draw_str(ren, 20, y + 4, (r == g_file_row) ? 0xFFE066 : 0xDCE4EE, items[r]);
         }
-    } else {
-        const char *help[11] = {
+    }
+    else {
+        const char *help[10] = {
             "ANBERNIC RG35XX H / RG40XX H - QUICK CONTROLS:",
             "D-PAD          : MOVE CURSOR (STEP / TRACK T01-T16)",
             "A (OR Z/ENTER) : WRITE OR TOGGLE NOTE / CONFIRM",
@@ -231,11 +228,9 @@ static void render_ui(void *ren) {
             "Y (OR V)       : NOTE AUDITION (STOP) / HOLD FILL (PLAY)",
             "L1 / R1        : SWITCH VIEW (TRACK / PERF / FX / FILES / HELP)",
             "START (SPACE)  : PLAY / STOP (SELECT+START = MIDI PANIC)",
-            "RIGHT STICK Y  : LIVE 4-CC MACRO KNOB (CUTOFF/RESO/ATK/DEC)",
-            "MENU / SELECT+MENU : CYCLE THEME (INCL. C64) / QUIT APP"
+            "RIGHT STICK Y  : LIVE 4-CC MACRO KNOB (CUTOFF/RESO/ATK/DEC)"
         };
-        for (int r = 0; r < 11; r++)
-            draw_str(ren, 12, 60 + r * 34, (r == 0) ? 0xFFE066 : 0xDCE4EE, help[r]);
+        for (int r = 0; r < 10; r++) draw_str(ren, 12, 62 + r * 36, (r == 0) ? 0xFFE066 : 0xDCE4EE, help[r]);
     }
     fill_rect(ren, 0, 448, 640, 32, pnl);
     draw_str(ren, 8, 456, 0xFFE066, g_status);
@@ -278,7 +273,6 @@ static void handle_action(int btn, int down, int a_held, int sel_held) {
         else if (btn == 2) { int any_other = 0; for (int k = 0; k < 16; k++) if (k != g_trk.sel_track && !pat->tracks[k].mute) any_other = 1; for (int k = 0; k < 16; k++) pat->tracks[k].mute = (uint8_t)(any_other ? (k != g_trk.sel_track) : 0); }
         else if (btn == 3) g_trk.momentary_fill = 1u;
         else if (btn == 5) { trk_scene_randomize(); strcpy(g_status, "Randomized Live Mute Scene!"); }
-        }
     } else if (g_view == 2) {
         if (btn == 11) g_fx_row = (g_fx_row + 9) % 10;
         else if (btn == 12) g_fx_row = (g_fx_row + 1) % 10;
@@ -295,7 +289,7 @@ static void handle_action(int btn, int down, int a_held, int sel_held) {
             else if (g_fx_row == 8) { trk_tool_euclidean(5u, 16u, 0u); strcpy(g_status, "Euclidean 5/16 applied!"); }
             else if (g_fx_row == 9) rescan_alsa_midi();
         }
-    else {
+    } else {
         if (btn == 11) g_file_row = (g_file_row + 6) % 7;
         else if (btn == 12) g_file_row = (g_file_row + 1) % 7;
         else if (btn == 0) {
