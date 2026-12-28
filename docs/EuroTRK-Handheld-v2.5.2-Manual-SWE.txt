@@ -1,0 +1,57 @@
+EUROTRK v2.5.2 — ANBERNIC RG35XX H & RG40XX H MANUAL (SVENSKA)
+================================================================================
+1. ÖVERSIKT & LJUDLÖS PROFFS-DESIGN
+EUROTRK Handheld förvandlar din Anbernic RG35XX H eller RG40XX H (640x480,
+muOS / Knulli / PortMaster) till en renodlad 16-spårs Eurorack- & MIDI-sekvenser.
+Den genererar INGET internt ljud — 100 % av processorkraften går till stenhård
+24 PPQN MIDI-klocka, 14-bitars CVMOD och 16 spårs sekvensering.
+
+2. INSTALLATION (PORTMASTER / MUOS / KNULLI)
+* Kopiera `EuroTRK.sh` och mappen `EuroTRK/` (med `EuroTRK-Anbernic-arm64`) till
+  `/mnt/mmc/ROMS/Ports/` (muOS) eller `/userdata/roms/ports/` (Knulli).
+* Koppla valfri USB-MIDI-synt, MIDI-interface eller MIDI-till-CV-modul (t.ex.
+  Behringer CM1A / Doepfer MCV4) till den övre USB-C OTG-porten.
+
+3. KNAPPAR (RG35XX H & RG40XX H)
+* D-PAD          : Flytta markör (Steg / Spår T01-T16)
+* A              : Skriv eller slå av/på not (upprepar senaste ton) / Bekräfta
+* A + D-PAD      : Tonhöjd +/-1 halvton (Upp/Ner) eller +/-1 oktav (Vänster/Höger)
+* B              : Radera steg eller gör Tie (===)
+* X              : Cykla steg-FX: Accent (!) -> Glide (G) -> Ratchet (R)
+* Y              : Provlyssna not (vid stopp) / Håll inne för Momentary FILL
+* L1 / R1        : Byt vy: [1:TRACK] [2:PERF] [3:FX] [4:FILES] [5:HELP]
+* L2 / R2        : Byt Pattern P01-P64 (köar taktsynkat byte vid uppspelning)
+* START          : Play / Stop (skickar MIDI 0xFA Start / 0xFC Stop)
+* SELECT + START : MIDI Panic / All Notes Off
+* SELECT + A     : Slå på/av USB-MIDI In Step Record (spelar in not + anslag)
+* SELECT + B     : Ångra senaste ändring (Undo)
+* SELECT + X / Y : Kopiera spår / Klistra in spår
+* SELECT (i 2:PERF): Live Scene Randomizer (garanterar minst 3 aktiva spår)
+* HÖGER SPAK UPP/NER: Live 4-CC Macro-ratt (Cutoff, Reso, Attack, Decay)
+* MENU / SEL+MENU: Byt färgtema (Dark / Teal / Amber / C64 SID6581) / Avsluta
+
+================================================================================
+NYHETER I EUROTRK v2.5.2 (ALLA 6 PLATTFORMAR — LJUDLÖS PROFFS-SEKVENSER)
+================================================================================
+* 100 % LJUDLÖS ARKITEKTUR: Renodlad Eurorack & MIDI-sekvenser (som Cirklon eller
+  NerdSEQ) — ingen intern ljudmotor, noll ljudbuffert-lagg, maximal tajming.
+* 64 PATTERNS (8 192 STEG) & 64-STEGS ORDER LIST: Förlustfritt .TRK4 RLE-format.
+* 6:E PLATTFORMEN — ANBERNIC RG35XX H & RG40XX H: Native 640x480 SDL2 + ALSA
+  USB-MIDI Host-port (handheld/EuroTRK-Anbernic-arm64 + PortMaster EuroTRK.sh).
+* VCV RACK 2 12 HP-EXPANDER (EuroTRKExp): PAT SEL CV (P01-P64), ROOT TRP
+  (1V/Oct), FILL IN, SCENE CV, /1 /2 /4 /8 klockdelare & 8 Accent-triggers.
+* 4x4 LIVE PERFORMANCE-VY: FM-1 (B_SEQ -> LIVE PERF) & Desktop/VCV (F9).
+* LOGIC TRACKS (AND / OR / XOR / NOT): Boolesk Eurorack-logik mellan spår
+  (FM-1 Tools #40-#41, Desktop Shift+F2, VCV högerklicksmeny, Handheld FX).
+* SCALE-AWARE TURING MUTATION: Melodiska +/-1 eller +/-2 skalstegsmutationer
+  (FM-1 Tool #42, VCV-meny, Handheld FX).
+* 4-CC MACRO-RATT & LIVE SCENE RANDOMIZER: Svep Cutoff (CC74), Reso (CC71),
+  Attack (CC73) & Decay (CC72) samtidigt (FM-1 Tool #43, Perf 'M', Handheld
+  höger spak); slumpa live mute-scener (FM-1 Tool #44, Perf 'R', Handheld SEL).
+* MUTE SCENES MORPHING: Gradvis övergång (2 spår per takt) till målscen S1-S8
+  (FM-1 Tool #47, Desktop Shift+F5, VCV-meny, Handheld Files).
+* RIKTIG ANSLAGSKÄNSLIGHET (1-127) & MIDI CHANNEL AFTERTOUCH (0xD0):
+  Spelas in via MIDI-In Step Rec eller per steg (FM-1 Tools #45-#46,
+  Desktop Shift+F3 / Shift+F4, VCV-meny & extern MIDI Out).
+* VALBAR NOTE PREVIEW (ON/OFF): FM-1 Tool #39 eller FX + PLAY.
+================================================================================

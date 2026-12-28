@@ -8,7 +8,7 @@ extern "C" {
 #include "../../firmware/src/tracker.c"
 }
 static struct EuroTRK16* g_vcv_inst = nullptr;
-static bool g_vcv_help = false, g_vcv_rec = false;
+static bool g_vcv_help = false, g_vcv_rec = false, g_vcv_perf = false;
 static int g_vcv_thm = 0, g_vcv_hpage = 0, g_vcv_bank = 0, g_vcv_chain = 0, g_vcv_bsel = 1, g_vcv_csel = 0;
 static char g_vcv_msg[96] = "";
 static bool vcvLoadTrkBuffer(const uint8_t* b, size_t n) {
@@ -46,6 +46,11 @@ struct EuroTRK16 : Module {
     dsp::SchmittTrigger tPlay, tStop, tRec, tPat, tSlot, tGrv, tMute, tSolo, tGen, tCopy, tPaste, tUndo, tBank, tOrd, tClr, tPol, tPre, tSave, tLoad, tMan, tClkDiv, tOctDn, tOctUp, tTie, tProb, tTrspUp, tTrspDn, tDir, tRatch, tCond, tLen, tScale, tTrkTyp, tSlide, tTheme, tTuring, tChord, tArp, tLfo, tOctv, tRev, tInv, tRot, tFill, tAcc, tGateP, tHum, tCcMod, tPFill, tStepArp, tCvCrv, tTrkGrv, tRrVc, tOrdSc, tRhyPr, tClk, tRst, tRecGt;
     dsp::PulseGenerator clkPulse;
     uint32_t msAcc = 0, msNow = 0, uiDiv = 0;
+    EuroTRKExpMsg expLeft[2], expRight[2];
+    uint8_t expAccMask = 0u;
+    int8_t expLastTrp = 0;
+    uint8_t expLastScene = 0xFFu;
+    bool expFillPrev = false;
     EuroTRK16() {
         config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
         configButton(PLAY_PARAM, "Play"); configButton(STOP_PARAM, "Stop"); configButton(REC_PARAM, "Step Record");
@@ -70,14 +75,18 @@ struct EuroTRK16 : Module {
         configOutput(CVMOD_OUTPUT, "Polyphonic 14-bit CVMOD (16 ch)"); configOutput(CLK_OUTPUT, "Clock Out");
         for (int c = 0; c < 16; c++) { configOutput(MONO_VOCT + c, string::f("Track %d 1V/Oct", c + 1)); configOutput(MONO_GATE + c, string::f("Track %d Gate", c + 1)); configOutput(MONO_CVMOD + c, string::f("Track %d CVMOD", c + 1)); }
         g_vcv_inst = this; g_trk_midi_tx_cb = vcv_midi_tx; g_trk_midi_rt_cb = vcv_midi_rt; trk_init(); trk_tool_preset(0u); for(int i=0;i<16;i++){ g_trk.slot_a.patterns[0].tracks[i].midi_ch=i; g_trk.slot_a.patterns[1].tracks[i].midi_ch=i; } g_trk.slot_a.active_tracks=16;
+        leftExpander.producerMessage = &expLeft[0]; leftExpander.consumerMessage = &expLeft[1];
+        rightExpander.producerMessage = &expRight[0]; rightExpander.consumerMessage = &expRight[1];
     }
     void onMidi(uint8_t st, uint8_t d1, uint8_t d2) {
         uint8_t cmd = st & 0xF0u, ch = st & 0x0Fu;
-        if (cmd == 0x90u && d2 > 0u) { voct[ch] = ((float)d1 - 60.f) / 12.f; gate[ch] = 10.f; }
+        if (cmd == 0x90u && d2 > 0u) { voct[ch] = ((float)d1 - 60.f) / 12.f; gate[ch] = 10.f; if (ch < 8u && d2 >= 120u) expAccMask |= (uint8_t)(1u << ch); }
         else if (cmd == 0x80u || (cmd == 0x90u && d2 == 0u)) gate[ch] = 0.f;
         else if (cmd == 0xE0u) { uint16_t v14 = (uint16_t)(d1 & 0x7Fu) | ((uint16_t)(d2 & 0x7Fu) << 7); cvmod[ch] = ((float)v14 - 8192.f) / 8192.f * 5.f; }
         if (midiOut.deviceId >= 0) {
-            midi::Message m; m.setSize(3); m.bytes[0] = st; m.bytes[1] = d1 & 0x7Fu; m.bytes[2] = d2 & 0x7Fu;
+            midi::Message m;
+            if (cmd == 0xD0u) { m.setSize(2); m.bytes[0] = st; m.bytes[1] = d1 & 0x7Fu; }
+            else { m.setSize(3); m.bytes[0] = st; m.bytes[1] = d1 & 0x7Fu; m.bytes[2] = d2 & 0x7Fu; }
             midiOut.sendMessage(m);
         }
     }
@@ -153,8 +162,35 @@ struct EuroTRK16 : Module {
         if (inputs[CV_PRB_INPUT].isConnected()) { uint8_t p2=(uint8_t)(clamp(inputs[CV_PRB_INPUT].getVoltage()/10.f,0.f,1.f)*50.f); trk_track_t* tt=&s->patterns[g_trk.sel_pattern%TRK_PATTERNS_MAX].tracks[tr]; for(uint32_t i=0;i<TRK_MAX_STEPS;i++) if(tt->steps[i].active) tt->steps[i].prob_2pct=p2; }
         if (inputs[CV_PAT_INPUT].isConnected()) { uint8_t np=(uint8_t)(clamp(inputs[CV_PAT_INPUT].getVoltage()/10.f,0.f,0.999f)*16.f); if(np!=(g_trk.sel_pattern%TRK_PATTERNS_MAX)) g_trk.sel_pattern=np; }
         if (inputs[CV_TRP_INPUT].isConnected()) { static int8_t lastTr=0; int8_t nt=(int8_t)std::round(clamp(inputs[CV_TRP_INPUT].getVoltage(),-5.f,5.f)*4.8f); if(nt!=lastTr){ trk_tool_transpose(nt-lastTr); lastTr=nt; } }
+        EuroTRKExpMsg* em = nullptr;
+        if (rightExpander.module && rightExpander.module->model && rightExpander.module->model->slug == "EuroTRKExp" && rightExpander.consumerMessage)
+            em = (EuroTRKExpMsg*)rightExpander.consumerMessage;
+        else if (leftExpander.module && leftExpander.module->model && leftExpander.module->model->slug == "EuroTRKExp" && leftExpander.consumerMessage)
+            em = (EuroTRKExpMsg*)leftExpander.consumerMessage;
+        if (em) {
+            if (em->patConnected && (em->patSelect % TRK_PATTERNS_MAX) != (g_trk.sel_pattern % TRK_PATTERNS_MAX))
+                g_trk.sel_pattern = em->patSelect % TRK_PATTERNS_MAX;
+            if (em->trpConnected && em->transposeSt != expLastTrp) {
+                trk_tool_transpose((int8_t)(em->transposeSt - expLastTrp));
+                expLastTrp = em->transposeSt;
+            } else if (!em->trpConnected) expLastTrp = 0;
+            if (em->fillActive) { g_trk.momentary_fill = 1u; expFillPrev = true; }
+            else if (expFillPrev) { g_trk.momentary_fill = 0u; expFillPrev = false; }
+            if (em->sceneConnected && em->sceneSelect != expLastScene) {
+                trk_mute_scene_load(em->sceneSelect & 7u);
+                expLastScene = em->sceneSelect;
+            } else if (!em->sceneConnected) expLastScene = 0xFFu;
+        }
         trk_tick(1u, sr);
-        outputs[CLK_OUTPUT].setVoltage(clkPulse.process(args.sampleTime) ? 10.f : 0.f);
+        float clkV = clkPulse.process(args.sampleTime) ? 10.f : 0.f;
+        outputs[CLK_OUTPUT].setVoltage(clkV);
+        static bool prevClkHigh = false;
+        bool clkEdge = (clkV > 5.f && !prevClkHigh);
+        prevClkHigh = (clkV > 5.f);
+        auto sendToExp = [&](EuroTRKExpMsg* dst) { dst->linked = true; dst->playing = (g_trk.playing != 0u); dst->masterClk = clkEdge; dst->accentMask = expAccMask; };
+        if (rightExpander.module && rightExpander.module->model && rightExpander.module->model->slug == "EuroTRKExp" && rightExpander.producerMessage) { sendToExp((EuroTRKExpMsg*)rightExpander.producerMessage); rightExpander.messageFlipRequested = true; }
+        if (leftExpander.module && leftExpander.module->model && leftExpander.module->model->slug == "EuroTRKExp" && leftExpander.producerMessage) { sendToExp((EuroTRKExpMsg*)leftExpander.producerMessage); leftExpander.messageFlipRequested = true; }
+        expAccMask = 0u;
         if ((++uiDiv & 7u) != 0u) return;
         outputs[VOCT_OUTPUT].setChannels(16); outputs[GATE_OUTPUT].setChannels(16); outputs[CVMOD_OUTPUT].setChannels(16);
         for (int c = 0; c < 16; c++) { outputs[VOCT_OUTPUT].setVoltage(voct[c], c); outputs[GATE_OUTPUT].setVoltage(gate[c], c); outputs[CVMOD_OUTPUT].setVoltage(cvmod[c], c); outputs[MONO_VOCT + c].setVoltage(voct[c]); outputs[MONO_GATE + c].setVoltage(gate[c]); outputs[MONO_CVMOD + c].setVoltage(cvmod[c]); }
@@ -221,6 +257,32 @@ struct EuroTRKDisplay : TransparentWidget {
     bool handleKey(int k, int mods) {
         bool ctrl = (mods & GLFW_MOD_CONTROL) != 0, alt = (mods & GLFW_MOD_ALT) != 0, sh = (mods & GLFW_MOD_SHIFT) != 0;
         if (k == GLFW_KEY_F10) { g_vcv_help = !g_vcv_help; return true; }
+        if ((!alt && k == GLFW_KEY_F9) || (ctrl && k == GLFW_KEY_L)) { g_vcv_perf = !g_vcv_perf; return true; }
+        if (g_vcv_perf) {
+            trk_song_file_t* ps = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+            trk_pattern_t* pp = &ps->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
+            if (k == GLFW_KEY_ESCAPE || k == GLFW_KEY_F9) { g_vcv_perf = false; return true; }
+            if (k == GLFW_KEY_SPACE) { g_trk.playing ? trk_stop(0) : trk_play(); return true; }
+            if (k == GLFW_KEY_S) {
+                uint8_t any = 0u;
+                for (uint8_t t = 0u; t < 16u; t++) if (t != g_trk.sel_track && !pp->tracks[t].mute) any = 1u;
+                for (uint8_t t = 0u; t < 16u; t++) pp->tracks[t].mute = any ? (t != g_trk.sel_track ? 1u : 0u) : 0u;
+                return true;
+            }
+            if (k == GLFW_KEY_F) { g_trk.momentary_fill ^= 1u; return true; }
+            if (k == GLFW_KEY_R) { trk_scene_randomize(); std::strcpy(g_vcv_msg, "Randomized Live Mute Scene!"); return true; }
+            if (k == GLFW_KEY_M) { trk_tool_macro((uint8_t)((g_trk.macro_val + (sh ? 112u : 16u)) & 127u)); std::snprintf(g_vcv_msg, 80, "4-CC Macro: %u/127", g_trk.macro_val); return true; }
+            if (k == GLFW_KEY_EQUAL || k == GLFW_KEY_KP_ADD || k == GLFW_KEY_DOWN) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+1u)%TRK_PATTERNS_MAX)); return true; }
+            if (k == GLFW_KEY_MINUS || k == GLFW_KEY_KP_SUBTRACT || k == GLFW_KEY_UP) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+TRK_PATTERNS_MAX-1u)%TRK_PATTERNS_MAX)); return true; }
+            if (k >= GLFW_KEY_F1 && k <= GLFW_KEY_F8) { trk_mute_scene_load((uint8_t)(k - GLFW_KEY_F1)); std::snprintf(g_vcv_msg, 80, "Loaded Mute Scene %d", (int)(k - GLFW_KEY_F1 + 1)); return true; }
+            if ((k >= GLFW_KEY_1 && k <= GLFW_KEY_9) || k == GLFW_KEY_0) {
+                int idx = (k == GLFW_KEY_0) ? 9 : (int)(k - GLFW_KEY_1);
+                if (sh && idx < 6) idx += 10;
+                if (idx < 16) { pp->tracks[idx].mute ^= 1u; g_trk.sel_track = (uint8_t)idx; }
+                return true;
+            }
+            return true;
+        }
         if (g_vcv_help) { if (k == GLFW_KEY_ESCAPE) g_vcv_help = false; else if (k == GLFW_KEY_LEFT || k == GLFW_KEY_UP) g_vcv_hpage = (g_vcv_hpage + 8) % 9; else g_vcv_hpage = (g_vcv_hpage + 1) % 9; return true; }
         if (g_vcv_bank) {
             if (k == GLFW_KEY_ESCAPE || k == GLFW_KEY_F2) { g_vcv_bank = 0; return true; }
@@ -236,7 +298,7 @@ struct EuroTRKDisplay : TransparentWidget {
             if (k == GLFW_KEY_ESCAPE || k == GLFW_KEY_F7) { g_vcv_chain = 0; return true; }
             if (k == GLFW_KEY_UP) { g_vcv_csel = g_vcv_csel > 0 ? g_vcv_csel - 1 : cs->chain_len - 1; return true; }
             if (k == GLFW_KEY_DOWN) { g_vcv_csel = (g_vcv_csel + 1) % cs->chain_len; return true; }
-            if (k == GLFW_KEY_LEFT || k == GLFW_KEY_RIGHT) { trk_chain_edit((uint8_t)g_vcv_csel, cs->chain[g_vcv_csel].pattern_idx ^ 1u, cs->chain[g_vcv_csel].repeats, cs->chain_len); return true; }
+            if (k == GLFW_KEY_LEFT || k == GLFW_KEY_RIGHT) { trk_chain_edit((uint8_t)g_vcv_csel, (uint8_t)((cs->chain[g_vcv_csel].pattern_idx + (k == GLFW_KEY_RIGHT ? 1u : (TRK_PATTERNS_MAX - 1u))) % TRK_PATTERNS_MAX), cs->chain[g_vcv_csel].repeats, cs->chain_len); return true; }
             if (k == GLFW_KEY_R) { uint8_t nr = (cs->chain[g_vcv_csel].repeats % 8u) + 1u; trk_chain_edit((uint8_t)g_vcv_csel, cs->chain[g_vcv_csel].pattern_idx, nr, cs->chain_len); return true; }
             if (k == GLFW_KEY_INSERT && cs->chain_len < 32) { trk_chain_edit(cs->chain_len, 0, 1, cs->chain_len + 1u); g_vcv_csel = cs->chain_len - 1; return true; }
             if (k == GLFW_KEY_DELETE && cs->chain_len > 1) { trk_chain_edit((uint8_t)g_vcv_csel, 0, 1, cs->chain_len - 1u); if (g_vcv_csel >= cs->chain_len) g_vcv_csel = cs->chain_len - 1; return true; }
@@ -279,6 +341,44 @@ struct EuroTRKDisplay : TransparentWidget {
         NVGcolor scrBg = (g_vcv_thm == 0) ? nvgRGB(44,47,52) : ((g_vcv_thm == 1) ? nvgRGB(42,50,38) : nvgRGB(13,18,26));
         nvgBeginPath(vg); nvgRoundedRect(vg, sp.x, sp.y, ss.x, ss.y, 3.f); nvgFillColor(vg, scrBg); nvgFill(vg);
         if (focused) { Vec fp = mm2px(Vec(5.5f, 7.f)), fs = mm2px(Vec(114.f, 114.5f)); nvgBeginPath(vg); nvgRect(vg, fp.x, fp.y, fs.x, fs.y); nvgStrokeColor(vg, cyan); nvgStrokeWidth(vg, 2.f); nvgStroke(vg); }
+        if (g_vcv_perf) {
+            trk_song_file_t* ps = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+            trk_pattern_t* pp = &ps->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
+            nvgFontSize(vg, 10.f); nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
+            char hdr[96];
+            if (g_trk.queued_pattern != 0xFFu)
+                std::snprintf(hdr, sizeof(hdr), "LIVE PERF | P%02u -> Q:P%02u | %u BPM | %s", (g_trk.sel_pattern%TRK_PATTERNS_MAX)+1u, (g_trk.queued_pattern%TRK_PATTERNS_MAX)+1u, ps->bpm, g_trk.playing?"PLAY":"STOP");
+            else
+                std::snprintf(hdr, sizeof(hdr), "LIVE PERFORMANCE | PAT P%02u/64 | %u BPM | %s", (g_trk.sel_pattern%TRK_PATTERNS_MAX)+1u, ps->bpm, g_trk.playing?"PLAY":"STOP");
+            nvgFillColor(vg, nvgRGB(120, 245, 190));
+            nvgText(vg, sp.x + 8.f, sp.y + 6.f, hdr, nullptr);
+
+            float gw = (ss.x - 16.f) / 4.f, gh = (ss.y - 38.f) / 4.f;
+            for (int t = 0; t < 16; t++) {
+                int col = t & 3, row = t >> 2;
+                float cx = sp.x + 8.f + col * gw, cy = sp.y + 22.f + row * gh;
+                trk_track_t* tr = &pp->tracks[t];
+                bool act = (t < ps->active_tracks);
+                nvgBeginPath(vg); nvgRoundedRect(vg, cx + 2.f, cy + 2.f, gw - 4.f, gh - 4.f, 3.f);
+                nvgFillColor(vg, !act ? nvgRGB(30,36,46) : (tr->mute ? nvgRGB(115,34,40) : nvgRGB(28,118,92)));
+                nvgFill(vg);
+                if (t == g_trk.sel_track) { nvgStrokeColor(vg, nvgRGB(255,255,255)); nvgStrokeWidth(vg, 1.5f); nvgStroke(vg); }
+                const char* tp = tr->type==TRK_TYPE_TRIG?"TRG":tr->type==TRK_TYPE_CLK?"CLK":tr->type==TRK_TYPE_CVMOD?"CVM":"NOT";
+                char l1[32], l2[32];
+                std::snprintf(l1, sizeof(l1), "T%02d %s", t + 1, tp);
+                if (!act) std::snprintf(l2, sizeof(l2), "OFF");
+                else if (tr->mute) std::snprintf(l2, sizeof(l2), "MUTED");
+                else { uint8_t ln = tr->length ? tr->length : 16u; std::snprintf(l2, sizeof(l2), "%03u/%03u", (g_trk.cur_step[t]%ln)+1u, ln); }
+                nvgFillColor(vg, !act ? nvgRGB(130,140,155) : nvgRGB(255,255,255));
+                nvgFontSize(vg, 9.5f);
+                nvgText(vg, cx + 6.f, cy + 6.f, l1, nullptr);
+                nvgText(vg, cx + 6.f, cy + 20.f, l2, nullptr);
+            }
+            nvgFontSize(vg, 8.5f);
+            nvgFillColor(vg, g_trk.momentary_fill ? nvgRGB(255,230,80) : nvgRGB(190,210,230));
+            nvgText(vg, sp.x + 8.f, sp.y + ss.y - 13.f, "[1-0]Mute [S]Solo [F1-8]Scene [+/-]Queue [F]Fill [F9]Exit", nullptr);
+            return;
+        }
         if (g_vcv_help) {
             static const char* P[9][10] = {
                 {"QUICK START (1/9 - EuroTRK 2.5 in 15 Seconds)",
@@ -442,7 +542,8 @@ struct EuroTRKDisplay : TransparentWidget {
         grpBox(122.0f, 50.3f, 82.2f, 40.5f, nvgRGBA(80, 235, 145, 150));
         grpBox(122.0f, 92.1f, 82.2f, 29.2f, nvgRGBA(255, 195, 70, 150));
         grpBox(205.8f,  8.5f, 34.4f, 112.8f, nvgRGBA(215, 130, 255, 150));
-        txt(vg, 61.0f, 6.2f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.1");
+        txt(vg, 61.0f, 6.2f, 11.4f, cyan, NVG_ALIGN_CENTER, "EUROTRK 2.5.2");
+        txt(vg, 61.0f, 124.8f, 8.8f, nvgRGB(190, 200, 215), NVG_ALIGN_CENTER, "RUPOKUPO");
         txt(vg, 163.1f, 11.4f, 7.6f, cyan, NVG_ALIGN_CENTER, "SYSTEM & SONG");
         txt(vg, 163.1f, 53.2f, 7.6f, grn, NVG_ALIGN_CENTER, "ENGINE & TRACK");
         txt(vg, 163.1f, 94.6f, 7.6f, nvgRGB(255, 195, 70), NVG_ALIGN_CENTER, "STEP & NOTE");
@@ -562,12 +663,31 @@ struct EuroTRK16Widget : ModuleWidget {
         menu->addChild(createMenuItem("EuroTRK Ecosystem (PC / Pi / FM-1)", "", []() { g_vcv_help = true; g_vcv_hpage = 8; }));
         menu->addChild(createMenuItem("Download EuroTRK for PC / Pi / FM-1...", "", []() { system::openBrowser("https://github.com/Rupokupo/FM1-Eurorack/releases/latest"); }));
         menu->addChild(createMenuItem("Open Full VCV Manual (English)...", "", []() {
-            system::openBrowser(asset::plugin(pluginInstance, "EuroTRK-VCV-v2.5.1-Manual-EN.txt"));
+            system::openBrowser(asset::plugin(pluginInstance, "EuroTRK-VCV-v2.5.2-Manual-EN.txt"));
         }));
         menu->addChild(createMenuItem("Open Full VCV Manual (Svenska)...", "", []() {
-            system::openBrowser(asset::plugin(pluginInstance, "EuroTRK-VCV-v2.5.1-Manual-SWE.txt"));
+            system::openBrowser(asset::plugin(pluginInstance, "EuroTRK-VCV-v2.5.2-Manual-SWE.txt"));
         }));
         menu->addChild(createMenuItem("Toggle Quick Reference on LCD", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }));
+        menu->addChild(createMenuItem("Toggle Track MIDI Channel Aftertouch (0xD0)", "", []() { uint8_t t = g_trk.sel_track % 16u; g_trk.aftertouch_out[t] ^= 1u; std::snprintf(g_vcv_msg, 80, "T%02u MIDI Aftertouch (0xD0): %s", t + 1u, g_trk.aftertouch_out[t] ? "ON" : "OFF"); }));
+        menu->addChild(createMenuItem("Morph to Next Mute Scene (2 Tracks/Bar)", "", []() { static uint8_t ms=0; trk_scene_morph_start(ms); std::snprintf(g_vcv_msg, 80, "Morphing -> Mute Scene S%u", ms + 1u); ms = (uint8_t)((ms + 1u) & 7u); }));
+        menu->addChild(createMenuItem("Randomize Live Mute Scene (Min 3 Active)", "", []() { trk_scene_randomize(); std::strcpy(g_vcv_msg, "Randomized Live Mute Scene!"); }));
+        menu->addChild(createMenuItem("Toggle Turing Mode (Scale-Aware Step / Classic Jump)", "", []() {
+            g_trk.turing_scale_step ^= 1u;
+            std::snprintf(g_vcv_msg, 80, "Turing Mode: %s", g_trk.turing_scale_step ? "SCALE-AWARE (+/-1-2 DEG)" : "CLASSIC JUMP");
+        }));
+        menu->addChild(createMenuItem("Cycle Track Logic Gate (OFF / AND / OR / XOR / NOT)", "", []() {
+            uint8_t t = g_trk.sel_track % 16u, sc = g_trk.logic_src[t];
+            static const char* LO[5] = {"OFF", "AND", "OR", "XOR", "NOT"};
+            trk_tool_logic((uint8_t)((g_trk.logic_op[t] + 1u) % 5u), sc & 15u, (sc >> 4) & 15u);
+            std::snprintf(g_vcv_msg, 80, "T%02u Logic: %s (T%02u, T%02u)", t + 1u, LO[g_trk.logic_op[t] % 5u], (sc & 15u) + 1u, ((sc >> 4) & 15u) + 1u);
+        }));
+        menu->addChild(createMenuItem("Cycle Track Logic Sources (A / B)", "", []() {
+            uint8_t t = g_trk.sel_track % 16u, sc = (uint8_t)(g_trk.logic_src[t] + 1u);
+            trk_tool_logic(g_trk.logic_op[t], sc & 15u, (sc >> 4) & 15u);
+            std::snprintf(g_vcv_msg, 80, "T%02u Logic Src: T%02u & T%02u", t + 1u, (sc & 15u) + 1u, ((sc >> 4) & 15u) + 1u);
+        }));
+        menu->addChild(createMenuItem("Toggle Live Performance View (Mute / Solo / Queue)", "F9", []() { g_vcv_perf = !g_vcv_perf; g_vcv_help = false; }));
         menu->addChild(createMenuItem("Load .TRK Song...", "", [=]() {
             osdialog_filters* flt = osdialog_filters_parse("EuroTRK Song:trk,TRK");
             char* path = osdialog_file(OSDIALOG_OPEN, nullptr, nullptr, flt); osdialog_filters_free(flt);

@@ -1,0 +1,57 @@
+EUROTRK v2.5.2 — ANBERNIC RG35XX H & RG40XX H MANUAL (ENGLISH)
+================================================================================
+1. OVERVIEW & ZERO-AUDIO DESIGN
+EUROTRK Handheld turns your Anbernic RG35XX H or RG40XX H (640x480, muOS /
+Knulli / PortMaster) into a dedicated 16-track Eurorack & MIDI sequencer.
+It generates NO internal audio — 100% of CPU and USB-MIDI bandwidth is
+dedicated to tight 24 PPQN clock sync, 14-bit CVMOD, and 16-track sequencing.
+
+2. INSTALLATION (PORTMASTER / MUOS / KNULLI)
+* Copy `EuroTRK.sh` and the `EuroTRK/` folder (containing `EuroTRK-Anbernic-arm64`)
+  to `/mnt/mmc/ROMS/Ports/` (muOS) or `/userdata/roms/ports/` (Knulli).
+* Connect any USB-MIDI synth, USB-MIDI interface, or MIDI-to-CV box (e.g.,
+  Behringer CM1A / Doepfer MCV4) to the top USB-C OTG Host port.
+
+3. CONTROLS (RG35XX H & RG40XX H)
+* D-PAD          : Move cursor (Step / Track T01-T16)
+* A              : Write or toggle note (repeats last pitch) / Confirm
+* A + D-PAD      : Pitch +/-1 semitone (Up/Down) or +/-1 octave (Left/Right)
+* B              : Clear step or set Tie (===)
+* X              : Cycle step FX: Accent (!) -> Glide (G) -> Ratchet (R)
+* Y              : Note Audition (when stopped) / Hold Momentary FILL (playing)
+* L1 / R1        : Switch View: [1:TRACK] [2:PERF] [3:FX] [4:FILES] [5:HELP]
+* L2 / R2        : Step Pattern P01-P64 (queues bar-synced switch when playing)
+* START          : Play / Stop (sends MIDI 0xFA Start / 0xFC Stop)
+* SELECT + START : MIDI Panic / All Notes Off
+* SELECT + A     : Toggle USB-MIDI In Step Record (records incoming notes + vel)
+* SELECT + B     : Undo last edit
+* SELECT + X / Y : Copy Track / Paste Track
+* SELECT (in 2:PERF): Live Scene Randomizer (guarantees >= 3 active tracks)
+* RIGHT STICK Y  : Live 4-CC Macro Knob (Cutoff, Reso, Attack, Decay)
+* MENU / SEL+MENU: Cycle Theme (Dark / Teal / Amber / C64 SID6581) / Quit
+
+================================================================================
+WHAT'S NEW IN EUROTRK v2.5.2 (ALL 6 PLATFORMS — ZERO-AUDIO PRO SEQUENCER)
+================================================================================
+* ZERO-AUDIO ARCHITECTURE: 100% dedicated to zero-latency MIDI & Eurorack CV/Gate
+  sequencing (like Cirklon or NerdSEQ) — no internal audio engine, zero CPU lag.
+* 64 PATTERNS (8,192 STEPS) & 64-STEP ORDER LIST: Lossless .TRK4 RLE format.
+* 6TH PLATFORM — ANBERNIC RG35XX H & RG40XX H: Native 640x480 SDL2 + ALSA
+  USB-MIDI Host port (handheld/EuroTRK-Anbernic-arm64 + PortMaster EuroTRK.sh).
+* VCV RACK 2 12 HP EXPANDER (EuroTRKExp): Adds PAT SEL CV (P01-P64), ROOT TRP
+  (1V/Oct), FILL IN, SCENE CV, /1 /2 /4 /8 clock dividers & 8 Accent triggers.
+* 4x4 LIVE PERFORMANCE VIEW: FM-1 (B_SEQ -> LIVE PERF) & Desktop/VCV (F9).
+* LOGIC TRACKS (AND / OR / XOR / NOT): Boolean Eurorack logic between tracks
+  (FM-1 Tools #40-#41, Desktop Shift+F2, VCV Right-Click Menu, Handheld FX).
+* SCALE-AWARE TURING MUTATION: Melodic +/-1 or +/-2 scale-degree mutations
+  (FM-1 Tool #42, VCV Menu, Handheld FX).
+* 4-CC MACRO KNOB & LIVE SCENE RANDOMIZER: Sweep Cutoff (CC74), Reso (CC71),
+  Attack (CC73) & Decay (CC72) simultaneously (FM-1 Tool #43, Perf 'M', Handheld
+  Right Stick); randomize live mute scenes (FM-1 Tool #44, Perf 'R', Handheld SEL).
+* MUTE SCENES MORPHING: Gradual 2-tracks-per-bar transition to target scene
+  S1-S8 (FM-1 Tool #47, Desktop Shift+F5, VCV Menu, Handheld Files).
+* TRUE PER-STEP VELOCITY (1-127) & MIDI CHANNEL AFTERTOUCH (0xD0):
+  Recorded via MIDI-In Step Rec or edited per step (FM-1 Tools #45-#46,
+  Desktop Shift+F3 / Shift+F4, VCV Menu & External MIDI Out).
+* SELECTABLE NOTE PREVIEW (ON/OFF): FM-1 Tool #39 or FX + PLAY.
+================================================================================

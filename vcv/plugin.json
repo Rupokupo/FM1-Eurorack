@@ -1,7 +1,7 @@
 {
   "slug": "Rupokupo",
   "name": "Rupokupo",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "license": "GPL-3.0-or-later",
   "brand": "Rupokupo",
   "author": "Rupokupo",
@@ -18,6 +18,12 @@
       "name": "16-Track Eurorack Tracker",
       "description": "16-Track Eurorack Tracker Sequencer with 51 Functions, 48 Mono Outputs, 14-Bit CVMOD & CV Modulation Inputs",
       "tags": ["Sequencer", "Polyphonic", "Clock modulator"]
+    },
+    {
+      "slug": "EuroTRKExp",
+      "name": "EuroTRK 12HP Performance & Clock Expander",
+      "description": "Side-car expander for EuroTRK16: Pattern/Transpose/Fill/Scene CV inputs, /1 /2 /4 /8 Clock Dividers & 8 Track Accent Trigger Outputs",
+      "tags": ["Expander", "Clock modulator", "Utility"]
     }
   ]
 }

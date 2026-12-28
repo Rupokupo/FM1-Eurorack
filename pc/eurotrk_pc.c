@@ -245,10 +245,50 @@ static void toggle_solo(void) {
     for (int t = 0; t < 16; t++) pat->tracks[t].mute = any_other_unmuted ? (t != g_trk.sel_track) : 0;
 }
 
-static int g_bank_ui = 0, g_chain_ui = 0, g_show_help = 0, g_help_scroll = 0, g_audition = 0, g_confirm_quit = 0;
+static int g_bank_ui = 0, g_chain_ui = 0, g_perf_ui = 0, g_show_help = 0, g_help_scroll = 0, g_audition = 0, g_confirm_quit = 0;
 
 #include "../linux/help_lines.h"
 
+static void render_perf_overlay(HDC mem, int w, int h) {
+    if (!g_perf_ui) return;
+    trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+    trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
+    int bw = 820, bh = 430, x0 = (w - bw)/2, y0 = (h - bh)/2;
+    RECT r = {x0, y0, x0+bw, y0+bh}; HBRUSH bg = CreateSolidBrush(RGB(16,22,32)); FillRect(mem, &r, bg); DeleteObject(bg);
+    FrameRect(mem, &r, (HBRUSH)GetStockObject(WHITE_BRUSH));
+    HFONT hf = CreateFontA(17,0,0,0,FW_BOLD,0,0,0,ANSI_CHARSET,0,0,0,FIXED_PITCH|FF_MODERN,"Consolas"); HFONT old = (HFONT)SelectObject(mem, hf);
+    SetBkMode(mem, TRANSPARENT); SetTextColor(mem, RGB(120,245,190));
+    char hdr[128];
+    if (g_trk.queued_pattern != 0xFFu)
+        snprintf(hdr, sizeof(hdr), "LIVE PERFORMANCE | PAT P%02u -> QUEUED P%02u | %u BPM | %s", (g_trk.sel_pattern%TRK_PATTERNS_MAX)+1u, (g_trk.queued_pattern%TRK_PATTERNS_MAX)+1u, s->bpm, g_trk.playing?"PLAY":"STOP");
+    else
+        snprintf(hdr, sizeof(hdr), "LIVE PERFORMANCE | PAT P%02u / 64 | %u BPM | %s", (g_trk.sel_pattern%TRK_PATTERNS_MAX)+1u, s->bpm, g_trk.playing?"PLAY":"STOP");
+    TextOutA(mem, x0+16, y0+12, hdr, (int)strlen(hdr));
+
+    for (int t = 0; t < 16; t++) {
+        int col = t & 3, row = t >> 2;
+        int cx = x0 + 18 + col * 198, cy = y0 + 46 + row * 82;
+        trk_track_t *tr = &pat->tracks[t];
+        int act = (t < s->active_tracks);
+        RECT cr = {cx, cy, cx+188, cy+72};
+        HBRUSH cb = CreateSolidBrush(!act ? RGB(30,36,46) : (tr->mute ? RGB(110,32,38) : RGB(28,118,92)));
+        FillRect(mem, &cr, cb); DeleteObject(cb);
+        if (t == g_trk.sel_track) FrameRect(mem, &cr, (HBRUSH)GetStockObject(WHITE_BRUSH));
+        SetTextColor(mem, !act ? RGB(130,140,155) : RGB(255,255,255));
+        const char *tp = tr->type==TRK_TYPE_TRIG?"TRIG":tr->type==TRK_TYPE_CLK?"CLK":tr->type==TRK_TYPE_CVMOD?"CVMD":"NOTE";
+        char l1[48], l2[48];
+        snprintf(l1, sizeof(l1), "T%02d [%s] CH%02u", t+1, tp, (tr->midi_ch&15u)+1u);
+        if (!act) snprintf(l2, sizeof(l2), "INACTIVE");
+        else if (tr->mute) snprintf(l2, sizeof(l2), "MUTED");
+        else { uint8_t ln = tr->length ? tr->length : 16u; snprintf(l2, sizeof(l2), "ACTIVE %03u/%03u", (g_trk.cur_step[t]%ln)+1u, ln); }
+        TextOutA(mem, cx+10, cy+12, l1, (int)strlen(l1));
+        TextOutA(mem, cx+10, cy+38, l2, (int)strlen(l2));
+    }
+    SetTextColor(mem, g_trk.momentary_fill ? RGB(255,230,80) : RGB(190,210,230));
+    const char *ft = "[1-0] Mute T1-10 | [Shift+1-6] Mute T11-16 | [S] Solo | [F1-8] Scene | [+/-] Queue | [F] Fill | [ESC] Close";
+    TextOutA(mem, x0+16, y0+bh-28, ft, (int)strlen(ft));
+    SelectObject(mem, old); DeleteObject(hf);
+}
 static void render_chain_overlay(HDC mem, int w, int h) {
     if (!g_chain_ui) return;
     trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
@@ -332,7 +372,7 @@ static void render_tracker(HDC hdc, RECT *rc) {
     int hdr_h = ui_fsz + 14, chn_h = ui_fsz + 8, bot_h = ui_fsz + 10, box_h = ui_fsz + 10;
     RECT hdr = {0, 0, w, hdr_h}; HBRUSH hb = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(30,35,46))); FillRect(mem, &hdr, hb); DeleteObject(hb);
     char top[256];
-    snprintf(top, sizeof(top), " EuroTRK PC v2.5.1 | B%02d | SLOT: %c | SONG: %-8s | PAT: P%u%s | BPM: %u | SWING: %u%% | OCT: %d | %s",
+    snprintf(top, sizeof(top), " EuroTRK PC v2.5.2 | B%02d | SLOT: %c | SONG: %-8s | PAT: P%u%s | BPM: %u | SWING: %u%% | OCT: %d | %s",
         g_bank, g_trk.active_slot ? 'B' : 'A', s->name, g_trk.sel_pattern+1, (g_trk.queued_pattern != 0xFFu) ? "*" : "", s->bpm, s->swing, g_trk.octave+3, g_trk.playing ? "[ PLAYING ]" : "[ STOPPED ]");
     SetTextColor(mem, g_trk.playing ? RGB(80,250,140) : RGB(220,225,235));
     TextOutA(mem, 8, 7, top, (int)strlen(top));
@@ -410,7 +450,7 @@ static void render_tracker(HDC hdc, RECT *rc) {
     }
     RECT ftr = {0, h - bot_h, w, h}; HBRUSH fb = CreateSolidBrush(thm(RGB(46,54,42), RGB(64,64,64), RGB(28,32,42))); FillRect(mem, &ftr, fb); DeleteObject(fb);
     SetTextColor(mem, RGB(185,195,215)); TextOutA(mem, 8, h - bot_h + 5, g_status, (int)strlen(g_status));
-    render_help_overlay(mem, w, h); render_bank_overlay(mem, w, h); render_chain_overlay(mem, w, h);
+    render_help_overlay(mem, w, h); render_bank_overlay(mem, w, h); render_chain_overlay(mem, w, h); render_perf_overlay(mem, w, h);
     if (g_confirm_quit) {
         int bw = 540, bh = 130, x0 = (w - bw) / 2, y0 = (h - bh) / 2;
         RECT box = {x0, y0, x0 + bw, y0 + bh};
@@ -418,7 +458,7 @@ static void render_tracker(HDC hdc, RECT *rc) {
         HPEN pen = CreatePen(PS_SOLID, 2, thm(RGB(215,155,95), RGB(215,215,215), RGB(240,110,90))); HGDIOBJ op = SelectObject(mem, pen);
         SelectObject(mem, GetStockObject(NULL_BRUSH)); Rectangle(mem, box.left, box.top, box.right, box.bottom);
         SelectObject(mem, op); DeleteObject(pen);
-        SetTextColor(mem, RGB(255, 220, 120)); TextOutA(mem, x0 + 24, y0 + 24, "QUIT EuroTRK PC v2.5.1?", 21);
+        SetTextColor(mem, RGB(255, 220, 120)); TextOutA(mem, x0 + 24, y0 + 24, "QUIT EuroTRK PC v2.5.2?", 21);
         SetTextColor(mem, RGB(240, 245, 255)); TextOutA(mem, x0 + 24, y0 + 56, "Unsaved changes will be lost.", 29);
         SetTextColor(mem, RGB(120, 245, 160)); TextOutA(mem, x0 + 24, y0 + 88, "[Y / Enter] = Quit     [N / Esc] = Cancel", 41);
     }
@@ -546,12 +586,39 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     }
     if (msg == WM_CLOSE) { g_confirm_quit = 1; InvalidateRect(hw, NULL, FALSE); return 0; }
     if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && wp == VK_F10) { g_show_help = !g_show_help; InvalidateRect(hw, NULL, FALSE); return 0; }
+    if (msg == WM_KEYDOWN && (GetKeyState(VK_SHIFT)&0x8000)!=0 && (GetKeyState(VK_MENU)&0x8000)==0) {
+        if (wp == VK_F2) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS, sc=g_trk.logic_src[t]; static const char *LO[5]={"OFF","AND","OR","XOR","NOT"}; if((GetKeyState(VK_CONTROL)&0x8000)!=0){sc=(uint8_t)(sc+1u); trk_tool_logic(g_trk.logic_op[t],sc&15u,(sc>>4)&15u);} else {trk_tool_logic((uint8_t)((g_trk.logic_op[t]+1u)%5u),sc&15u,(sc>>4)&15u);} snprintf(g_status,sizeof(g_status),"T%02u Logic: %s (T%02u, T%02u)",t+1u,LO[g_trk.logic_op[t]%5u],(g_trk.logic_src[t]&15u)+1u,((g_trk.logic_src[t]>>4)&15u)+1u); InvalidateRect(hw,0,0); return 0; }
+        if (wp == VK_F3) { static const uint8_t VL[6]={0,40,64,90,115,127}; uint8_t t=g_trk.sel_track%16u, st=g_trk.sel_step%128u, cur=g_trk.step_vel[t][st], nx=0; for(int i=0;i<6;i++) if(VL[i]==cur) nx=VL[(i+1)%6]; trk_tool_velocity(st,nx); if(nx) snprintf(g_status,sizeof(g_status),"T%02u Step %03u Velocity: %u",t+1u,st+1u,nx); else snprintf(g_status,sizeof(g_status),"T%02u Step %03u Velocity: AUTO",t+1u,st+1u); InvalidateRect(hw,0,0); return 0; }
+        if (wp == VK_F4) { uint8_t t=g_trk.sel_track%16u; g_trk.aftertouch_out[t]^=1u; snprintf(g_status,sizeof(g_status),"T%02u MIDI Aftertouch (0xD0): %s",t+1u,g_trk.aftertouch_out[t]?"ON":"OFF"); InvalidateRect(hw,0,0); return 0; }
+        if (wp == VK_F5) { static uint8_t ms=0; trk_scene_morph_start(ms); snprintf(g_status,sizeof(g_status),"Morphing -> Mute Scene S%u (2 tracks/bar)",ms+1u); ms=(uint8_t)((ms+1u)&7u); InvalidateRect(hw,0,0); return 0; }
+    }
+    if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && ((wp == VK_F9 && (GetKeyState(VK_MENU)&0x8000)==0) || (wp == 'L' && (GetKeyState(VK_CONTROL)&0x8000)!=0))) { g_perf_ui = !g_perf_ui; InvalidateRect(hw, NULL, FALSE); return 0; }
+    if (g_perf_ui && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)) {
+        trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
+        trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
+        int sh = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+        if (wp == VK_ESCAPE || wp == VK_F9) g_perf_ui = 0;
+        else if (wp == VK_SPACE) { if (g_trk.playing) trk_stop(GetTickCount()); else trk_play(); }
+        else if (wp == 'S') toggle_solo();
+        else if (wp == 'F') g_trk.momentary_fill ^= 1u;
+        else if (wp == 'R') { trk_scene_randomize(); snprintf(g_status, sizeof(g_status), "Randomized Live Mute Scene!"); }
+        else if (wp == 'M') { trk_tool_macro((uint8_t)((g_trk.macro_val + (sh ? 112u : 16u)) & 127u)); snprintf(g_status, sizeof(g_status), "4-CC Macro: %u/127", g_trk.macro_val); }
+        else if (wp == VK_OEM_PLUS || wp == VK_ADD || wp == VK_DOWN) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+1u)%TRK_PATTERNS_MAX)); }
+        else if (wp == VK_OEM_MINUS || wp == VK_SUBTRACT || wp == VK_UP) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+TRK_PATTERNS_MAX-1u)%TRK_PATTERNS_MAX)); }
+        else if (wp >= VK_F1 && wp <= VK_F8) { trk_mute_scene_load((uint8_t)(wp - VK_F1)); snprintf(g_status, sizeof(g_status), "Loaded Mute Scene %d", (int)(wp - VK_F1 + 1)); }
+        else if ((wp >= '1' && wp <= '9') || wp == '0') {
+            int idx = (wp == '0') ? 9 : (int)(wp - '1');
+            if (sh && idx < 6) idx += 10;
+            if (idx < 16) { pat->tracks[idx].mute ^= 1u; g_trk.sel_track = (uint8_t)idx; }
+        }
+        InvalidateRect(hw, NULL, FALSE); return 0;
+    }
     if (g_chain_ui && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)) {
         trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
         if (wp == VK_ESCAPE || wp == VK_F7) g_chain_ui = 0;
         else if (wp == VK_UP) g_cpos = g_cpos > 0 ? g_cpos - 1 : (s->chain_len > 0 ? s->chain_len - 1 : 0);
         else if (wp == VK_DOWN) g_cpos = (s->chain_len > 0) ? (g_cpos + 1) % s->chain_len : 0;
-        else if (wp == VK_LEFT || wp == VK_RIGHT) trk_chain_edit((uint8_t)g_cpos, s->chain[g_cpos].pattern_idx ^ 1u, s->chain[g_cpos].repeats, s->chain_len);
+        else if (wp == VK_LEFT || wp == VK_RIGHT) trk_chain_edit((uint8_t)g_cpos, (uint8_t)((s->chain[g_cpos].pattern_idx + (wp==VK_RIGHT ? 1u : (TRK_PATTERNS_MAX-1u))) % TRK_PATTERNS_MAX), s->chain[g_cpos].repeats, s->chain_len);
         else if (wp == 'R') trk_chain_edit((uint8_t)g_cpos, s->chain[g_cpos].pattern_idx, (uint8_t)((s->chain[g_cpos].repeats % 8u) + 1u), s->chain_len);
         else if (wp == VK_OEM_PLUS || wp == VK_ADD) { uint8_t cur = g_trk.chain_block_len[g_cpos]; trk_chain_set_len((uint8_t)g_cpos, cur >= 128 ? 0 : (uint8_t)(cur + 4)); }
         else if (wp == VK_OEM_MINUS || wp == VK_SUBTRACT) { uint8_t cur = g_trk.chain_block_len[g_cpos]; trk_chain_set_len((uint8_t)g_cpos, cur == 0 ? 128 : (uint8_t)(cur - 4)); }
@@ -593,7 +660,7 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
                 case 'W': g_cpre = (g_cpre + 1) % 5; trk_tool_chain_preset((uint8_t)g_cpre); snprintf(g_status,sizeof(g_status),"Chain Preset #%d (len=%u)",g_cpre,s->chain_len); break;
                 case '3': if (s->chain_len) { g_cpos = (g_cpos + s->chain_len - 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); } break;
                 case '4': if (s->chain_len) { g_cpos = (g_cpos + 1) % s->chain_len; snprintf(g_status,sizeof(g_status),"Order Pos %d: P%u x%u",g_cpos+1,s->chain[g_cpos].pattern_idx+1,s->chain[g_cpos].repeats); } break;
-                case '5': if (s->chain_len) { uint8_t np = (s->chain[g_cpos].pattern_idx ^ 1u) & 1u; trk_chain_edit((uint8_t)g_cpos, np, s->chain[g_cpos].repeats, s->chain_len); snprintf(g_status,sizeof(g_status),"Order Pos %d -> P%u x%u",g_cpos+1,np+1,s->chain[g_cpos].repeats); } break;
+                case '5': if (s->chain_len) { uint8_t np = ((uint8_t)((s->chain[g_cpos].pattern_idx + (wp==VK_RIGHT ? 1u : (TRK_PATTERNS_MAX-1u))) % TRK_PATTERNS_MAX)) & 1u; trk_chain_edit((uint8_t)g_cpos, np, s->chain[g_cpos].repeats, s->chain_len); snprintf(g_status,sizeof(g_status),"Order Pos %d -> P%u x%u",g_cpos+1,np+1,s->chain[g_cpos].repeats); } break;
                 case '7': { static const char *CD[12]={"1/8","1/4","1/3","1/2","2/3","1x","3/2","2x","3x","4x","6x","8x"}; uint8_t nd=trk_step_clk_div(pat->tracks[g_trk.sel_track].clk_div,-1); pat->tracks[g_trk.sel_track].clk_div=nd; snprintf(g_status,sizeof(g_status),"Track %u Clock: %s",g_trk.sel_track+1u,CD[nd%12u]); } break;
                 case VK_RETURN: toggle_fs(hw); break;
                 case VK_OEM_MINUS: case VK_SUBTRACT: trk_tool_clk_offset(-1); snprintf(g_status,sizeof(g_status),"Clock Offset: %+d ms",s->clk_offset_ms); break;
@@ -703,7 +770,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE hp, LPSTR lc, int ns) {
     WNDCLASSA wc = {0}; wc.lpfnWndProc = WndProc; wc.hInstance = hi; wc.hCursor = LoadCursor(NULL, IDC_ARROW); wc.lpszClassName = "EuroTRK_PC";
     RegisterClassA(&wc);
     g_menu_bar = bar;
-    g_hwnd = CreateWindowExA(0, wc.lpszClassName, "EuroTRK PC v2.5.1 - 16-Track Eurorack & MIDI Tracker",
+    g_hwnd = CreateWindowExA(0, wc.lpszClassName, "EuroTRK PC v2.5.2 - 16-Track Eurorack & MIDI Tracker",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 1280, 760, NULL, NULL, hi, NULL);
     ShowWindow(g_hwnd, ns); UpdateWindow(g_hwnd);
     MSG m; while (GetMessageA(&m, NULL, 0, 0)) { TranslateMessage(&m); DispatchMessage(&m); }

@@ -1,0 +1,61 @@
+================================================================================
+EUROTRK v2.5.2 — PROJEKTUPPDATERING & CHAT-KONTEXT (KLISTRA IN VID NY SESSION)
+================================================================================
+Dator/Miljö : Nyckelmaster (WSL2 Ubuntu) | Repo: ~/FM1-Eurorack
+Aktiv branch: `v2.5.2-dev` (all kod, tester, byggen & manualer sparade här)
+Publik main : `eurorack-tracker` (står kvar på v2.5.1 tills VCV #1094 är mergad)
+VCV Library : Issue #1094 (`Rupokupo/EuroTRK-VCV` v2.5.1) ligger i Backlog.
+              VIKTIGT: Rör INTE `Rupokupo/EuroTRK-VCV` förrän #1094 har mergats!
+
+1. ARKITEKTUR & FILOSOFI
+------------------------
+- EUROTRK är en 100 % ljudlös, deterministisk proffs-sekvenser för Eurorack &
+  MIDI (likt Cirklon eller NerdSEQ). Ingen intern ljudmotor = noll ljud-lagg.
+- En gemensam C-motor (`firmware/src/tracker.c` & `tracker.h`) driver samtliga
+  6 plattformar och delar 100 % binärkompatibla `.TRK4`-filer (förlustfri RLE).
+
+2. ALLA 6 PLATTFORMARNA (KLARA & KOMPILERADE FÖR v2.5.2)
+--------------------------------------------------------
+1. M-VAVE FM-1 Hardware     : `firmware/src/` -> `build/felucca.bin` (~91.5 KB)
+                              3-slotars Live RAM-fönster, 96 KB RAM RLE-pool,
+                              400 KB dynamisk Flash-pool (32 platser), 90%-varning.
+2. Windows PC Desktop       : `pc/eurotrk_pc.c` -> `EuroTRK-PC-v2.5.2.exe` (~108 KB)
+3. Linux Desktop (X11/ALSA) : `linux/eurotrk_linux.c` -> `EuroTRK-Linux-v2.5.2` (~84 KB)
+4. Raspberry Pi (1-5/Zero)  : `linux/eurotrk_linux.c` (armhf & arm64 kiosk-läge)
+5. VCV Rack 2 (Win & Linux) : `vcv/src/EuroTRK.cpp` -> `EuroTRK16` (73 HP) +
+                              `EuroTRKExp` (12 HP Expander under slug `Rupokupo`)
+6. Anbernic RG35XX H/40XX H : `handheld/eurotrk_anbernic.c` + `handheld/EuroTRK.sh`
+                              640x480 SDL2 + ALSA USB-MIDI Host I/O (PortMaster/muOS/Knulli)
+
+3. ALLA NYA FUNKTIONER I v2.5.2-dev (49/49 AUTOMATISKA TESTER GODKÄNDA)
+-----------------------------------------------------------------------
+- 64 Patterns (8 192 steg) & 64-stegs Order List + streaming `.TRK4` RLE.
+- 4x4 Live Performance-vy: FM-1 (`B_SEQ -> LIVE PERF`) & Desktop/VCV (`F9`).
+- VCV Rack 2 12 HP-expander (`EuroTRKExp`): `PAT SEL` (P01-P64), `ROOT TRP`
+  (1V/Oct), `FILL IN`, `SCENE CV`, `/1 /2 /4 /8` klockdelare, 8 Accent-triggers.
+- Logic Tracks (`AND` / `OR` / `XOR` / `NOT` mellan spår):
+  FM-1 Tools #40-#41 | Desktop `Shift+F2` | VCV-meny | Handheld `[3:FX]`.
+- Scale-Aware Turing Mutation (+/-1 eller +/-2 skalsteg i vald skala):
+  FM-1 Tool #42 | VCV-meny | Handheld `[3:FX]` (påslaget som standard).
+- 4-kanals Macro-ratt (CC74 Cutoff, CC71 Reso, CC73 Attack, CC72 Decay):
+  FM-1 Tool #43 | Perf-vy `'M'` | Handheld höger analogspak.
+- Live Scene Randomizer (garanterar minst 3 aktiva spår + bas/kick):
+  FM-1 Tool #44 | Perf-vy `'R'` | Handheld `SELECT` i `[2:PERF]`.
+- Mute Scenes Morphing (gradvis övergång 2 spår/takt till målscen S1-S8):
+  FM-1 Tool #47 | Desktop `Shift+F5` | VCV-meny | Handheld `[4:FILES]`.
+- Riktig anslagskänslighet (1-127, MIDI-In Step Rec) & Channel Aftertouch (0xD0):
+  FM-1 Tools #45-#46 | Desktop `Shift+F3`/`Shift+F4` | VCV-meny & Ext MIDI Out.
+- Valbar Note-Preview (`ON/OFF`): FM-1 Tool #39 eller `FX + PLAY`.
+- Dokumentationen uppdaterad: `README.md`, `README.sv.md` och samtliga 8
+  manualer i `docs/` (inkl. `EuroTRK-Handheld-v2.5.2-Manual-EN/SWE.txt`).
+
+4. KOMMANDE STEG NÄR VI FORTSÄTTER
+----------------------------------
+1. Kör `cd ~/FM1-Eurorack && git checkout v2.5.2-dev && git pull`
+2. Kör `./tests/verify_all.sh && ./build.sh` för slutkontroll.
+3. Merga `v2.5.2-dev` -> `eurorack-tracker`, tagga `v2.5.2` och ladda upp
+   alla 6 plattformarnas byggen (inkl. Anbernic PortMaster-paket) till GitHub.
+4. Uppdatera `Rupokupo/EuroTRK-VCV` till v2.5.2 EFTER att VCV #1094 är mergad.
+5. Framtida lågprio-backlog (v2.5.3+): `EuroTRKExp` v2 (`MACRO CV` in, `MORPH/RND`
+   trigger, `ACC 9-16` / Logic Gate outs + C++ expander-test) + valbar CC per spår.
+================================================================================
