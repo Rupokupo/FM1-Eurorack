@@ -72,7 +72,10 @@ static void rescan_alsa_midi(void) {
     strcpy(g_midi_name, "NONE (PLUG USB-MIDI)");
     if (!psnd_rawmidi_open) return;
     for (int c = 0; c < 8; c++) for (int d = 0; d < 4; d++) {
-        char dev[24]; snprintf(dev, sizeof(dev), "hw:%d,%d", c, d);
+        char node[32], dev[24];
+        snprintf(node, sizeof(node), "/dev/snd/midiC%dD%d", c, d);
+        if (access(node, F_OK) != 0) continue;
+        snprintf(dev, sizeof(dev), "hw:%d,%d", c, d);
         if (psnd_rawmidi_open(NULL, &g_midi_out, dev, 2) == 0 && g_midi_out) {
             snprintf(g_midi_name, sizeof(g_midi_name), "ALSA USB-MIDI (%s)", dev); return;
         }
@@ -131,9 +134,9 @@ static void render_ui(void *ren) {
              g_trk.playing ? (g_trk.momentary_fill ? "[FILL!]" : "[PLAY]") : "[STOP]");
     draw_str(ren, 8, 6, acc, top);
 
-    static const char *VNAMES[4] = {"[1:TRACKER]", "[2:PERFORM]", "[3:TRK FX]", "[4:FILES/ORD]"};
-    for (int v = 0; v < 4; v++)
-        draw_str(ren, 8 + v * 158, 32, (v == g_view) ? 0xFFE066 : 0x7A869A, VNAMES[v]);
+    static const char *VNAMES[5] = {"[1:TRACK]", "[2:PERF]", "[3:FX]", "[4:FILES]", "[5:HELP]"};
+    for (int v = 0; v < 5; v++)
+        draw_str(ren, 8 + v * 126, 32, (v == g_view) ? 0xFFE066 : 0x7A869A, VNAMES[v]);
 
     if (g_view == 0) {
         uint8_t base_t = (g_trk.sel_track >= 8u) ? 8u : 0u;
@@ -204,7 +207,7 @@ static void render_ui(void *ren) {
             if (r == g_fx_row) fill_rect(ren, 12, y - 4, 616, 28, pnl);
             draw_str(ren, 20, y + 2, (r == g_fx_row) ? 0xFFE066 : 0xDCE4EE, rows[r]);
         }
-    } else {
+    } else if (g_view == 3) {
         const char *items[7] = {
             "1. SAVE SONG TO BANK01.TRK4", "2. LOAD SONG FROM BANK01.TRK4",
             "3. LOAD DEMO PRESET: ACID TECHNO", "4. LOAD DEMO PRESET: AMEN BREAK",
@@ -217,6 +220,23 @@ static void render_ui(void *ren) {
             draw_str(ren, 20, y + 4, (r == g_file_row) ? 0xFFE066 : 0xDCE4EE, items[r]);
         }
     }
+    } else {
+        const char *help[11] = {
+            "ANBERNIC RG35XX H / RG40XX H - QUICK CONTROLS:",
+            "D-PAD          : MOVE CURSOR (STEP / TRACK T01-T16)",
+            "A (OR Z/ENTER) : WRITE OR TOGGLE NOTE / CONFIRM",
+            "A + D-PAD      : PITCH +/-1 SEMITONE (U/D) OR OCTAVE (L/R)",
+            "B (OR X/BKSP)  : CLEAR STEP OR SET TIE (===)",
+            "X (OR C)       : CYCLE ACCENT (!) / GLIDE (G) / RATCHET (R)",
+            "Y (OR V)       : NOTE AUDITION (STOP) / HOLD FILL (PLAY)",
+            "L1 / R1        : SWITCH VIEW (TRACK / PERF / FX / FILES / HELP)",
+            "START (SPACE)  : PLAY / STOP (SELECT+START = MIDI PANIC)",
+            "RIGHT STICK Y  : LIVE 4-CC MACRO KNOB (CUTOFF/RESO/ATK/DEC)",
+            "MENU / SELECT+MENU : CYCLE THEME (INCL. C64) / QUIT APP"
+        };
+        for (int r = 0; r < 11; r++)
+            draw_str(ren, 12, 60 + r * 34, (r == 0) ? 0xFFE066 : 0xDCE4EE, help[r]);
+    }
     fill_rect(ren, 0, 448, 640, 32, pnl);
     draw_str(ren, 8, 456, 0xFFE066, g_status);
     pSDL_RenderPresent(ren);
@@ -228,8 +248,8 @@ static void handle_action(int btn, int down, int a_held, int sel_held) {
     trk_step_t *st = &tr->steps[g_trk.sel_step];
     if (!down) { if (btn == 3) g_trk.momentary_fill = 0u; return; }
     if (btn == 6) { if (sel_held) { trk_stop(hal_millis()); strcpy(g_status, "PANIC / ALL NOTES OFF"); } else if (g_trk.playing) trk_stop(hal_millis()); else trk_play(); return; }
-    if (btn == 9) { g_view = (g_view + 3) & 3; return; }
-    if (btn == 10) { g_view = (g_view + 1) & 3; return; }
+    if (btn == 9) { g_view = (g_view + 4) % 5; return; }
+    if (btn == 10) { g_view = (g_view + 1) % 5; return; }
     if (btn == 4) { g_theme = (g_theme + 1) & 3; snprintf(g_status, sizeof(g_status), "Theme #%d", g_theme + 1); return; }
     if (g_view == 0) {
         if (a_held && (btn >= 11 && btn <= 14)) {
