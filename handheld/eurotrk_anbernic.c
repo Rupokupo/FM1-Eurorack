@@ -49,7 +49,7 @@ static int (*psnd_rawmidi_close)(void*);
 static ssize_t (*psnd_rawmidi_write)(void*, const void*, size_t);
 static void *g_midi_out = NULL;
 static char g_midi_name[48] = "NONE (PLUG USB-MIDI)";
-static char g_status[80] = "EUROTRK v2.5.2 Handheld | L1/R1: View | START: Play";
+static char g_status[80] = "EUROTRK v2.5.2 Handheld / L1/R1: View / START: Play";
 static int g_view = 0, g_fx_row = 0, g_file_row = 0, g_theme = 0;
 static uint8_t g_last_note = 60u;
 
@@ -126,7 +126,7 @@ static void render_ui(void *ren) {
     fill_rect(ren, 0, 0, 640, 480, bg);
     fill_rect(ren, 0, 0, 640, 28, pnl);
     char top[84];
-    snprintf(top, sizeof(top), "EUROTRK 2.5.2 | P%02u/64 | %3u BPM | SWG:%u%% | %s",
+    snprintf(top, sizeof(top), "EUROTRK 2.5.2 / P%02u/64 / %3u BPM / SWG:%u%% / %s",
              (g_trk.sel_pattern % TRK_PATTERNS_MAX) + 1u, s->bpm, s->swing,
              g_trk.playing ? (g_trk.momentary_fill ? "[FILL!]" : "[PLAY]") : "[STOP]");
     draw_str(ren, 8, 6, acc, top);
@@ -316,9 +316,9 @@ int main(void) {
         *(void**)(&psnd_rawmidi_write) = dlsym(alsa, "snd_rawmidi_write");
     }
 
-    pSDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER);
+    pSDL_Init(SDL_INIT_VIDEO / SDL_INIT_GAMECONTROLLER);
     void *win = pSDL_CreateWindow("EUROTRK v2.5.2 Handheld (640x480)", 0x2FFF0000, 0x2FFF0000, 640, 480, SDL_WINDOW_SHOWN);
-    void *ren = pSDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    void *ren = pSDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED / SDL_RENDERER_PRESENTVSYNC);
     pSDL_RenderSetLogicalSize(ren, 640, 480);
     if (pSDL_ShowCursor) pSDL_ShowCursor(0);
     for (int i = 0; i < pSDL_NumJoysticks(); i++) if (pSDL_IsGameController(i)) pSDL_GameControllerOpen(i);
