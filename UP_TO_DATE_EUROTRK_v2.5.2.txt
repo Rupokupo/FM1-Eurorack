@@ -1,173 +1,49 @@
 ================================================================================
-EUROTRK v2.5.2-dev — COMPLETE PROJECT STATE & HANDOFF (2026-12-27 22:00 CET)
+EUROTRK v2.5.2-dev — COMPLETE STATUS & HANDOFF (DEC 28, 2026)
 ================================================================================
+REPO: https://github.com (branch: v2.5.2-dev)
+PUBLIC RELEASE BRANCH: eurorack-tracker (currently v2.5.1, VCV issue #1094 Backlog)
 
-1. GIT REPOSITORIES, BRANCHES & SUBMISSION RULES
-------------------------------------------------
-- Main Repo (WSL):      /home/urban/FM1-Eurorack
-- Remote URL:           https://github.com
-- Active Dev Branch:    v2.5.2-dev  (isolated from public eurorack-tracker)
-- Public Release:       eurorack-tracker -> v2.5.1 "The Fat Lady" (tag af66221)
-- VCV Library Repo:     https://github.com
-  * Open VCV PR #1094:  Pinned at commit 1b987680 (DO NOT touch until reviewed)
+1. ARCHITECTURE & ZERO-AUDIO PHILOSOPHY
+---------------------------------------
+- 100% deterministic, zero-audio MIDI & Eurorack CV/Gate sequencer engine
+  (firmware/src/tracker.h & tracker.c) shared across all 6 platforms.
+- Binary-compatible .TRK4 RLE song format: 16 tracks x 64 patterns x 128 steps
+  (8,192 steps total) + 64-step Song Order Chain.
 
-2. COMPLETED & VERIFIED FEATURES IN v2.5.2-dev
-----------------------------------------------
-A. 64 Patterns (8,192 Steps) & 64-Step Order List Across All 5 Platforms:
-   - firmware/src/tracker.h & tracker.c:
-     * TRK_PATTERNS_MAX = 64u, TRK_CHAIN_MAX = 64u (8,192 steps per song).
-     * Streaming 4-byte RLE file format ("TRK4") with backwards-compatible
-       loading of legacy "TRK3" (16-pattern) and "TRK2" files.
-     * Unified pattern accessor: trk_pat(trk_song_file_t *s, uint8_t p).
+2. ALL 6 PLATFORMS IN SYNC (v2.5.2)
+-----------------------------------
+1. M-VAVE FM-1 Hardware     : build/felucca.bin (91,480 B) & build/felucca.fwsc
+                              3-slot live RAM window, 96 KB RLE RAM pool,
+                              400 KB dynamic Flash bank pool (A01-A16 / B01-B16).
+2. Windows PC Desktop       : pc/eurotrk_pc.c -> EuroTRK-PC-v2.5.2.exe (~108 KB)
+3. Linux Desktop (X11/ALSA) : linux/eurotrk_linux.c -> EuroTRK-Linux-v2.5.2 (~84 KB)
+4. Raspberry Pi (1-5/Zero)  : armhf & arm64 builds + linux/install_pi_kiosk.sh
+5. VCV Rack 2               : vcv/src/EuroTRK.cpp -> EuroTRK16 (73 HP) +
+                              EuroTRKExp (12 HP expander: PAT SEL, ROOT TRP,
+                              FILL IN, SCENE CV, /1-/8 clock dividers, ACC 1-8).
+6. Anbernic RG35XX H/40XX H : handheld/eurotrk_anbernic.c + handheld/EuroTRK.sh
+                              640x480 SDL2 + ALSA USB-MIDI Host I/O, 5 views
+                              (Tracker, 4x4 Perform, 15-row FX, 16-Bank Files, Help).
 
-B. M-VAVE FM-1 Hardware Memory & Flash Architecture:
-   - 3-Slot Sliding Window in RAM (win_pats[3] = 25,440 B):
-     * Holds [Previous, Current, Next] pattern unpacked for zero-latency playback.
-   - 96 KB Live RLE RAM Pool (TRK_RLE_POOL_SIZE = 96u * 1024u):
-     * Compresses inactive patterns in RAM on-the-fly with automatic defragmentation.
-   - 400 KB Dynamic RLE Flash Pool (0x00098000..0x000FC000, 100 x 4 KB sectors):
-     * 32 save banks: Bank A (A01-A16) + Bank B (B01-B16).
-     * Variable sector allocation, automatic Garbage Collection, CRC32 check,
-       and atomic power-loss-safe 32-byte header commit ("TRKP").
-   - 90% Capacity Warnings (firmware/src/tracker_ui.c):
-     * Bottom status bar shows live RAM usage ("MEM:XX%"):
-       Yellow warning at >= 90%, Red ("MEM FULL!") at >= 98%.
-     * Files menu shows bank slot size in KB and Flash usage ("FLS:XX%"):
-       Yellow warning at >= 90%, Red when full.
+3. COMPLETED FEATURES & AUTOMATED TESTS (49/49 PASSING)
+-------------------------------------------------------
+- 64 Patterns & 64-Step Order List (.TRK4 streaming RLE)
+- 4x4 Live Performance View (FM-1 B_SEQ -> LIVE PERF; Desktop/VCV F9; Handheld View 2)
+- Logic Tracks: AND / OR / XOR / NOT between tracks (FM-1 Tools #40-#41, Shift+F2)
+- Scale-Aware Turing Mutation: +/-1 or +/-2 scale degrees (FM-1 Tool #42, VCV Menu)
+- 4-CC Macro Knob: CC74 Cutoff, CC71 Reso, CC73 Attack, CC72 Decay (Tool #43, 'M')
+- Live Scene Randomizer: >= 3 active tracks + bass/kick (Tool #44, 'R')
+- Mute Scenes Morphing: Gradual 2-tracks/bar transition to S1-S8 (Tool #47, Shift+F5)
+- True Per-Step Velocity (1-127, MIDI-In Rec) & Channel Aftertouch 0xD0 (Tools #45-#46)
+- Selectable Note Preview ON/OFF (Tool #39 or FX + PLAY on FM-1)
+- All 8 platform manuals (EN & SWE) + README.md & README.sv.md updated to v2.5.2.
 
-C. Dedicated 4x4 Live Performance View Across All 5 Platforms:
-   - M-VAVE FM-1 (VIEW_PERFORM):
-     * Cycle via B_SEQ: TRACKER -> TOOLS -> LIVE PERFORM -> TRACKER.
-     * Keys 1-16: Direct Track Mute/Unmute; REC + Keys 1-16: Direct Track Solo.
-     * Keys 17-23: Bar-synced Pattern Queue (P01-P07); Knob K2: Queue P01-P64.
-     * Hold OCT-: Momentary FILL while playing.
-   - Windows (pc/eurotrk_pc.c), Linux/Pi (linux/eurotrk_linux.c) & VCV (EuroTRK.cpp):
-     * Toggle with F9 or Ctrl+L (also in VCV right-click context menu).
-     * 4x4 track grid (T01-T16) showing active/muted status and live step counters.
-     * Keys 1-9,0: Mute T01-T10; Shift+1-6: Mute T11-T16; S: Solo; F1-F8: Load
-       Mute Scene 1-8; +/- or Up/Down: Queue Pattern P01-P64; F: Momentary Fill;
-       ESC or F9: Close overlay.
-
-D. Toggleable Note-Preview (Audition) on M-VAVE FM-1:
-   - Controlled by g_trk.note_preview (default 1 = ON).
-   - Toggle in Tools Menu #39 ("39. NOTE PREV <ON/OFF>") or shortcut FX + PLAY
-     while stopped ("PREVIEW: ON" / "PREVIEW: OFF (SILENT)").
-   - Sends 150 ms MIDI audition notes when navigating steps/tracks while stopped.
-
-E. VCV Rack 2 Plugin ("Rupokupo") — Main Module + 12HP Expander:
-   - EuroTRK16 (73HP, vcv/src/EuroTRK.cpp):
-     * Updated header to "EUROTRK 2.5.2" and matching "RUPOKUPO" bottom branding.
-     * Full rightExpander / leftExpander bidirectional real-time message bus.
-   - EuroTRKExp (12HP, vcv/src/EuroTRKExp.cpp & vcv/res/EuroTRKExp.svg):
-     * Brushed dark metal panel matching EuroTRK16, dark jack wells, white output
-       rings, "RUPOKUPO" footer, and green "LINKED" LED when docked next to EuroTRK16.
-     * 4 CV Inputs: PAT SEL (0-10V -> P01-P64), ROOT TRP (1V/Oct +/-5V),
-       FILL IN (>1V gate -> Momentary FILL), SCENE CV (0-10V -> Scene S1-S8).
-     * 12 Outputs: CLK /1, /2, /4, /8 (+10V) and ACC 1..ACC 8 (+10V accent triggers).
-
-3. KEY BUILD & DEPLOY COMMANDS (WSL / UBUNTU)
-----------------------------------------------
-- FM-1 Firmware:
-  cd ~/FM1-Eurorack && ./build.sh
-  -> Outputs: build/felucca.bin (89,516 B), build/felucca.fwsc (610,090 B)
-- Automated Parity & Engine Test Suite:
-  cd ~/FM1-Eurorack && ./tests/verify_all.sh
-- Windows PC Desktop Binary:
-  x86_64-w64-mingw32-gcc -O2 -s -Wall -Ifirmware/src pc/eurotrk_pc.c firmware/src/tracker.c -o EuroTRK-PC-v2.5.2.exe -mwindows -lwinmm -lgdi32 -lcomdlg32
-- Linux Desktop / Raspberry Pi Binary:
-  gcc -O2 -s -Wall -Ifirmware/src linux/eurotrk_linux.c firmware/src/tracker.c -o EuroTRK-Linux-v2.5.2 -lX11 -lXft -I/usr/include/freetype2 -lasound -lm
-- VCV Rack 2 Plugin Build & Unpacked Local Install (both EuroTRK16 & EuroTRKExp):
-  cd ~/FM1-Eurorack/vcv && make dist CXX=x86_64-w64-mingw32-g++ CC=x86_64-w64-mingw32-gcc STRIP=x86_64-w64-mingw32-strip ARCH_WIN=1
-  -> Always install unpacked folder dist/Rupokupo/* into:
-     /mnt/c/Users/urban/AppData/Local/Rack2/plugins-win-x64/Rupokupo/
-     (VCV Rack 2 on Windows fails to extract WSL tar+zstd .vcvplugin archives directly)
-
-4. LOCAL ARTIFACT PATHS & TERMINAL AI SETUP
--------------------------------------------
-- Windows Desktop Folder: C:\Users\urban\Desktop\EuroTRK-v2.5.2-Test
-  Contains: EuroTRK-PC-v2.5.2.exe, Rupokupo-2.5.2-win-x64.vcvplugin,
-            EuroTRK-FM1-v2.5.2.bin, EuroTRK-FM1-v2.5.2.fwsc, EuroTRK-Linux-v2.5.2,
-            and UP_TO_DATE_EUROTRK_v2.5.2.txt
-- Terminal AI Agent:      Run `ai` in WSL (alias for `cd ~/FM1-Eurorack && gemini`).
-                          Use `/model` -> Flash inside `ai` for 1-2s fast responses.
-
-5. PLANNED NEXT STEPS
----------------------
-1. Anbernic RG35XX H / RG40XX H handheld port (SDL2 640x480 + ALSA USB-MIDI Host).
-2. Update version strings (v2.5.1 -> v2.5.2) & EN/SWE manuals across all 5
-   platforms, merge v2.5.2-dev into eurorack-tracker, and publish GitHub Release.
-3. Update Rupokupo/EuroTRK-VCV only AFTER VCV Library PR #1094 is merged.
-================================================================================
-
-6. PLANNED EURORACK ENGINE FEATURES FOR v2.5.2 (BACKLOG)
----------------------------------------------------------
-- Logic Tracks (Boolean Rack Logic between Tracks):
-  * Allow any track to trigger via logic gates on other tracks' raw step triggers:
-    OFF, AND (T_A & T_B), OR (T_A | T_B), XOR (T_A ^ T_B), NOT (!T_A).
-  * Zero extra struct overhead in trk_track_t (pack op + srcA/srcB into 16-bit
-    engine mask or existing spare byte so .TRK4 RLE format stays 100% compatible).
-- Scale-Aware Turing Mutation:
-  * Upgrade Turing Machine mutation mode to step +/-1 or +/-2 scale degrees
-    within the track's selected scale (Major, Minor, Penta, Dorian, Mixol, Phryg)
-    instead of purely random octave jumps.
-- 4-Channel Macro Knob & Live Scene Randomizer:
-  * Macro knob (0-127) sending 4 weighted MIDI CCs simultaneously (CC74 Cutoff,
-    CC71 Reso, CC73 Attack, CC72 Decay) with per-target depth.
-  * Live Scene Randomizer (key 'R' in F9 Performance View + FM-1 Tool) generating
-    musical mute combinations while guaranteeing at least 3 active tracks.
-================================================================================
-
-7. ALREADY IMPLEMENTED IN ENGINE (DO NOT DUPLICATE)
---------------------------------------------------
-- Interpolated CC / 14-bit CVMOD LFOs & Curves: trk_tool_auto_lfo() + cv_curve
-  (STEP/HOLD, LIN RAMP, EXP PLUCK, LOG SWELL) already exist in tracker.c.
-- MIDI Real-Time Sync (0xFA Start, 0xF8 Clock, 0xFC Stop): already implemented.
-- Per-Track Swing / Groove: trk_groove (GLOBAL, 50%, 58%, 66%, 72% MPC) already exists.
-- 64 Patterns (8,192 steps), 4x4 Live Performance View (F9/Ctrl+L), Note-Preview
-  toggle, 400KB Dynamic Flash Pool, 96KB Live RLE RAM Pool & VCV 12HP Expander
-  (EuroTRKExp) are ALL built and verified on branch v2.5.2-dev.
-- True Per-Step Velocity & MIDI-In Velocity Recording:
-  * Record incoming MIDI note-on velocity (1-127) directly during Step Record
-    and allow direct per-step velocity editing across FM-1, Desktop & VCV.
-- MIDI Channel Aftertouch (0xD0) Output & Thru:
-  * Route per-track 14-bit CVMOD curves optionally as MIDI Channel Aftertouch
-    (0xD0 + pressure 0-127) for expressive VST synth control (e.g. NanoHost)
-    and pass through live incoming Aftertouch via Soft MIDI Thru.
-================================================================================
-
-8. COMPLETED & VERIFIED IN v2.5.2-dev (49/49 AUTOMATED RUNTIME TESTS)
-----------------------------------------------------------------------
-- Logic Tracks (AND / OR / XOR / NOT between tracks):
-  * FM-1 Tools #40-#41; Windows/Linux Shift+F2 (Ctrl+Shift+F2 for sources); VCV Menu.
-- Scale-Aware Turing Mutation (+/-1 or +/-2 scale degrees in selected scale):
-  * FM-1 Tool #42; VCV Menu (active by default alongside classic jump).
-- 4-Channel Macro Knob (CC74 Cutoff, CC71 Reso, CC73 Attack, CC72 Decay):
-  * FM-1 Tool #43; Desktop/VCV F9 Performance View key 'M' / 'Shift+M'.
-- Live Scene Randomizer (guarantees >= 3 active tracks + bass/kick):
-  * FM-1 Tool #44; Desktop/VCV F9 Performance View key 'R' + VCV Menu.
-- Mute Scenes Morphing (gradual 2-tracks-per-bar transition to target scene S1-S8):
-  * FM-1 Tool #47; Windows/Linux Shift+F5; VCV Menu.
-- True Per-Step Velocity (1-127, MIDI-In Step Rec) & MIDI Channel Aftertouch (0xD0):
-  * FM-1 Tools #45-#46; Windows/Linux Shift+F3 & Shift+F4; VCV Menu + External MIDI Out.
-================================================================================
-
-8. COMPLETED & VERIFIED IN v2.5.2-dev (49/49 AUTOMATED RUNTIME TESTS)
-----------------------------------------------------------------------
-- Logic Tracks (AND / OR / XOR / NOT between tracks):
-  * FM-1 Tools #40-#41; Windows/Linux Shift+F2 (Ctrl+Shift+F2 for sources); VCV Menu.
-- Scale-Aware Turing Mutation (+/-1 or +/-2 scale degrees in selected scale):
-  * FM-1 Tool #42; VCV Menu (active by default alongside classic jump).
-- 4-Channel Macro Knob (CC74 Cutoff, CC71 Reso, CC73 Attack, CC72 Decay):
-  * FM-1 Tool #43; Desktop/VCV F9 Performance View key 'M' / 'Shift+M'.
-- Live Scene Randomizer (guarantees >= 3 active tracks + bass/kick):
-  * FM-1 Tool #44; Desktop/VCV F9 Performance View key 'R' + VCV Menu.
-- Mute Scenes Morphing (gradual 2-tracks-per-bar transition to target scene S1-S8):
-  * FM-1 Tool #47; Windows/Linux Shift+F5; VCV Menu.
-- True Per-Step Velocity (1-127, MIDI-In Step Rec) & MIDI Channel Aftertouch (0xD0):
-  * FM-1 Tools #45-#46; Windows/Linux Shift+F3 & Shift+F4; VCV Menu + External MIDI Out.
-
-9. LOW-PRIORITY / FUTURE BACKLOG
---------------------------------
-- EuroTRKExp v2 Expansion: Add MACRO CV input (0-10V), MORPH/RND trigger input,
-  ACC 9-16 / Logic Gate outputs, and an automated C++ expander unit test.
+4. REMAINING / OPTIONAL NEXT STEPS
+----------------------------------
+- Run final ./tests/verify_all.sh + ./build.sh check before release.
+- Merge v2.5.2-dev into eurorack-tracker and publish v2.5.2 release assets
+  (once VCV Library issue #1094 on v2.5.1 is merged).
+- Backlog (v2.5.3+): EuroTRKExp v2 inputs (MACRO CV, MORPH/RND trig, ACC 9-16)
+  and selectable per-track MIDI CC number (1..119).
 ================================================================================
