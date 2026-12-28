@@ -84,7 +84,9 @@ struct EuroTRK16 : Module {
         else if (cmd == 0x80u || (cmd == 0x90u && d2 == 0u)) gate[ch] = 0.f;
         else if (cmd == 0xE0u) { uint16_t v14 = (uint16_t)(d1 & 0x7Fu) | ((uint16_t)(d2 & 0x7Fu) << 7); cvmod[ch] = ((float)v14 - 8192.f) / 8192.f * 5.f; }
         if (midiOut.deviceId >= 0) {
-            midi::Message m; m.setSize(3); m.bytes[0] = st; m.bytes[1] = d1 & 0x7Fu; m.bytes[2] = d2 & 0x7Fu;
+            midi::Message m;
+            if (cmd == 0xD0u) { m.setSize(2); m.bytes[0] = st; m.bytes[1] = d1 & 0x7Fu; }
+            else { m.setSize(3); m.bytes[0] = st; m.bytes[1] = d1 & 0x7Fu; m.bytes[2] = d2 & 0x7Fu; }
             midiOut.sendMessage(m);
         }
     }
@@ -268,6 +270,8 @@ struct EuroTRKDisplay : TransparentWidget {
                 return true;
             }
             if (k == GLFW_KEY_F) { g_trk.momentary_fill ^= 1u; return true; }
+            if (k == GLFW_KEY_R) { trk_scene_randomize(); std::strcpy(g_vcv_msg, "Randomized Live Mute Scene!"); return true; }
+            if (k == GLFW_KEY_M) { trk_tool_macro((uint8_t)((g_trk.macro_val + (sh ? 112u : 16u)) & 127u)); std::snprintf(g_vcv_msg, 80, "4-CC Macro: %u/127", g_trk.macro_val); return true; }
             if (k == GLFW_KEY_EQUAL || k == GLFW_KEY_KP_ADD || k == GLFW_KEY_DOWN) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+1u)%TRK_PATTERNS_MAX)); return true; }
             if (k == GLFW_KEY_MINUS || k == GLFW_KEY_KP_SUBTRACT || k == GLFW_KEY_UP) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+TRK_PATTERNS_MAX-1u)%TRK_PATTERNS_MAX)); return true; }
             if (k >= GLFW_KEY_F1 && k <= GLFW_KEY_F8) { trk_mute_scene_load((uint8_t)(k - GLFW_KEY_F1)); std::snprintf(g_vcv_msg, 80, "Loaded Mute Scene %d", (int)(k - GLFW_KEY_F1 + 1)); return true; }
@@ -665,6 +669,23 @@ struct EuroTRK16Widget : ModuleWidget {
             system::openBrowser(asset::plugin(pluginInstance, "EuroTRK-VCV-v2.5.1-Manual-SWE.txt"));
         }));
         menu->addChild(createMenuItem("Toggle Quick Reference on LCD", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }));
+        menu->addChild(createMenuItem("Toggle Track MIDI Channel Aftertouch (0xD0)", "", []() { uint8_t t = g_trk.sel_track % 16u; g_trk.aftertouch_out[t] ^= 1u; std::snprintf(g_vcv_msg, 80, "T%02u MIDI Aftertouch (0xD0): %s", t + 1u, g_trk.aftertouch_out[t] ? "ON" : "OFF"); }));
+        menu->addChild(createMenuItem("Randomize Live Mute Scene (Min 3 Active)", "", []() { trk_scene_randomize(); std::strcpy(g_vcv_msg, "Randomized Live Mute Scene!"); }));
+        menu->addChild(createMenuItem("Toggle Turing Mode (Scale-Aware Step / Classic Jump)", "", []() {
+            g_trk.turing_scale_step ^= 1u;
+            std::snprintf(g_vcv_msg, 80, "Turing Mode: %s", g_trk.turing_scale_step ? "SCALE-AWARE (+/-1-2 DEG)" : "CLASSIC JUMP");
+        }));
+        menu->addChild(createMenuItem("Cycle Track Logic Gate (OFF / AND / OR / XOR / NOT)", "", []() {
+            uint8_t t = g_trk.sel_track % 16u, sc = g_trk.logic_src[t];
+            static const char* LO[5] = {"OFF", "AND", "OR", "XOR", "NOT"};
+            trk_tool_logic((uint8_t)((g_trk.logic_op[t] + 1u) % 5u), sc & 15u, (sc >> 4) & 15u);
+            std::snprintf(g_vcv_msg, 80, "T%02u Logic: %s (T%02u, T%02u)", t + 1u, LO[g_trk.logic_op[t] % 5u], (sc & 15u) + 1u, ((sc >> 4) & 15u) + 1u);
+        }));
+        menu->addChild(createMenuItem("Cycle Track Logic Sources (A / B)", "", []() {
+            uint8_t t = g_trk.sel_track % 16u, sc = (uint8_t)(g_trk.logic_src[t] + 1u);
+            trk_tool_logic(g_trk.logic_op[t], sc & 15u, (sc >> 4) & 15u);
+            std::snprintf(g_vcv_msg, 80, "T%02u Logic Src: T%02u & T%02u", t + 1u, (sc & 15u) + 1u, ((sc >> 4) & 15u) + 1u);
+        }));
         menu->addChild(createMenuItem("Toggle Live Performance View (Mute / Solo / Queue)", "F9", []() { g_vcv_perf = !g_vcv_perf; g_vcv_help = false; }));
         menu->addChild(createMenuItem("Load .TRK Song...", "", [=]() {
             osdialog_filters* flt = osdialog_filters_parse("EuroTRK Song:trk,TRK");

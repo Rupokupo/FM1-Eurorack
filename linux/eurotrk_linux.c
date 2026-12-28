@@ -373,12 +373,15 @@ int main(int argc, char **argv) { int g_fs = 0;
                 pix = XCreatePixmap(dpy, win, (unsigned)w, (unsigned)h, (unsigned)DefaultDepth(dpy, scr)); dirty = 1;
             } else if (ev.type == KeyPress) {
                 KeySym ks = XLookupKeysym(&ev.xkey, 0);
-                int alt = (ev.xkey.state & Mod1Mask) != 0, ctrl = (ev.xkey.state & ControlMask) != 0;
+                int alt = (ev.xkey.state & Mod1Mask) != 0, ctrl = (ev.xkey.state & ControlMask) != 0, shift = (ev.xkey.state & ShiftMask) != 0;
                 trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
                 trk_pattern_t *pat = &s->patterns[g_trk.sel_pattern % TRK_PATTERNS_MAX];
                 trk_track_t *tr = &pat->tracks[g_trk.sel_track];
                 trk_step_t *st = &tr->steps[g_trk.sel_step];
-                if ((!alt && ks == XK_F9) || (ctrl && (ks == XK_l || ks == XK_L))) { g_perf_ui ^= 1; dirty = 1; }
+                if (shift && !alt && ks == XK_F2) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS, sc=g_trk.logic_src[t]; static const char *LO[5]={"OFF","AND","OR","XOR","NOT"}; if(ctrl){sc=(uint8_t)(sc+1u); trk_tool_logic(g_trk.logic_op[t],sc&15u,(sc>>4)&15u);} else {trk_tool_logic((uint8_t)((g_trk.logic_op[t]+1u)%5u),sc&15u,(sc>>4)&15u);} snprintf(g_status,sizeof(g_status),"T%02u Logic: %s (T%02u, T%02u)",t+1u,LO[g_trk.logic_op[t]%5u],(g_trk.logic_src[t]&15u)+1u,((g_trk.logic_src[t]>>4)&15u)+1u); dirty = 1; }
+                else if (shift && !alt && ks == XK_F3) { static const uint8_t VL[6]={0,40,64,90,115,127}; uint8_t t=g_trk.sel_track%16u, st=g_trk.sel_step%128u, cur=g_trk.step_vel[t][st], nx=0; for(int i=0;i<6;i++) if(VL[i]==cur) nx=VL[(i+1)%6]; trk_tool_velocity(st,nx); if(nx) snprintf(g_status,sizeof(g_status),"T%02u Step %03u Velocity: %u",t+1u,st+1u,nx); else snprintf(g_status,sizeof(g_status),"T%02u Step %03u Velocity: AUTO",t+1u,st+1u); dirty = 1; }
+                else if (shift && !alt && ks == XK_F4) { uint8_t t=g_trk.sel_track%16u; g_trk.aftertouch_out[t]^=1u; snprintf(g_status,sizeof(g_status),"T%02u MIDI Aftertouch (0xD0): %s",t+1u,g_trk.aftertouch_out[t]?"ON":"OFF"); dirty = 1; }
+                else if ((!alt && ks == XK_F9) || (ctrl && (ks == XK_l || ks == XK_L))) { g_perf_ui ^= 1; dirty = 1; }
                 else if (g_perf_ui) {
                     int sh = (ev.xkey.state & ShiftMask) != 0;
                     if (ks == XK_Escape || ks == XK_F9) g_perf_ui = 0;
@@ -389,6 +392,8 @@ int main(int argc, char **argv) { int g_fs = 0;
                         for (uint8_t t = 0u; t < 16u; t++) pat->tracks[t].mute = any ? (t != g_trk.sel_track ? 1u : 0u) : 0u;
                     }
                     else if (ks == XK_f || ks == XK_F) g_trk.momentary_fill ^= 1u;
+                    else if (ks == XK_r || ks == XK_R) { trk_scene_randomize(); snprintf(g_status, sizeof(g_status), "Randomized Live Mute Scene!"); }
+                    else if (ks == XK_m || ks == XK_M) { trk_tool_macro((uint8_t)((g_trk.macro_val + (shift ? 112u : 16u)) & 127u)); snprintf(g_status, sizeof(g_status), "4-CC Macro: %u/127", g_trk.macro_val); }
                     else if (ks == XK_plus || ks == XK_equal || ks == XK_Down) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+1u)%TRK_PATTERNS_MAX)); }
                     else if (ks == XK_minus || ks == XK_Up) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+TRK_PATTERNS_MAX-1u)%TRK_PATTERNS_MAX)); }
                     else if (ks >= XK_F1 && ks <= XK_F8) { trk_mute_scene_load((uint8_t)(ks - XK_F1)); snprintf(g_status, sizeof(g_status), "Loaded Mute Scene %d", (int)(ks - XK_F1 + 1)); }

@@ -586,6 +586,11 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     }
     if (msg == WM_CLOSE) { g_confirm_quit = 1; InvalidateRect(hw, NULL, FALSE); return 0; }
     if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && wp == VK_F10) { g_show_help = !g_show_help; InvalidateRect(hw, NULL, FALSE); return 0; }
+    if (msg == WM_KEYDOWN && (GetKeyState(VK_SHIFT)&0x8000)!=0 && (GetKeyState(VK_MENU)&0x8000)==0) {
+        if (wp == VK_F2) { uint8_t t=g_trk.sel_track%TRK_MAX_TRACKS, sc=g_trk.logic_src[t]; static const char *LO[5]={"OFF","AND","OR","XOR","NOT"}; if((GetKeyState(VK_CONTROL)&0x8000)!=0){sc=(uint8_t)(sc+1u); trk_tool_logic(g_trk.logic_op[t],sc&15u,(sc>>4)&15u);} else {trk_tool_logic((uint8_t)((g_trk.logic_op[t]+1u)%5u),sc&15u,(sc>>4)&15u);} snprintf(g_status,sizeof(g_status),"T%02u Logic: %s (T%02u, T%02u)",t+1u,LO[g_trk.logic_op[t]%5u],(g_trk.logic_src[t]&15u)+1u,((g_trk.logic_src[t]>>4)&15u)+1u); InvalidateRect(hw,0,0); return 0; }
+        if (wp == VK_F3) { static const uint8_t VL[6]={0,40,64,90,115,127}; uint8_t t=g_trk.sel_track%16u, st=g_trk.sel_step%128u, cur=g_trk.step_vel[t][st], nx=0; for(int i=0;i<6;i++) if(VL[i]==cur) nx=VL[(i+1)%6]; trk_tool_velocity(st,nx); if(nx) snprintf(g_status,sizeof(g_status),"T%02u Step %03u Velocity: %u",t+1u,st+1u,nx); else snprintf(g_status,sizeof(g_status),"T%02u Step %03u Velocity: AUTO",t+1u,st+1u); InvalidateRect(hw,0,0); return 0; }
+        if (wp == VK_F4) { uint8_t t=g_trk.sel_track%16u; g_trk.aftertouch_out[t]^=1u; snprintf(g_status,sizeof(g_status),"T%02u MIDI Aftertouch (0xD0): %s",t+1u,g_trk.aftertouch_out[t]?"ON":"OFF"); InvalidateRect(hw,0,0); return 0; }
+    }
     if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && ((wp == VK_F9 && (GetKeyState(VK_MENU)&0x8000)==0) || (wp == 'L' && (GetKeyState(VK_CONTROL)&0x8000)!=0))) { g_perf_ui = !g_perf_ui; InvalidateRect(hw, NULL, FALSE); return 0; }
     if (g_perf_ui && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)) {
         trk_song_file_t *s = g_trk.active_slot ? &g_trk.slot_b : &g_trk.slot_a;
@@ -595,6 +600,8 @@ LRESULT CALLBACK WndProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
         else if (wp == VK_SPACE) { if (g_trk.playing) trk_stop(GetTickCount()); else trk_play(); }
         else if (wp == 'S') toggle_solo();
         else if (wp == 'F') g_trk.momentary_fill ^= 1u;
+        else if (wp == 'R') { trk_scene_randomize(); snprintf(g_status, sizeof(g_status), "Randomized Live Mute Scene!"); }
+        else if (wp == 'M') { trk_tool_macro((uint8_t)((g_trk.macro_val + (sh ? 112u : 16u)) & 127u)); snprintf(g_status, sizeof(g_status), "4-CC Macro: %u/127", g_trk.macro_val); }
         else if (wp == VK_OEM_PLUS || wp == VK_ADD || wp == VK_DOWN) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+1u)%TRK_PATTERNS_MAX)); }
         else if (wp == VK_OEM_MINUS || wp == VK_SUBTRACT || wp == VK_UP) { uint8_t b = (g_trk.queued_pattern!=0xFFu)?g_trk.queued_pattern:g_trk.sel_pattern; trk_queue_pattern((uint8_t)((b+TRK_PATTERNS_MAX-1u)%TRK_PATTERNS_MAX)); }
         else if (wp >= VK_F1 && wp <= VK_F8) { trk_mute_scene_load((uint8_t)(wp - VK_F1)); snprintf(g_status, sizeof(g_status), "Loaded Mute Scene %d", (int)(wp - VK_F1 + 1)); }

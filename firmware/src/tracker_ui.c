@@ -301,7 +301,14 @@ static void render_tools_menu(uint16_t fb[TRK_LCD_H][TRK_LCD_W])
             case 35: trk_fmt(line, 35, "36. PAT RELOAD<%s>", (v&1)?"RELOAD!":"SNAP"); break;
             case 36: trk_fmt(line, 35, "37. STEP REC  <%s>", (v&1)?"ON":"OFF"); break;
             case 37: { static const char *TH[4]={"BUNKER","GREY","DARK","C64 SID"}; uint8_t lim=g_trk.c64_unlocked?4u:3u; trk_fmt(line, 35, "38. UI THEME  <%s>", TH[(v+40)%lim]); break; }
-            default: trk_fmt(line, 35, "39. NOTE PREV <%s>", g_trk.note_preview ? "ON" : "OFF"); break;
+            case 38: trk_fmt(line, 35, "39. NOTE PREV <%s>", g_trk.note_preview ? "ON" : "OFF"); break;
+            case 39: { static const char *LO[5]={"OFF","AND","OR","XOR","NOT"}; trk_fmt(line, 35, "40. LOGIC OP  <%s>", LO[g_trk.logic_op[g_trk.sel_track%16u]%5u]); break; }
+            case 40: { uint8_t sc=g_trk.logic_src[g_trk.sel_track%16u]; trk_fmt(line, 35, "41. LOGIC SRC <T%02u&T%02u>", (sc&15u)+1u, ((sc>>4)&15u)+1u); break; }
+            case 41: trk_fmt(line, 35, "42. TUR MODE  <%s>", g_trk.turing_scale_step ? "SCALE" : "JUMP"); break;
+            case 42: trk_fmt(line, 35, "43. MACRO CV  <%03u>", g_trk.macro_val); break;
+            case 43: trk_fmt(line, 35, "44. RND SCENE <EXEC>"); break;
+            case 44: { uint8_t sv = g_trk.step_vel[g_trk.sel_track%16u][g_trk.sel_step%128u]; if (sv) trk_fmt(line, 35, "45. STEP VEL  <%03u>", sv); else trk_fmt(line, 35, "45. STEP VEL  <AUTO>"); break; }
+            default: trk_fmt(line, 35, "46. AFTERTCH  <%s>", g_trk.aftertouch_out[g_trk.sel_track%16u] ? "ON" : "OFF"); break;
         }
         fill_rect(fb, 4, y, TRK_LCD_W - 8, 16, bg);
         draw_str(fb, 8, y + 4, line, fg, bg);

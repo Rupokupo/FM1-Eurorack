@@ -352,7 +352,7 @@ static void trk_hw_poll_inputs(void)
     if (k2 != 0) {
         if (g_trk_ui.view == VIEW_TOOLS) {
             int j = shift_held ? 5 : 1;
-            g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + (k2 > 0 ? j : (32 - j))) % 39u);
+            g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + (k2 > 0 ? j : (32 - j))) % 46u);
         }
         else if (g_trk_ui.view == VIEW_FILES)
             g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + (k2 > 0 ? 1 : 10)) % 11u);
@@ -451,7 +451,7 @@ static void trk_hw_poll_inputs(void)
         g_trk.sel_step = (uint8_t)((g_trk.sel_step + 1u) % (tr->length ? tr->length : 16u));
         trk_fmt(g_trk_ui.status_msg, 31, "TIE (===) SET");
     } else if ((b_edge >> panel.btn[B_OCTDN]) & 1u) {
-        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 38u) % 39u);
+        if (g_trk_ui.view == VIEW_TOOLS) g_trk_ui.tool_sel = (uint8_t)((g_trk_ui.tool_sel + 38u) % 46u);
         else if (g_trk_ui.view == VIEW_FILES) g_trk_ui.file_sel = (uint8_t)((g_trk_ui.file_sel + 10u) % 11u);
         else if (g_trk_ui.view == VIEW_HELP) g_trk_ui.help_page = (uint8_t)((g_trk_ui.help_page + 5u) % 6u);
         else if (shift_held) { tr->length = tr->length > 1u ? tr->length - 1u : 128u; trk_fmt(g_trk_ui.status_msg, 31, "LEN: %u STEPS", tr->length); }
@@ -500,6 +500,13 @@ static void trk_hw_poll_inputs(void)
                 case 36: trk_tool_step_rec((uint8_t)(v&1)); break;
                 case 37: { uint8_t lim = g_trk.c64_unlocked ? 4u : 3u; g_trk.ui_theme = (uint8_t)((v + 40) % lim); } break;
                 case 38: g_trk.note_preview ^= 1u; break;
+                case 39: { uint8_t ti=g_trk.sel_track%16u, sc=g_trk.logic_src[ti]; trk_tool_logic((uint8_t)((g_trk.logic_op[ti]+1u)%5u), sc&15u, (sc>>4)&15u); break; }
+                case 40: { uint8_t ti=g_trk.sel_track%16u, sc=(uint8_t)(g_trk.logic_src[ti]+1u); trk_tool_logic(g_trk.logic_op[ti], sc&15u, (sc>>4)&15u); break; }
+                case 41: g_trk.turing_scale_step ^= 1u; break;
+                case 42: trk_tool_macro((uint8_t)((v + 128) & 127)); break;
+                case 43: trk_scene_randomize(); break;
+                case 44: { uint8_t sv = (uint8_t)((v + 128) & 127); trk_tool_velocity(g_trk.sel_step, sv); break; }
+                case 45: g_trk.aftertouch_out[g_trk.sel_track % 16u] ^= 1u; break;
             }
             g_trk_ui.view = VIEW_TRACKER;
             trk_fmt(g_trk_ui.status_msg, 31, "TOOL %u APPLIED", idx + 1u);

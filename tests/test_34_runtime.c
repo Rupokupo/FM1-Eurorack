@@ -4,7 +4,7 @@
 #include "firmware/src/tracker.h"
 #include "firmware/src/tracker_ui.h"
 
-static uint32_t g_n_on, g_n_off, g_cc65, g_cc74, g_pb, g_pc, g_rt;
+static uint32_t g_n_on, g_n_off, g_cc65, g_cc74, g_cc_any, g_pb, g_pc, g_at, g_rt;
 static uint8_t g_last_note, g_last_vel;
 uint32_t hal_millis(void) { static uint32_t ms = 0; ms += 10; return ms; }
 void hal_usb_midi_send(const uint8_t *p, uint32_t n) { (void)p; (void)n; }
@@ -17,12 +17,13 @@ void trk_hw_midi_send(uint8_t st, uint8_t d1, uint8_t d2) {
     if (cmd == 0x90u && d2 > 0) { g_n_on++; g_last_note = d1; g_last_vel = d2; }
     else if (cmd == 0x80u || (cmd == 0x90u && d2 == 0)) g_n_off++;
     else if (cmd == 0xB0u && d1 == 65u) g_cc65++;
-    else if (cmd == 0xB0u && d1 == 74u) g_cc74++;
+    else if (cmd == 0xB0u) { g_cc_any++; if (d1 == 74u) g_cc74++; }
+    else if (cmd == 0xD0u) g_at++;
     else if (cmd == 0xE0u) g_pb++;
     else if (cmd == 0xC0u) g_pc++;
 }
 void trk_hw_midi_realtime(uint8_t m) { (void)m; g_rt++; }
-static void reset_cnt(void) { g_n_on = g_n_off = g_cc65 = g_cc74 = g_pb = g_pc = g_rt = 0; }
+static void reset_cnt(void) { g_n_on = g_n_off = g_cc65 = g_cc74 = g_cc_any = g_pb = g_pc = g_at = g_rt = 0; }
 static void run_ticks(int n) { for (int i = 0; i < n; i++) trk_tick(512u, 44100u); }
 
 int main(void) {
@@ -199,6 +200,66 @@ int main(void) {
     for (uint32_t tk = 0; tk < 2000u; tk++) trk_tick(512u, 44100u);
     trk_stop(50000); assert(g_trk.playing == 0u);
 
-    printf("ALL 41/41 RUNTIME ENGINE, EASTER EGG & STRESS TESTS PASSED!\n");
+    /* 18. v2.5.2 Suite: 64-Pat TRK4, Logic Tracks, Scale Turing, 4-CC Macro, Scene Rnd, Vel & Aftertouch */
+    assert(TRK_PATTERNS_MAX == 64u && TRK_CHAIN_MAX == 64u);
+    trk_init();
+    s->patterns[63].tracks[0].steps[0].active = 1u; s->patterns[63].tracks[0].steps[0].note = 79u; s->patterns[63].tracks[0].steps[0].prob_2pct = 50u;
+    static uint8_t trk4_buf[32768];
+    uint32_t trk4_len = trk_serialize_song(trk4_buf, sizeof(trk4_buf));
+    assert(trk4_len > 20u && trk4_buf[0] == 'T' && trk4_buf[1] == 'R' && trk4_buf[2] == 'K' && trk4_buf[3] == '4');
+    trk_init();
+    assert(trk_deserialize_song(trk4_buf, trk4_len) == 1 && s->patterns[63].tracks[0].steps[0].note == 79u);
+
+    /* Logic Tracks: T03 = XOR(T01, T02) triggers when T01=1 & T02=0, muted when AND(T01, T02) */
+    trk_init();
+    s->active_tracks = 3u;
+    s->patterns[0].tracks[0].steps[0].active = 1u; s->patterns[0].tracks[0].steps[0].note = 36u; s->patterns[0].tracks[0].steps[0].prob_2pct = 50u;
+    s->patterns[0].tracks[1].steps[0].active = 0u;
+    s->patterns[0].tracks[2].root_note = 67u;
+    trk_tool_logic(3u, 0u, 1u); /* sel_track=0 först, byt till track 2 */
+    g_trk.sel_track = 2u; trk_tool_logic(3u, 0u, 1u); /* XOR(T01, T02) */
+    reset_cnt(); trk_play(); trk_tick(1u, 44100u); trk_stop(100);
+    assert(g_n_on == 2u); /* T01 + T03(XOR) */
+    trk_tool_logic(1u, 0u, 1u); /* AND(T01, T02) -> T03 ska tystas */
+    reset_cnt(); trk_play(); trk_tick(1u, 44100u); trk_stop(200);
+    assert(g_n_on == 1u); /* Endast T01 */
+
+    /* Scale-Aware Turing Mutation (C Major) */
+    trk_init(); g_trk.turing_scale_step = 1u;
+    s->patterns[0].tracks[0].scale = 1u; s->patterns[0].tracks[0].root_note = 60u; s->patterns[0].tracks[0].turing_lock = 0u;
+    s->patterns[0].tracks[0].steps[0].active = 1u; s->patterns[0].tracks[0].steps[0].note = 60u; s->patterns[0].tracks[0].steps[0].prob_2pct = 50u;
+    trk_play(); run_ticks(80); trk_stop(300);
+    uint8_t mn = s->patterns[0].tracks[0].steps[0].note;
+    assert(mn == trk_snap_to_scale(mn, 60u, 1u));
+
+    /* 4-CC Macro Knob & Live Scene Randomizer */
+    trk_init(); s->active_tracks = 4u;
+    reset_cnt(); trk_tool_macro(127u);
+    assert(g_trk.macro_val == 127u && g_cc_any == 16u && g_cc74 == 4u);
+    for (int r = 0; r < 25; r++) {
+        trk_scene_randomize();
+        uint8_t act = 0u;
+        for (uint8_t t = 0u; t < 4u; t++) if (!s->patterns[0].tracks[t].mute) act++;
+        assert(act >= 3u && (!s->patterns[0].tracks[0].mute || !s->patterns[0].tracks[1].mute));
+    }
+
+    /* True Per-Step Velocity (MIDI-In Rec) & Channel Aftertouch (0xD0) */
+    trk_init(); g_trk.sel_track = 0u; g_trk.sel_step = 0u;
+    trk_tool_step_rec(1); trk_midi_rx_note(64u, 77u); trk_tool_step_rec(0);
+    assert(g_trk.step_vel[0][0] == 77u);
+    reset_cnt(); trk_play(); trk_tick(1u, 44100u); trk_stop(400);
+    assert(g_last_vel == 77u);
+
+    trk_init(); s->patterns[0].tracks[0].type = TRK_TYPE_CVMOD; g_trk.aftertouch_out[0] = 1u;
+    s->patterns[0].tracks[0].steps[0].active = 1u; s->patterns[0].tracks[0].steps[0].cc_mod = 3u; s->patterns[0].tracks[0].steps[0].prob_2pct = 50u;
+    reset_cnt(); trk_play(); trk_tick(1u, 44100u); trk_stop(500);
+    assert(g_at >= 1u);
+
+    /* Note-Preview Toggle (ON vs OFF) */
+    trk_init(); s->patterns[0].tracks[0].steps[0].active = 1u; s->patterns[0].tracks[0].steps[0].note = 65u;
+    g_trk.note_preview = 1u; reset_cnt(); trk_preview_cursor(); assert(g_n_on == 1u && g_last_note == 65u);
+    g_trk.note_preview = 0u; reset_cnt(); trk_preview_cursor(); assert(g_n_on == 0u);
+
+    printf("ALL 48/48 RUNTIME ENGINE, v2.5.2 EURORACK & STRESS TESTS PASSED!\n");
     return 0;
 }

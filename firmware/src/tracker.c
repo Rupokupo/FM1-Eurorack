@@ -200,6 +200,10 @@ static void send_pitch_bend(uint8_t ch, uint16_t val14) {
     trk_hw_midi_send((uint8_t)(0xE0u | (ch & 0x0Fu)), (uint8_t)(val14 & 0x7Fu), (uint8_t)((val14 >> 7) & 0x7Fu));
 }
 
+static void send_aftertouch(uint8_t ch, uint8_t val7) {
+    trk_hw_midi_send((uint8_t)(0xD0u | (ch & 0x0Fu)), (uint8_t)(val7 & 0x7Fu), 0u);
+}
+
 static void send_note_on(uint8_t ch, uint8_t note) { send_note_on_vel(ch, note, 127u); }
 
 static void send_note_off(uint8_t ch, uint8_t note)
@@ -374,6 +378,34 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
         fill_st.ratchet = (step_idx & 1u) ? 2u : 1u;
         st = &fill_st;
     }
+    trk_step_t logic_st;
+    if (g_trk.logic_op[t_idx] > 0u) {
+        trk_pattern_t *lp_pat = cur_pattern();
+        uint8_t sa = g_trk.logic_src[t_idx] & 0x0Fu, sb = (g_trk.logic_src[t_idx] >> 4) & 0x0Fu;
+        trk_track_t *ta = &lp_pat->tracks[sa], *tb = &lp_pat->tracks[sb];
+        uint32_t la = ta->length ? ta->length : 16u, lb = tb->length ? tb->length : 16u;
+        uint8_t a = (!ta->mute && ta->steps[g_trk.cur_step[sa] % la].active) ? 1u : 0u;
+        uint8_t b = (!tb->mute && tb->steps[g_trk.cur_step[sb] % lb].active) ? 1u : 0u;
+        uint8_t gate_ok = 0u;
+        switch (g_trk.logic_op[t_idx] % 5u) {
+            case 1u: gate_ok = (uint8_t)(a & b); break;
+            case 2u: gate_ok = (uint8_t)(a | b); break;
+            case 3u: gate_ok = (uint8_t)(a ^ b); break;
+            case 4u: gate_ok = (uint8_t)(!a); break;
+            default: gate_ok = 1u; break;
+        }
+        if (!gate_ok) {
+            if (g_trk.active_note[t_idx] != 0xFFu) { send_note_off(ch, g_trk.active_note[t_idx]); g_trk.active_note[t_idx] = 0xFFu; g_trk.gate_samples_left[t_idx] = 0; }
+            return;
+        }
+        if (!st->active) {
+            memset(&logic_st, 0, sizeof(logic_st));
+            logic_st.active = 1u;
+            logic_st.note = (tr->type == TRK_TYPE_TRIG) ? (tr->clk_note & 0x7Fu) : (tr->root_note ? tr->root_note : 60u);
+            logic_st.prob_2pct = 50u;
+            st = &logic_st;
+        }
+    }
     if (!st->active) {
         if (st->tie && g_trk.active_note[t_idx] != 0xFFu) {
             g_trk.gate_samples_left[t_idx] = 0xFFFFFFFFu;
@@ -401,7 +433,7 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
         if (!pass) { g_trk.prev_step_fired[t_idx]=0u; if (g_trk.active_note[t_idx]!=0xFFu) { send_note_off(ch, g_trk.active_note[t_idx]); g_trk.active_note[t_idx]=0xFFu; } return; }
     }
     static const uint8_t ACC_VEL[4] = {100u, 64u, 127u, 1u};
-    uint8_t out_vel = ACC_VEL[st->accent & 3u], prob_pct = (uint8_t)(st->prob_2pct * 2u);
+    uint8_t sv = g_trk.step_vel[t_idx][step_idx % TRK_MAX_STEPS]; uint8_t out_vel = sv ? sv : ACC_VEL[st->accent & 3u], prob_pct = (uint8_t)(st->prob_2pct * 2u);
     if (!is_ratchet && prob_pct < 100u && (prob_pct == 0u || trk_rand100() >= prob_pct)) {
         g_trk.prev_step_fired[t_idx]=0u; if (g_trk.active_note[t_idx]!=0xFFu) { send_note_off(ch, g_trk.active_note[t_idx]); g_trk.active_note[t_idx]=0xFFu; } return;
     }
@@ -446,7 +478,7 @@ static void trigger_track_step(uint8_t t_idx, trk_track_t *tr, uint16_t step_idx
             int d = (int)base - (int)g_trk.cv_last_tx[t_idx];
             if (g_trk.cv_last_tx[t_idx] == 0xFFFFu || d >= 16 || d <= -16 || base == 0u || base == 8192u || base == 16383u) {
                 g_trk.cv_last_tx[t_idx] = (uint16_t)base;
-                send_pitch_bend(tr->midi_ch, (uint16_t)base);
+                send_pitch_bend(tr->midi_ch, (uint16_t)base); if (g_trk.aftertouch_out[t_idx]) send_aftertouch(tr->midi_ch, (uint8_t)(base >> 7));
             }
         }
         return;
@@ -521,7 +553,7 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
             uint16_t step_d = DEC[pat->tracks[t].env_ad & 3u];
             g_trk.env_val[t] = (g_trk.env_val[t] > step_d) ? (uint16_t)(g_trk.env_val[t] - step_d) : 0u;
             uint8_t cc_v = (uint8_t)(g_trk.env_val[t] >> 8);
-            if (cc_v != g_trk.env_last_cc[t]) { g_trk.env_last_cc[t] = cc_v; send_cc(pat->tracks[t].midi_ch & 0x0Fu, 74u, cc_v); }
+            if (cc_v != g_trk.env_last_cc[t]) { g_trk.env_last_cc[t] = cc_v; send_cc(pat->tracks[t].midi_ch & 0x0Fu, 74u, cc_v); if (g_trk.aftertouch_out[t]) send_aftertouch(pat->tracks[t].midi_ch, cc_v); }
         }
         if (g_trk.active_note[t] != 0xFFu && g_trk.gate_samples_left[t] > 0) {
             if (g_trk.gate_samples_left[t] <= samples) {
@@ -599,7 +631,7 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
             if (tr->cv_curve == 2u) { uint32_t inv = 1024u - norm; shaped = (inv * inv) >> 10; }
             else if (tr->cv_curve == 3u) { uint32_t inv = 1024u - norm; shaped = 1024u - ((inv * inv) >> 10); }
             uint16_t v14 = (uint16_t)((shaped * 16383u) >> 10);
-            if (v14 != g_trk.cv_last_tx[t]) { g_trk.cv_last_tx[t] = v14; send_pitch_bend(tr->midi_ch & 0x0Fu, v14); }
+            if (v14 != g_trk.cv_last_tx[t]) { g_trk.cv_last_tx[t] = v14; send_pitch_bend(tr->midi_ch & 0x0Fu, v14); if (g_trk.aftertouch_out[t]) send_aftertouch(tr->midi_ch, (uint8_t)(v14 >> 7)); }
         }
         if (g_trk.cur_step[t] == 0xFFFFu || g_trk.step_sample_acc[t] >= cur_step_len) {
             if (g_trk.cur_step[t] == 0xFFFFu) {
@@ -613,11 +645,28 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
                         uint8_t mut_chance = (uint8_t)(100u - tr->turing_lock);
                         for (uint32_t si = 0; si < len; si++) {
                             if (tr->steps[si].active && trk_rand100() < mut_chance) {
-                                int32_t delta = (int32_t)(trk_rand100() % 15u) - 7;
-                                int32_t nn = (int32_t)tr->steps[si].note + delta;
-                                if (nn < 24) nn = 24;
-                                if (nn > 108) nn = 108;
-                                tr->steps[si].note = trk_snap_to_scale((uint8_t)nn, tr->root_note, tr->scale);
+                                int32_t nn = (int32_t)tr->steps[si].note;
+                                if (g_trk.turing_scale_step && tr->scale > 0u) {
+                                    int dir = (trk_rand100() & 1u) ? 1 : -1;
+                                    uint8_t degs = (uint8_t)((trk_rand100() % 2u) + 1u);
+                                    for (uint8_t d = 0u; d < degs; d++) {
+                                        uint8_t prev = (uint8_t)nn;
+                                        for (int tries = 0; tries < 12; tries++) {
+                                            nn += dir;
+                                            if (nn < 24) { nn = 24; break; }
+                                            if (nn > 108) { nn = 108; break; }
+                                            uint8_t sn = trk_snap_to_scale((uint8_t)nn, tr->root_note, tr->scale);
+                                            if (sn != prev) { nn = (int32_t)sn; break; }
+                                        }
+                                    }
+                                    tr->steps[si].note = (uint8_t)nn;
+                                } else {
+                                    int32_t delta = (int32_t)(trk_rand100() % 15u) - 7;
+                                    nn += delta;
+                                    if (nn < 24) nn = 24;
+                                    if (nn > 108) nn = 108;
+                                    tr->steps[si].note = trk_snap_to_scale((uint8_t)nn, tr->root_note, tr->scale);
+                                }
                             }
                         }
                     }
@@ -782,6 +831,55 @@ void trk_enter_tie(void)
     tr->steps[st_idx].active = 0u;
     tr->steps[st_idx].tie = 1u;
     tr->steps[st_idx].note = 0u;
+}
+
+void trk_tool_velocity(uint8_t step, uint8_t vel) {
+    uint8_t ti = g_trk.sel_track % TRK_MAX_TRACKS, si = step % TRK_MAX_STEPS;
+    g_trk.step_vel[ti][si] = (vel > 127u) ? 127u : vel;
+}
+
+void trk_tool_macro(uint8_t val) {
+    if (val > 127u) val = 127u;
+    g_trk.macro_val = val;
+    trk_song_file_t *s = cur_song();
+    trk_pattern_t *pat = cur_pattern();
+    uint8_t cc74 = val;
+    uint8_t cc71 = (uint8_t)(20u + ((uint32_t)val * 82u) / 127u);
+    uint8_t cc73 = (uint8_t)(64u - ((uint32_t)val * 64u) / 127u);
+    uint8_t cc72 = (uint8_t)(15u + ((uint32_t)val * 101u) / 127u);
+    for (uint8_t t = 0u; t < s->active_tracks && t < TRK_MAX_TRACKS; t++) {
+        uint8_t ch = pat->tracks[t].midi_ch & 0x0Fu;
+        send_cc(ch, 74u, cc74);
+        send_cc(ch, 71u, cc71);
+        send_cc(ch, 73u, cc73);
+        send_cc(ch, 72u, cc72);
+    }
+}
+
+void trk_scene_randomize(void) {
+    trk_song_file_t *s = cur_song();
+    trk_pattern_t *pat = cur_pattern();
+    uint8_t lim = s->active_tracks ? s->active_tracks : 16u;
+    if (lim > TRK_MAX_TRACKS) lim = TRK_MAX_TRACKS;
+    uint8_t unmuted = 0u;
+    for (uint8_t t = 0u; t < lim; t++) {
+        uint8_t m = (trk_rand100() < 45u) ? 1u : 0u;
+        pat->tracks[t].mute = m;
+        if (!m) unmuted++;
+    }
+    if (lim >= 2u && pat->tracks[0].mute && pat->tracks[1].mute) {
+        pat->tracks[trk_rand100() & 1u].mute = 0u;
+        unmuted++;
+    }
+    for (uint8_t t = 0u; unmuted < 3u && t < lim; t++) {
+        if (pat->tracks[t].mute) { pat->tracks[t].mute = 0u; unmuted++; }
+    }
+}
+
+void trk_tool_logic(uint8_t op, uint8_t src_a, uint8_t src_b) {
+    uint8_t ti = g_trk.sel_track % TRK_MAX_TRACKS;
+    g_trk.logic_op[ti] = (uint8_t)(op % 5u);
+    g_trk.logic_src[ti] = (uint8_t)((src_a & 0x0Fu) | ((src_b & 0x0Fu) << 4));
 }
 
 void trk_tool_transpose(int8_t semitones)
@@ -1236,6 +1334,7 @@ void trk_midi_rx_note(uint8_t note, uint8_t vel) {
     uint8_t st = g_trk.sel_step % len; trk_save_undo();
     tr->steps[st].active = 1u; tr->steps[st].tie = 0u; tr->steps[st].prob_2pct = 50u;
     tr->steps[st].note = trk_snap_to_scale(note & 0x7Fu, tr->root_note, tr->scale);
+    g_trk.step_vel[g_trk.sel_track % TRK_MAX_TRACKS][st] = (vel > 127u) ? 127u : vel;
     g_trk.sel_step = (uint8_t)((st + 1u) % len);
 }
 uint32_t trk_export_mid(uint8_t *dst, uint32_t max_len) {
