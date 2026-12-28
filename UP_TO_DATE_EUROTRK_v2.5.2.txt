@@ -126,3 +126,11 @@ E. VCV Rack 2 Plugin ("Rupokupo") — Main Module + 12HP Expander:
 - 64 Patterns (8,192 steps), 4x4 Live Performance View (F9/Ctrl+L), Note-Preview
   toggle, 400KB Dynamic Flash Pool, 96KB Live RLE RAM Pool & VCV 12HP Expander
   (EuroTRKExp) are ALL built and verified on branch v2.5.2-dev.
+- True Per-Step Velocity & MIDI-In Velocity Recording:
+  * Record incoming MIDI note-on velocity (1-127) directly during Step Record
+    and allow direct per-step velocity editing across FM-1, Desktop & VCV.
+- MIDI Channel Aftertouch (0xD0) Output & Thru:
+  * Route per-track 14-bit CVMOD curves optionally as MIDI Channel Aftertouch
+    (0xD0 + pressure 0-127) for expressive VST synth control (e.g. NanoHost)
+    and pass through live incoming Aftertouch via Soft MIDI Thru.
+================================================================================
