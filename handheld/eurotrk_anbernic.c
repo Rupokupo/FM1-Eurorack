@@ -47,7 +47,9 @@ static void (*pSDL_ShowCursor)(int);
 static int (*psnd_rawmidi_open)(void**, void**, const char*, int);
 static int (*psnd_rawmidi_close)(void*);
 static ssize_t (*psnd_rawmidi_write)(void*, const void*, size_t);
-static void *g_midi_out = NULL;
+static ssize_t (*psnd_rawmidi_read)(void*, void*, size_t);
+static void *g_midi_out = NULL, *g_midi_in = NULL;
+static uint8_t g_bank_idx = 0u;
 static char g_midi_name[48] = "NONE (PLUG USB-MIDI)";
 static char g_status[80] = "EUROTRK v2.5.2 Handheld / L1/R1: View / START: Play";
 static int g_view = 0, g_fx_row = 0, g_file_row = 0, g_theme = 0;
@@ -69,10 +71,12 @@ void trk_hw_midi_realtime(uint8_t msg) { if (g_midi_out && psnd_rawmidi_write) p
 
 static void rescan_alsa_midi(void) {
     if (g_midi_out && psnd_rawmidi_close) { psnd_rawmidi_close(g_midi_out); g_midi_out = NULL; }
+    if (g_midi_in && psnd_rawmidi_close) { psnd_rawmidi_close(g_midi_in); g_midi_in = NULL; }
     strcpy(g_midi_name, "NONE (PLUG USB-MIDI)");
     if (!psnd_rawmidi_open) return;
     for (int c = 0; c < 8; c++) for (int d = 0; d < 4; d++) {
         char node[32], dev[24]; snprintf(node, sizeof(node), "/dev/snd/midiC%dD%d", c, d); if (access(node, F_OK) != 0) continue; snprintf(dev, sizeof(dev), "hw:%d,%d", c, d);
+        if (psnd_rawmidi_open(&g_midi_in, &g_midi_out, dev, 2) == 0 && g_midi_out) { snprintf(g_midi_name, sizeof(g_midi_name), "ALSA USB-MIDI I/O (%s)", dev); return; }
         if (psnd_rawmidi_open(NULL, &g_midi_out, dev, 2) == 0 && g_midi_out) {
             snprintf(g_midi_name, sizeof(g_midi_name), "ALSA USB-MIDI (%s)", dev); return;
         }
@@ -188,33 +192,45 @@ static void render_ui(void *ren) {
         trk_track_t *tr = &pat->tracks[g_trk.sel_track];
         static const char *TN[4] = {"NOTE","DRUM","CLK","CVMD"};
         static const char *LO[5] = {"OFF","AND","OR","XOR","NOT"};
-        char rows[10][64];
+        static const char *DR[4] = {"FWD","REV","PING","RND"};
+        static const char *CH[5] = {"OFF","TRIAD","7TH","SUS4","OCT"};
+        static const char *GR[5] = {"GLOBAL","50% STR","58% SWG","66% HVY","72% MPC"};
+        char rows[15][64];
         snprintf(rows[0], 64, "1. TRACK MODE       : %s", TN[tr->type & 3]);
         snprintf(rows[1], 64, "2. MIDI CHANNEL     : CH %02u", (tr->midi_ch & 15u) + 1u);
         snprintf(rows[2], 64, "3. TRACK LENGTH     : %03u STEPS", tr->length);
-        snprintf(rows[3], 64, "4. SCALE ID         : %u (ROOT %u)", tr->scale, tr->root_note);
-        snprintf(rows[4], 64, "5. TURING LOCK      : %u%% (%s)", tr->turing_lock, g_trk.turing_scale_step ? "SCALE-STEP" : "JUMP");
-        snprintf(rows[5], 64, "6. LOGIC GATE       : %s (T%02u & T%02u)", LO[g_trk.logic_op[g_trk.sel_track]%5], (g_trk.logic_src[g_trk.sel_track]&15)+1, ((g_trk.logic_src[g_trk.sel_track]>>4)&15)+1);
-        snprintf(rows[6], 64, "7. AFTERTOUCH (0xD0): %s", g_trk.aftertouch_out[g_trk.sel_track] ? "ON" : "OFF");
-        snprintf(rows[7], 64, "8. 4-CC MACRO KNOB  : %u / 127", g_trk.macro_val);
-        snprintf(rows[8], 64, "9. EUCLIDEAN FILL   : GENERATE 5/16");
-        snprintf(rows[9], 64, "10. USB-MIDI RESCAN : %.40s", g_midi_name);
-        for (int r = 0; r < 10; r++) {
-            int y = 64 + r * 36;
+        snprintf(rows[3], 64, "4. CLOCK DIV / MULT : %u", tr->clk_div ? tr->clk_div : 1u);
+        snprintf(rows[4], 64, "5. PLAY DIRECTION   : %s", DR[tr->play_dir & 3]);
+        snprintf(rows[5], 64, "6. SCALE / ROOT     : SCALE %u / ROOT %u", tr->scale, tr->root_note);
+        snprintf(rows[6], 64, "7. CHORD / GROOVE   : %s / %s", CH[tr->chord_mode % 5], GR[tr->trk_groove % 5]);
+        snprintf(rows[7], 64, "8. TURING LOCK      : %u%% (%s)", tr->turing_lock, g_trk.turing_scale_step ? "SCALE" : "JUMP");
+        snprintf(rows[8], 64, "9. LOGIC GATE       : %s (T%02u & T%02u)", LO[g_trk.logic_op[g_trk.sel_track]%5], (g_trk.logic_src[g_trk.sel_track]&15)+1, ((g_trk.logic_src[g_trk.sel_track]>>4)&15)+1);
+        snprintf(rows[9], 64, "10. LOGIC SOURCES   : T%02u & T%02u", (g_trk.logic_src[g_trk.sel_track]&15)+1, ((g_trk.logic_src[g_trk.sel_track]>>4)&15)+1);
+        snprintf(rows[10],64, "11. AFTERTOUCH 0xD0 : %s", g_trk.aftertouch_out[g_trk.sel_track] ? "ON" : "OFF");
+        snprintf(rows[11],64, "12. 4-CC MACRO KNOB : %u / 127", g_trk.macro_val);
+        snprintf(rows[12],64, "13. EUCLID / LFO    : EUCLID 5/16 (L=AUTO-LFO)");
+        snprintf(rows[13],64, "14. MIDI-IN STEP REC: %s", g_trk.step_rec ? "ON (USB KEYBD)" : "OFF");
+        snprintf(rows[14],64, "15. USB-MIDI RESCAN : %.38s", g_midi_name);
+        int start_r = (g_fx_row >= 10) ? (g_fx_row - 9) : 0;
+        for (int i = 0; i < 10; i++) {
+            int r = start_r + i, y = 64 + i * 36;
             if (r == g_fx_row) fill_rect(ren, 12, y - 4, 616, 28, pnl);
             draw_str(ren, 20, y + 2, (r == g_fx_row) ? 0xFFE066 : 0xDCE4EE, rows[r]);
         }
     } else if (g_view == 3) {
-        const char *items[7] = {
-            "1. SAVE SONG TO BANK01.TRK4", "2. LOAD SONG FROM BANK01.TRK4",
-            "3. LOAD DEMO PRESET: ACID TECHNO", "4. LOAD DEMO PRESET: AMEN BREAK",
-            "5. EXPORT STANDARD MIDI (SONG.MID)", "6. MORPH TO NEXT MUTE SCENE (S1-S8)",
-            "7. CYCLE UI THEME (DARK/TEAL/AMBER/C64)"
-        };
-        for (int r = 0; r < 7; r++) {
-            int y = 70 + r * 44;
+        char frows[8][64];
+        snprintf(frows[0], 64, "1. SELECT FILE BANK : BANK%02u.TRK4 (L/R)", g_bank_idx + 1u);
+        snprintf(frows[1], 64, "2. SAVE SONG TO     : BANK%02u.TRK4", g_bank_idx + 1u);
+        snprintf(frows[2], 64, "3. LOAD SONG FROM   : BANK%02u.TRK4", g_bank_idx + 1u);
+        snprintf(frows[3], 64, "4. SONG CHAIN       : LEN %u (A=APPEND P%02u)", s->chain_len, (g_trk.sel_pattern%64)+1u);
+        snprintf(frows[4], 64, "5. LOAD DEMO PRESET : ACID TECHNO / AMEN (L/R)");
+        snprintf(frows[5], 64, "6. EXPORT MIDI FILE : SONG.MID");
+        snprintf(frows[6], 64, "7. MORPH MUTE SCENE : GRADUAL 2 TRKS/BAR");
+        snprintf(frows[7], 64, "8. CYCLE UI THEME   : DARK / TEAL / AMBER / C64");
+        for (int r = 0; r < 8; r++) {
+            int y = 64 + r * 44;
             if (r == g_file_row) fill_rect(ren, 12, y - 4, 616, 32, pnl);
-            draw_str(ren, 20, y + 4, (r == g_file_row) ? 0xFFE066 : 0xDCE4EE, items[r]);
+            draw_str(ren, 20, y + 4, (r == g_file_row) ? 0xFFE066 : 0xDCE4EE, frows[r]);
         }
     }
     else {
@@ -246,6 +262,18 @@ static void handle_action(int btn, int down, int a_held, int sel_held) {
     if (btn == 9) { g_view = (g_view + 4) % 5; return; }
     if (btn == 10) { g_view = (g_view + 1) % 5; return; }
     if (btn == 4) { g_theme = (g_theme + 1) & 3; snprintf(g_status, sizeof(g_status), "Theme #%d", g_theme + 1); return; }
+    if (btn == 7 || btn == 8) {
+        uint8_t np = (uint8_t)((g_trk.sel_pattern + (btn == 7 ? 63u : 1u)) % TRK_PATTERNS_MAX);
+        if (g_trk.playing) { g_trk.queued_pattern = np; snprintf(g_status, sizeof(g_status), "Queued Pattern P%02u (Bar Sync)", np + 1u); }
+        else { g_trk.sel_pattern = np; snprintf(g_status, sizeof(g_status), "Pattern P%02u / 64", np + 1u); }
+        return;
+    }
+    if (sel_held) {
+        if (btn == 0) { trk_tool_step_rec(!g_trk.step_rec); snprintf(g_status, sizeof(g_status), "MIDI-In Step Rec: %s", g_trk.step_rec ? "ON" : "OFF"); return; }
+        if (btn == 1) { trk_undo(); strcpy(g_status, "Undo!"); return; }
+        if (btn == 2) { trk_tool_copy_track(); snprintf(g_status, sizeof(g_status), "Copied Track T%02u", g_trk.sel_track + 1u); return; }
+        if (btn == 3) { trk_tool_paste_track(); snprintf(g_status, sizeof(g_status), "Pasted Track T%02u", g_trk.sel_track + 1u); return; }
+    }
     if (g_view == 0) {
         if (a_held && (btn >= 11 && btn <= 14)) {
             if (!st->active) { st->active = 1u; st->note = g_last_note; st->prob_2pct = 50u; }
@@ -274,33 +302,39 @@ static void handle_action(int btn, int down, int a_held, int sel_held) {
         else if (btn == 3) g_trk.momentary_fill = 1u;
         else if (btn == 5) { trk_scene_randomize(); strcpy(g_status, "Randomized Live Mute Scene!"); }
     } else if (g_view == 2) {
-        if (btn == 11) g_fx_row = (g_fx_row + 9) % 10;
-        else if (btn == 12) g_fx_row = (g_fx_row + 1) % 10;
+        if (btn == 11) g_fx_row = (g_fx_row + 14) % 15;
+        else if (btn == 12) g_fx_row = (g_fx_row + 1) % 15;
         else if (btn == 0 || btn == 13 || btn == 14) {
             int dir = (btn == 13) ? -1 : 1;
             if (g_fx_row == 0) tr->type = (uint8_t)((tr->type + dir + 4) % 4);
             else if (g_fx_row == 1) tr->midi_ch = (uint8_t)((tr->midi_ch + dir + 16) & 15);
             else if (g_fx_row == 2) tr->length = (uint8_t)(((int)tr->length - 1 + dir * 4 + 128) % 128 + 1);
-            else if (g_fx_row == 3) tr->scale = (uint8_t)((tr->scale + dir + 8) % 8);
-            else if (g_fx_row == 4) tr->turing_lock = (uint8_t)(((int)tr->turing_lock + dir * 10 + 110) % 110);
-            else if (g_fx_row == 5) { uint8_t sc = g_trk.logic_src[g_trk.sel_track]; trk_tool_logic((uint8_t)((g_trk.logic_op[g_trk.sel_track] + 1u) % 5u), sc & 15u, (sc >> 4) & 15u); }
-            else if (g_fx_row == 6) g_trk.aftertouch_out[g_trk.sel_track] ^= 1u;
-            else if (g_fx_row == 7) trk_tool_macro((uint8_t)((g_trk.macro_val + dir * 8 + 128) & 127));
-            else if (g_fx_row == 8) { trk_tool_euclidean(5u, 16u, 0u); strcpy(g_status, "Euclidean 5/16 applied!"); }
-            else if (g_fx_row == 9) rescan_alsa_midi();
+            else if (g_fx_row == 3) tr->clk_div = trk_step_clk_div(tr->clk_div ? tr->clk_div : 1u, dir);
+            else if (g_fx_row == 4) tr->play_dir = (uint8_t)((tr->play_dir + dir + 4) % 4);
+            else if (g_fx_row == 5) tr->scale = (uint8_t)((tr->scale + dir + 8) % 8);
+            else if (g_fx_row == 6) { if (dir < 0) tr->chord_mode = (uint8_t)((tr->chord_mode + 1u) % 5u); else tr->trk_groove = (uint8_t)((tr->trk_groove + 1u) % 5u); }
+            else if (g_fx_row == 7) tr->turing_lock = (uint8_t)(((int)tr->turing_lock + dir * 10 + 110) % 110);
+            else if (g_fx_row == 8) { uint8_t sc = g_trk.logic_src[g_trk.sel_track]; trk_tool_logic((uint8_t)((g_trk.logic_op[g_trk.sel_track] + 1u) % 5u), sc & 15u, (sc >> 4) & 15u); }
+            else if (g_fx_row == 9) { uint8_t sc = (uint8_t)(g_trk.logic_src[g_trk.sel_track] + (dir < 0 ? 1u : 16u)); trk_tool_logic(g_trk.logic_op[g_trk.sel_track], sc & 15u, (sc >> 4) & 15u); }
+            else if (g_fx_row == 10) g_trk.aftertouch_out[g_trk.sel_track] ^= 1u;
+            else if (g_fx_row == 11) trk_tool_macro((uint8_t)((g_trk.macro_val + dir * 8 + 128) & 127));
+            else if (g_fx_row == 12) { if (dir < 0) { trk_tool_auto_lfo(0u); strcpy(g_status, "Auto-LFO applied!"); } else { trk_tool_euclidean(5u, 16u, 0u); strcpy(g_status, "Euclidean 5/16 applied!"); } }
+            else if (g_fx_row == 13) trk_tool_step_rec(!g_trk.step_rec);
+            else if (g_fx_row == 14) rescan_alsa_midi();
         }
     } else {
-        if (btn == 11) g_file_row = (g_file_row + 6) % 7;
-        else if (btn == 12) g_file_row = (g_file_row + 1) % 7;
-        else if (btn == 0) {
-            static uint8_t fbuf[32768];
-            if (g_file_row == 0) { uint32_t n = trk_serialize_song(fbuf, sizeof(fbuf)); FILE *f = fopen("BANK01.TRK4", "wb"); if (f && n) { fwrite(fbuf, 1, n, f); fclose(f); strcpy(g_status, "Saved BANK01.TRK4!"); } }
-            else if (g_file_row == 1) { FILE *f = fopen("BANK01.TRK4", "rb"); if (f) { size_t n = fread(fbuf, 1, sizeof(fbuf), f); fclose(f); if (trk_deserialize_song(fbuf, (uint32_t)n)) strcpy(g_status, "Loaded BANK01.TRK4!"); } }
-            else if (g_file_row == 2) { trk_tool_preset(0u); strcpy(g_status, "Loaded Preset: Acid Techno"); }
-            else if (g_file_row == 3) { trk_tool_preset(1u); strcpy(g_status, "Loaded Preset: Amen Break"); }
-            else if (g_file_row == 4) { uint32_t n = trk_export_mid(fbuf, sizeof(fbuf)); FILE *f = fopen("SONG.MID", "wb"); if (f && n) { fwrite(fbuf, 1, n, f); fclose(f); strcpy(g_status, "Exported SONG.MID!"); } }
-            else if (g_file_row == 5) { static uint8_t ms = 0; trk_scene_morph_start(ms); snprintf(g_status, sizeof(g_status), "Morphing -> Scene S%u", ms + 1u); ms = (uint8_t)((ms + 1u) & 7u); }
-            else if (g_file_row == 6) { g_theme = (g_theme + 1) & 3; }
+        if (btn == 11) g_file_row = (g_file_row + 7) % 8;
+        else if (btn == 12) g_file_row = (g_file_row + 1) % 8;
+        else if (btn == 0 || btn == 13 || btn == 14) {
+            static uint8_t fbuf[32768]; char fn[24]; snprintf(fn, sizeof(fn), "BANK%02u.TRK4", g_bank_idx + 1u);
+            if (g_file_row == 0) g_bank_idx = (uint8_t)((g_bank_idx + (btn == 13 ? 15u : 1u)) & 15u);
+            else if (g_file_row == 1 && btn == 0) { uint32_t n = trk_serialize_song(fbuf, sizeof(fbuf)); FILE *f = fopen(fn, "wb"); if (f && n) { fwrite(fbuf, 1, n, f); fclose(f); snprintf(g_status, sizeof(g_status), "Saved %s!", fn); } }
+            else if (g_file_row == 2 && btn == 0) { FILE *f = fopen(fn, "rb"); if (f) { size_t n = fread(fbuf, 1, sizeof(fbuf), f); fclose(f); if (trk_deserialize_song(fbuf, (uint32_t)n)) snprintf(g_status, sizeof(g_status), "Loaded %s!", fn); } }
+            else if (g_file_row == 3 && btn == 0 && s->chain_len < TRK_CHAIN_MAX) { s->chain[s->chain_len].pattern_idx = g_trk.sel_pattern % 64u; s->chain[s->chain_len].repeats = 1u; s->chain_len++; snprintf(g_status, sizeof(g_status), "Appended P%02u (Len %u)", (g_trk.sel_pattern%64)+1u, s->chain_len); }
+            else if (g_file_row == 4) { static uint8_t pr = 0; pr = (uint8_t)((pr + (btn == 13 ? 2u : 1u)) % 3u); trk_tool_preset(pr); snprintf(g_status, sizeof(g_status), "Loaded Demo Preset #%u", pr + 1u); }
+            else if (g_file_row == 5 && btn == 0) { uint32_t n = trk_export_mid(fbuf, sizeof(fbuf)); FILE *f = fopen("SONG.MID", "wb"); if (f && n) { fwrite(fbuf, 1, n, f); fclose(f); strcpy(g_status, "Exported SONG.MID!"); } }
+            else if (g_file_row == 6 && btn == 0) { static uint8_t ms = 0; trk_scene_morph_start(ms); snprintf(g_status, sizeof(g_status), "Morphing -> Scene S%u", ms + 1u); ms = (uint8_t)((ms + 1u) & 7u); }
+            else if (g_file_row == 7) g_theme = (g_theme + 1) & 3;
         }
     }
 }
@@ -329,6 +363,7 @@ int main(void) {
         *(void**)(&psnd_rawmidi_open) = dlsym(alsa, "snd_rawmidi_open");
         *(void**)(&psnd_rawmidi_close) = dlsym(alsa, "snd_rawmidi_close");
         *(void**)(&psnd_rawmidi_write) = dlsym(alsa, "snd_rawmidi_write");
+        *(void**)(&psnd_rawmidi_read) = dlsym(alsa, "snd_rawmidi_read");
     }
 
     pSDL_Init(SDL_INIT_VIDEO / SDL_INIT_GAMECONTROLLER);
@@ -373,10 +408,13 @@ int main(void) {
                 else if (k == 9) b = 10;
                 else if (k == 113) b = 9;
                 else if (k == 114) b = 5;
+                else if (k == 49) b = 7;
+                else if (k == 50) b = 8;
                 if (b == 0) a_held = dn;
                 if (b >= 0) handle_action(b, dn, a_held, sel_held);
             }
         }
+        if (g_midi_in && psnd_rawmidi_read) { uint8_t rx[64]; ssize_t nr = psnd_rawmidi_read(g_midi_in, rx, sizeof(rx)); for (ssize_t i = 0; i < nr; i++) { if (rx[i] >= 0xF8u) trk_midi_rx_realtime(rx[i], hal_millis()); else if ((rx[i] & 0xF0u) == 0x90u && i + 2 < nr && rx[i + 2] > 0u) { trk_midi_rx_note(rx[i + 1] & 0x7Fu, rx[i + 2] & 0x7Fu); g_last_note = rx[i + 1] & 0x7Fu; i += 2; } } }
         uint32_t now = pSDL_GetTicks(), dt = now - last_ms;
         last_ms = now;
         if (dt > 100u) dt = 100u;
@@ -385,6 +423,7 @@ int main(void) {
         pSDL_Delay(8);
     }
     if (g_midi_out && psnd_rawmidi_close) psnd_rawmidi_close(g_midi_out);
+    if (g_midi_in && psnd_rawmidi_close) psnd_rawmidi_close(g_midi_in);
     pSDL_Quit();
     return 0;
 }
