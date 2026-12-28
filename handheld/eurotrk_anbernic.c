@@ -219,7 +219,6 @@ static void render_ui(void *ren) {
             if (r == g_file_row) fill_rect(ren, 12, y - 4, 616, 32, pnl);
             draw_str(ren, 20, y + 4, (r == g_file_row) ? 0xFFE066 : 0xDCE4EE, items[r]);
         }
-    }
     } else {
         const char *help[11] = {
             "ANBERNIC RG35XX H / RG40XX H - QUICK CONTROLS:",
