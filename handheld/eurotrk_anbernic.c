@@ -270,9 +270,9 @@ static void handle_action(int btn, int down, int a_held, int sel_held) {
     }
     if (sel_held) {
         if (btn == 0) { trk_tool_step_rec(!g_trk.step_rec); snprintf(g_status, sizeof(g_status), "MIDI-In Step Rec: %s", g_trk.step_rec ? "ON" : "OFF"); return; }
-        if (btn == 1) { trk_undo(); strcpy(g_status, "Undo!"); return; }
-        if (btn == 2) { trk_tool_copy_track(); snprintf(g_status, sizeof(g_status), "Copied Track T%02u", g_trk.sel_track + 1u); return; }
-        if (btn == 3) { trk_tool_paste_track(); snprintf(g_status, sizeof(g_status), "Pasted Track T%02u", g_trk.sel_track + 1u); return; }
+        if (btn == 1) { trk_tool_undo(); strcpy(g_status, "Undo!"); return; }
+        if (btn == 2) { trk_copy_track(); snprintf(g_status, sizeof(g_status), "Copied Track T%02u", g_trk.sel_track + 1u); return; }
+        if (btn == 3) { trk_paste_track(); snprintf(g_status, sizeof(g_status), "Pasted Track T%02u", g_trk.sel_track + 1u); return; }
     }
     if (g_view == 0) {
         if (a_held && (btn >= 11 && btn <= 14)) {
