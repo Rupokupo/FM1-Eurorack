@@ -179,6 +179,7 @@ typedef struct {
     uint8_t macro_val;
     uint8_t step_vel[TRK_MAX_TRACKS][TRK_MAX_STEPS];
     uint8_t aftertouch_out[TRK_MAX_TRACKS];
+    uint8_t morph_target_scene;
 } trk_engine_t;
 
 extern trk_engine_t g_trk;
@@ -276,6 +277,7 @@ void trk_preview_cursor(void);
 void trk_tool_logic(uint8_t op, uint8_t src_a, uint8_t src_b);
 void trk_tool_macro(uint8_t val);
 void trk_scene_randomize(void);
+void trk_scene_morph_start(uint8_t scene_idx);
 void trk_tool_velocity(uint8_t step, uint8_t vel);
 const char* trk_load_demo_preset(uint8_t idx);
 void trk_midi_thru(uint8_t status, uint8_t d1, uint8_t d2);

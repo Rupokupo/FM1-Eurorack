@@ -672,6 +672,22 @@ void trk_tick(uint32_t samples, uint32_t sample_rate)
                     }
                 }
                 g_trk.cur_step[t] = next_s;
+                if (t == 0u && wrapped && g_trk.morph_target_scene >= 1u && g_trk.morph_target_scene <= 8u) {
+                    uint16_t tgt_mask = s->mute_scenes[g_trk.morph_target_scene - 1u];
+                    uint8_t changed = 0u;
+                    for (uint32_t k = 0u; k < TRK_MAX_TRACKS && changed < 2u; k++) {
+                        uint8_t want_m = (uint8_t)((tgt_mask >> k) & 1u);
+                        if (pat->tracks[k].mute != want_m) {
+                            pat->tracks[k].mute = want_m;
+                            changed++;
+                        }
+                    }
+                    uint8_t rem = 0u;
+                    for (uint32_t k = 0u; k < TRK_MAX_TRACKS; k++) {
+                        if (pat->tracks[k].mute != (uint8_t)((tgt_mask >> k) & 1u)) rem++;
+                    }
+                    if (rem == 0u) g_trk.morph_target_scene = 0u;
+                }
                 if (t == 0u) {
                     uint8_t blen = (s->chain_len > 0u) ? g_trk.chain_block_len[g_trk.chain_pos % TRK_CHAIN_MAX] : 0u;
                     g_trk.chain_step_cnt++;
@@ -854,6 +870,10 @@ void trk_tool_macro(uint8_t val) {
         send_cc(ch, 73u, cc73);
         send_cc(ch, 72u, cc72);
     }
+}
+
+void trk_scene_morph_start(uint8_t scene_idx) {
+    g_trk.morph_target_scene = (uint8_t)((scene_idx & 7u) + 1u);
 }
 
 void trk_scene_randomize(void) {

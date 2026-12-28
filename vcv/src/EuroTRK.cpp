@@ -670,6 +670,7 @@ struct EuroTRK16Widget : ModuleWidget {
         }));
         menu->addChild(createMenuItem("Toggle Quick Reference on LCD", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }));
         menu->addChild(createMenuItem("Toggle Track MIDI Channel Aftertouch (0xD0)", "", []() { uint8_t t = g_trk.sel_track % 16u; g_trk.aftertouch_out[t] ^= 1u; std::snprintf(g_vcv_msg, 80, "T%02u MIDI Aftertouch (0xD0): %s", t + 1u, g_trk.aftertouch_out[t] ? "ON" : "OFF"); }));
+        menu->addChild(createMenuItem("Morph to Next Mute Scene (2 Tracks/Bar)", "", []() { static uint8_t ms=0; trk_scene_morph_start(ms); std::snprintf(g_vcv_msg, 80, "Morphing -> Mute Scene S%u", ms + 1u); ms = (uint8_t)((ms + 1u) & 7u); }));
         menu->addChild(createMenuItem("Randomize Live Mute Scene (Min 3 Active)", "", []() { trk_scene_randomize(); std::strcpy(g_vcv_msg, "Randomized Live Mute Scene!"); }));
         menu->addChild(createMenuItem("Toggle Turing Mode (Scale-Aware Step / Classic Jump)", "", []() {
             g_trk.turing_scale_step ^= 1u;

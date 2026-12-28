@@ -260,6 +260,18 @@ int main(void) {
     g_trk.note_preview = 1u; reset_cnt(); trk_preview_cursor(); assert(g_n_on == 1u && g_last_note == 65u);
     g_trk.note_preview = 0u; reset_cnt(); trk_preview_cursor(); assert(g_n_on == 0u);
 
-    printf("ALL 48/48 RUNTIME ENGINE, v2.5.2 EURORACK & STRESS TESTS PASSED!\n");
+    /* Mute Scenes Morphing (gradual 2 tracks/bar transition) */
+    trk_init();
+    s->mute_scenes[0] = 0x000Fu; /* Scene 1: mute T01..T04 */
+    for (uint8_t k = 0u; k < 4u; k++) s->patterns[0].tracks[k].mute = 0u;
+    trk_scene_morph_start(0u);
+    assert(g_trk.morph_target_scene == 1u);
+    trk_play();
+    for (uint32_t tk = 0u; tk < 400u && g_trk.morph_target_scene != 0u; tk++) trk_tick(512u, 44100u);
+    trk_stop(600);
+    assert(g_trk.morph_target_scene == 0u);
+    for (uint8_t k = 0u; k < 4u; k++) assert(s->patterns[0].tracks[k].mute == 1u);
+
+    printf("ALL 49/49 RUNTIME ENGINE, v2.5.2 EURORACK & STRESS TESTS PASSED!\n");
     return 0;
 }

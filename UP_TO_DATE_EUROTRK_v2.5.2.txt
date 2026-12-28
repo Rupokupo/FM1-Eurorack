@@ -134,3 +134,19 @@ E. VCV Rack 2 Plugin ("Rupokupo") — Main Module + 12HP Expander:
     (0xD0 + pressure 0-127) for expressive VST synth control (e.g. NanoHost)
     and pass through live incoming Aftertouch via Soft MIDI Thru.
 ================================================================================
+
+8. COMPLETED & VERIFIED IN v2.5.2-dev (49/49 AUTOMATED RUNTIME TESTS)
+----------------------------------------------------------------------
+- Logic Tracks (AND / OR / XOR / NOT between tracks):
+  * FM-1 Tools #40-#41; Windows/Linux Shift+F2 (Ctrl+Shift+F2 for sources); VCV Menu.
+- Scale-Aware Turing Mutation (+/-1 or +/-2 scale degrees in selected scale):
+  * FM-1 Tool #42; VCV Menu (active by default alongside classic jump).
+- 4-Channel Macro Knob (CC74 Cutoff, CC71 Reso, CC73 Attack, CC72 Decay):
+  * FM-1 Tool #43; Desktop/VCV F9 Performance View key 'M' / 'Shift+M'.
+- Live Scene Randomizer (guarantees >= 3 active tracks + bass/kick):
+  * FM-1 Tool #44; Desktop/VCV F9 Performance View key 'R' + VCV Menu.
+- Mute Scenes Morphing (gradual 2-tracks-per-bar transition to target scene S1-S8):
+  * FM-1 Tool #47; Windows/Linux Shift+F5; VCV Menu.
+- True Per-Step Velocity (1-127, MIDI-In Step Rec) & MIDI Channel Aftertouch (0xD0):
+  * FM-1 Tools #45-#46; Windows/Linux Shift+F3 & Shift+F4; VCV Menu + External MIDI Out.
+================================================================================
