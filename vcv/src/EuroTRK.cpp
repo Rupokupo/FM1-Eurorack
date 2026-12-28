@@ -663,10 +663,10 @@ struct EuroTRK16Widget : ModuleWidget {
         menu->addChild(createMenuItem("EuroTRK Ecosystem (PC / Pi / FM-1)", "", []() { g_vcv_help = true; g_vcv_hpage = 8; }));
         menu->addChild(createMenuItem("Download EuroTRK for PC / Pi / FM-1...", "", []() { system::openBrowser("https://github.com/Rupokupo/FM1-Eurorack/releases/latest"); }));
         menu->addChild(createMenuItem("Open Full VCV Manual (English)...", "", []() {
-            system::openBrowser(asset::plugin(pluginInstance, "EuroTRK-VCV-v2.5.1-Manual-EN.txt"));
+            system::openBrowser(asset::plugin(pluginInstance, "EuroTRK-VCV-v2.5.2-Manual-EN.txt"));
         }));
         menu->addChild(createMenuItem("Open Full VCV Manual (Svenska)...", "", []() {
-            system::openBrowser(asset::plugin(pluginInstance, "EuroTRK-VCV-v2.5.1-Manual-SWE.txt"));
+            system::openBrowser(asset::plugin(pluginInstance, "EuroTRK-VCV-v2.5.2-Manual-SWE.txt"));
         }));
         menu->addChild(createMenuItem("Toggle Quick Reference on LCD", "F10", []() { g_vcv_help = !g_vcv_help; g_vcv_hpage = 0; }));
         menu->addChild(createMenuItem("Toggle Track MIDI Channel Aftertouch (0xD0)", "", []() { uint8_t t = g_trk.sel_track % 16u; g_trk.aftertouch_out[t] ^= 1u; std::snprintf(g_vcv_msg, 80, "T%02u MIDI Aftertouch (0xD0): %s", t + 1u, g_trk.aftertouch_out[t] ? "ON" : "OFF"); }));

@@ -1,7 +1,7 @@
 ================================================================================
-EUROTRK v2.5.1 "THE FAT LADY" — EXTENDED DESKTOP & RASPBERRY PI MANUAL (ENGLISH)
+EUROTRK v2.5.2 "THE FAT LADY" — EXTENDED DESKTOP & RASPBERRY PI MANUAL (ENGLISH)
 Platforms: Windows PC (.exe) & Native Linux / Raspberry Pi (X11/ALSA)
-51/51 Features | 16 Patterns (2,048 Steps) | .TRK3 4-Byte RLE Compression
+51/51 Features | 16 Patterns (2,048 Steps) | .TRK4 4-Byte RLE Compression
 ================================================================================
 
 CHAPTER 1: INTRODUCTION & PACKAGE OVERVIEW
@@ -9,7 +9,7 @@ CHAPTER 1: INTRODUCTION & PACKAGE OVERVIEW
 EuroTRK Desktop turns your Windows PC, Linux machine, or Raspberry Pi into an
 ultra-fast 16-track Eurorack and MIDI tracker with zero external dependencies.
 It is driven by the exact same C sequencer engine as the VCV Rack 2 module and
-M-VAVE FM-1 hardware, offering 100% file compatibility via .TRK3 (96% RLE
+M-VAVE FM-1 hardware, offering 100% file compatibility via .TRK4 (96% RLE
 compression: 134 KB -> 5.4 KB, backwards compatible with .TRK2).
 
 EUROTRK'S TWO SIGNATURE INVENTIONS:
@@ -33,7 +33,7 @@ automatically acts as a USB MIDI Host. Connect both the FM-1 and CM1A to your
 computer's USB ports — no standalone USB MIDI Host box is required!
 
 60-SECOND QUICKSTART:
-1. Launch EuroTRK-PC-v2.5.1.exe (Windows) or ./EuroTRK-Linux-v2.5.1 (Linux).
+1. Launch EuroTRK-PC-v2.5.2.exe (Windows) or ./EuroTRK-Linux-v2.5.2 (Linux).
 2. Press Alt + F1 to cycle and select your MIDI OUT port (e.g., CM1A or synth).
 3. Press Ctrl + P to load a built-in demo preset (Techno, Amen, IDM, Dub).
 4. Press Space to start playback!
@@ -150,7 +150,7 @@ CHAPTER 4: COMPLETE KEYBOARD REFERENCE (ALL SHORTCUTS)
                         pattern snapshot and reloads it instantaneously live).
 
 [ 6. SONG BANK, RAM SLOTS, ORDER LIST & FILE MANAGEMENT ]
-- Ctrl + S / Ctrl + O : Save / Open .TRK3 song (any custom filename on Desktop).
+- Ctrl + S / Ctrl + O : Save / Open .TRK4 song (any custom filename on Desktop).
 - Ctrl + I / Ctrl + E : Import .MID (auto-quantizes up to 2,048 steps) /
                         Export .MID (96 PPQN).
 - Ctrl + P            : Cycle and load built-in Demo Presets.
@@ -175,10 +175,36 @@ CHAPTER 5: FILE NAMING (AAA001.TRK), RASPBERRY PI & EMBEDDED KIOSK MODE
                           Raspberry Pi in --embedded mode use 8.3 names like
                           AAA001.TRK (AAA = Song ID, 001 = Version) for instant
                           1-button saves without on-screen keyboards.
-- Raspberry Pi (1-5)    : Run EuroTRK-Pi-armhf-v2.5.1 (Pi 1/Zero/2/3/4/5) or
-                          EuroTRK-Pi-arm64-v2.5.1 (64-bit Pi 3/4/5).
+- Raspberry Pi (1-5)    : Run EuroTRK-Pi-armhf-v2.5.2 (Pi 1/Zero/2/3/4/5) or
+                          EuroTRK-Pi-arm64-v2.5.2 (64-bit Pi 3/4/5).
 - 1-Minute Kiosk Setup  : Run ./linux/install_pi_kiosk.sh for automatic fullscreen
                           hardware startup (--embedded). In embedded mode, OS
                           file dialogs are disabled (uses AAA001.TRK and Alt+F2
                           banks), and exiting requires Ctrl + Shift + Q.
+================================================================================
+
+================================================================================
+WHAT'S NEW IN EUROTRK v2.5.2 (ALL 6 PLATFORMS — ZERO-AUDIO PRO SEQUENCER)
+================================================================================
+* ZERO-AUDIO ARCHITECTURE: 100% dedicated to zero-latency MIDI & Eurorack CV/Gate
+  sequencing (like Cirklon or NerdSEQ) — no internal audio engine, zero CPU lag.
+* 64 PATTERNS (8,192 STEPS) & 64-STEP ORDER LIST: Lossless .TRK4 RLE format.
+* 6TH PLATFORM — ANBERNIC RG35XX H & RG40XX H: Native 640x480 SDL2 + ALSA
+  USB-MIDI Host port (handheld/EuroTRK-Anbernic-arm64 + PortMaster EuroTRK.sh).
+* VCV RACK 2 12 HP EXPANDER (EuroTRKExp): Adds PAT SEL CV (P01-P64), ROOT TRP
+  (1V/Oct), FILL IN, SCENE CV, /1 /2 /4 /8 clock dividers & 8 Accent triggers.
+* 4x4 LIVE PERFORMANCE VIEW: FM-1 (B_SEQ -> LIVE PERF) & Desktop/VCV (F9).
+* LOGIC TRACKS (AND / OR / XOR / NOT): Boolean Eurorack logic between tracks
+  (FM-1 Tools #40-#41, Desktop Shift+F2, VCV Right-Click Menu, Handheld FX).
+* SCALE-AWARE TURING MUTATION: Melodic +/-1 or +/-2 scale-degree mutations
+  (FM-1 Tool #42, VCV Menu, Handheld FX).
+* 4-CC MACRO KNOB & LIVE SCENE RANDOMIZER: Sweep Cutoff (CC74), Reso (CC71),
+  Attack (CC73) & Decay (CC72) simultaneously (FM-1 Tool #43, Perf 'M', Handheld
+  Right Stick); randomize live mute scenes (FM-1 Tool #44, Perf 'R', Handheld SEL).
+* MUTE SCENES MORPHING: Gradual 2-tracks-per-bar transition to target scene
+  S1-S8 (FM-1 Tool #47, Desktop Shift+F5, VCV Menu, Handheld Files).
+* TRUE PER-STEP VELOCITY (1-127) & MIDI CHANNEL AFTERTOUCH (0xD0):
+  Recorded via MIDI-In Step Rec or edited per step (FM-1 Tools #45-#46,
+  Desktop Shift+F3 / Shift+F4, VCV Menu & External MIDI Out).
+* SELECTABLE NOTE PREVIEW (ON/OFF): FM-1 Tool #39 or FX + PLAY.
 ================================================================================

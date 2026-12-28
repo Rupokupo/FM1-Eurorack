@@ -1,7 +1,7 @@
-/* Auto-generated from docs/EuroTRK-Desktop-v2.5.1-Manual-EN.txt */
+/* Auto-generated from docs/EuroTRK-Desktop-v2.5.2-Manual-EN.txt */
 static const char *HELP_LINES[] = {
     "================================================================================",
-    "EUROTRK v2.5.1 \"THE FAT LADY\" — EXTENDED DESKTOP & RASPBERRY PI MANUAL (ENGLISH)",
+    "EUROTRK v2.5.2 \"THE FAT LADY\" — EXTENDED DESKTOP & RASPBERRY PI MANUAL (ENGLISH)",
     "Platforms: Windows PC (.exe) & Native Linux / Raspberry Pi (X11/ALSA)",
     "51/51 Features | 16 Patterns (2,048 Steps) | .TRK3 4-Byte RLE Compression",
     "================================================================================",
@@ -35,7 +35,7 @@ static const char *HELP_LINES[] = {
     "computer's USB ports — no standalone USB MIDI Host box is required!",
     "",
     "60-SECOND QUICKSTART:",
-    "1. Launch EuroTRK-PC-v2.5.1.exe (Windows) or ./EuroTRK-Linux-v2.5.1 (Linux).",
+    "1. Launch EuroTRK-PC-v2.5.2.exe (Windows) or ./EuroTRK-Linux-v2.5.2 (Linux).",
     "2. Press Alt + F1 to cycle and select your MIDI OUT port (e.g., CM1A or synth).",
     "3. Press Ctrl + P to load a built-in demo preset (Techno, Amen, IDM, Dub).",
     "4. Press Space to start playback!",
@@ -177,8 +177,8 @@ static const char *HELP_LINES[] = {
     "                          Raspberry Pi in --embedded mode use 8.3 names like",
     "                          AAA001.TRK (AAA = Song ID, 001 = Version) for instant",
     "                          1-button saves without on-screen keyboards.",
-    "- Raspberry Pi (1-5)    : Run EuroTRK-Pi-armhf-v2.5.1 (Pi 1/Zero/2/3/4/5) or",
-    "                          EuroTRK-Pi-arm64-v2.5.1 (64-bit Pi 3/4/5).",
+    "- Raspberry Pi (1-5)    : Run EuroTRK-Pi-armhf-v2.5.2 (Pi 1/Zero/2/3/4/5) or",
+    "                          EuroTRK-Pi-arm64-v2.5.2 (64-bit Pi 3/4/5).",
     "- 1-Minute Kiosk Setup  : Run ./linux/install_pi_kiosk.sh for automatic fullscreen",
     "                          hardware startup (--embedded). In embedded mode, OS",
     "                          file dialogs are disabled (uses AAA001.TRK and Alt+F2",

@@ -23,7 +23,7 @@
 #define FELUCCA_ID "FM-1_900"
 #endif
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "v2.5.1"
+#define FELUCCA_VERSION "v2.5.2"
 #endif
 
 #include <stdint.h>
