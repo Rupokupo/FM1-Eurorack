@@ -2,60 +2,64 @@
 EUROTRK v2.5.2 — PROJEKTUPPDATERING & CHAT-KONTEXT (KLISTRA IN VID NY SESSION)
 ================================================================================
 Dator/Miljö : Nyckelmaster (WSL2 Ubuntu) | Repo: ~/FM1-Eurorack
-Aktiv branch: `v2.5.2-dev` (all kod, tester, byggen & manualer sparade här)
-Publik main : `eurorack-tracker` (står kvar på v2.5.1 tills VCV #1094 är mergad)
+Publik main : `eurorack-tracker` (uppdaterad & taggad som `v2.5.2` — SLÄPPT!)
 VCV Library : Issue #1094 (`Rupokupo/EuroTRK-VCV` v2.5.1) ligger i Backlog.
               VIKTIGT: Rör INTE `Rupokupo/EuroTRK-VCV` förrän #1094 har mergats!
 
-1. ARKITEKTUR & FILOSOFI
-------------------------
-- EUROTRK är en 100 % ljudlös, deterministisk proffs-sekvenser för Eurorack &
-  MIDI (likt Cirklon eller NerdSEQ). Ingen intern ljudmotor = noll ljud-lagg.
-- En gemensam C-motor (`firmware/src/tracker.c` & `tracker.h`) driver samtliga
-  6 plattformar och delar 100 % binärkompatibla `.TRK4`-filer (förlustfri RLE).
+1. NULÄGE (v2.5.2 SLÄPPT & VERIFIERAT)
+-------------------------------------
+- Alla 6 plattformar byggda och paketerade i `release-v2.5.2/` (10 filer, 1.4 MB):
+  1. M-VAVE FM-1 Hardware     : `EuroTRK-FM1-v2.5.2.bin` (90 KB) & `.fwsc` (596 KB)
+  2. Windows PC Desktop       : `EuroTRK-PC-v2.5.2.exe` (107 KB)
+  3. Linux Desktop (X11/ALSA) : `EuroTRK-Linux-v2.5.2` (83 KB)
+  4. Raspberry Pi (1-5/Zero)  : `EuroTRK-Pi-armhf-v2.5.2` (130 KB), `EuroTRK-Pi-arm64-v2.5.2` (131 KB) & `install_pi_kiosk.sh`
+  5. VCV Rack 2 (Win x64)     : `EuroTRK-2.5.2-win-x64.vcvplugin` (161 KB — EuroTRK16 + EuroTRKExp)
+  6. Anbernic Handheld        : `EuroTRK-Handheld-v2.5.2-PortMaster.zip` (48 KB — inkl. `EuroTRK-Anbernic-arm64`)
+  + Manualer                  : `EuroTRK-v2.5.2-Manuals-EN-SWE.zip` (samtliga 10 manualer uppdaterade i `docs/`)
+- 49/49 automatiska tester godkända + VCV SDK-kompilering verifierad i `tests/verify_all.sh`.
 
-2. ALLA 6 PLATTFORMARNA (KLARA & KOMPILERADE FÖR v2.5.2)
---------------------------------------------------------
-1. M-VAVE FM-1 Hardware     : `firmware/src/` -> `build/felucca.bin` (~91.5 KB)
-                              3-slotars Live RAM-fönster, 96 KB RAM RLE-pool,
-                              400 KB dynamisk Flash-pool (32 platser), 90%-varning.
-2. Windows PC Desktop       : `pc/eurotrk_pc.c` -> `EuroTRK-PC-v2.5.2.exe` (~108 KB)
-3. Linux Desktop (X11/ALSA) : `linux/eurotrk_linux.c` -> `EuroTRK-Linux-v2.5.2` (~84 KB)
-4. Raspberry Pi (1-5/Zero)  : `linux/eurotrk_linux.c` (armhf & arm64 kiosk-läge)
-5. VCV Rack 2 (Win & Linux) : `vcv/src/EuroTRK.cpp` -> `EuroTRK16` (73 HP) +
-                              `EuroTRKExp` (12 HP Expander under slug `Rupokupo`)
-6. Anbernic RG35XX H/40XX H : `handheld/eurotrk_anbernic.c` + `handheld/EuroTRK.sh`
-                              640x480 SDL2 + ALSA USB-MIDI Host I/O (PortMaster/muOS/Knulli)
-
-3. ALLA NYA FUNKTIONER I v2.5.2-dev (49/49 AUTOMATISKA TESTER GODKÄNDA)
------------------------------------------------------------------------
-- 64 Patterns (8 192 steg) & 64-stegs Order List + streaming `.TRK4` RLE.
-- 4x4 Live Performance-vy: FM-1 (`B_SEQ -> LIVE PERF`) & Desktop/VCV (`F9`).
-- VCV Rack 2 12 HP-expander (`EuroTRKExp`): `PAT SEL` (P01-P64), `ROOT TRP`
-  (1V/Oct), `FILL IN`, `SCENE CV`, `/1 /2 /4 /8` klockdelare, 8 Accent-triggers.
-- Logic Tracks (`AND` / `OR` / `XOR` / `NOT` mellan spår):
-  FM-1 Tools #40-#41 | Desktop `Shift+F2` | VCV-meny | Handheld `[3:FX]`.
-- Scale-Aware Turing Mutation (+/-1 eller +/-2 skalsteg i vald skala):
-  FM-1 Tool #42 | VCV-meny | Handheld `[3:FX]` (påslaget som standard).
-- 4-kanals Macro-ratt (CC74 Cutoff, CC71 Reso, CC73 Attack, CC72 Decay):
-  FM-1 Tool #43 | Perf-vy `'M'` | Handheld höger analogspak.
-- Live Scene Randomizer (garanterar minst 3 aktiva spår + bas/kick):
-  FM-1 Tool #44 | Perf-vy `'R'` | Handheld `SELECT` i `[2:PERF]`.
-- Mute Scenes Morphing (gradvis övergång 2 spår/takt till målscen S1-S8):
-  FM-1 Tool #47 | Desktop `Shift+F5` | VCV-meny | Handheld `[4:FILES]`.
-- Riktig anslagskänslighet (1-127, MIDI-In Step Rec) & Channel Aftertouch (0xD0):
-  FM-1 Tools #45-#46 | Desktop `Shift+F3`/`Shift+F4` | VCV-meny & Ext MIDI Out.
-- Valbar Note-Preview (`ON/OFF`): FM-1 Tool #39 eller `FX + PLAY`.
-- Dokumentationen uppdaterad: `README.md`, `README.sv.md` och samtliga 8
-  manualer i `docs/` (inkl. `EuroTRK-Handheld-v2.5.2-Manual-EN/SWE.txt`).
-
-4. KOMMANDE STEG NÄR VI FORTSÄTTER
-----------------------------------
-1. Kör `cd ~/FM1-Eurorack && git checkout v2.5.2-dev && git pull`
-2. Kör `./tests/verify_all.sh && ./build.sh` för slutkontroll.
-3. Merga `v2.5.2-dev` -> `eurorack-tracker`, tagga `v2.5.2` och ladda upp
-   alla 6 plattformarnas byggen (inkl. Anbernic PortMaster-paket) till GitHub.
-4. Uppdatera `Rupokupo/EuroTRK-VCV` till v2.5.2 EFTER att VCV #1094 är mergad.
-5. Framtida lågprio-backlog (v2.5.3+): `EuroTRKExp` v2 (`MACRO CV` in, `MORPH/RND`
-   trigger, `ACC 9-16` / Logic Gate outs + C++ expander-test) + valbar CC per spår.
+2. ATT GÖRA-LISTA (NÄSTA SESSION / v2.5.3+)
+-------------------------------------------
+1. [Verktyg/CI] Skapa ett samlat `./release.sh <version>`-script som med ett enda
+   kommando bygger, strippar och paketerar alla 6 plattformar + manual-zip.
+2. [VCV Library] Uppdatera `Rupokupo/EuroTRK-VCV` till v2.5.2 EFTER att VCV #1094 är mergad.
+3. [v2.5.3+ Nya funktioner]:
+   - `EuroTRKExp` v2 (`MACRO CV` in, `MORPH/RND` trigger, `ACC 9-16` / Logic Gate outs + C++ test).
+   - Valbar MIDI CC per spår (1..119).
 ================================================================================
+5. [Flera Påskägg i v2.5.3+]:
+   - Bygg in ett helt litet påskäggspaket i `tracker.c` (så att alla 6 plattformar får dem):
+     * **Backgammon** med adaptiv AI-stege (Level 11 -> +1 nivå vid 2 raka vinster).
+     * **MIDI Nibbles** (FT2-hyllning i 16-spårs pattern-rutnätet).
+     * Ev. **Euclidean Invaders / Minesweeper** som tredje minispel.
+   - Backgammon AI-arkitektur (Level 1–99, start t.ex. Level 11, +1 vid 2 raka vinster):
+     * Level 1–15  : 1-ply heuristik med kontrollerat brus (punkter, blots, hits).
+     * Level 16–40 : Positional & Prime-AI (6-punkts blockader, ankare, pip count, 36 tärningskombinationer).
+     * Level 41–75 : 2-ply Expectiminimax (simulerar alla 21 motståndarslag framåt, ~2–5 ms i C).
+     * Level 76–99 : Komprimerat TD-Gammon neuralt nätverk (<2 KB Flash) + 2-ply sökning (stormästarnivå).
+5. [Nya rena MIDI-funktioner i v2.5.3+]:
+   - Valbart MIDI CC-nummer per spår (`CC 1..119`) istället för fast CC 74.
+   - Pitch Bend (`0xE0`) per spår/steg + Auto-LFO/ramp till Pitch Bend på vanliga NOTE-spår.
+   - Mjuk CC-interpolation / Slew mellan steg (24 PPQN automation mellan CC-värden).
+   - Dedikerat Note Cut (`OFF` / `^^^`)-kommando per steg mitt i legato-slingor.
+   - MIDI Drum Map / Multi-Channel per steg för trummaskiner med 1 kanal per ljud.
+   - Polyfonisk stegredigering (2–4 fria toner per steg / MIDI-In ackordinspelning).
+7. [Plattformsstrategi framåt (v2.6.0+)]:
+   - **Frys / LTS på v2.5.2:** M-VAVE FM-1, Raspberry Pi Kiosk och Anbernic Handheld
+     betraktas som funktionsklara på v2.5.2 (ingen kravbild att uppdatera dessa vid
+     varje ny MIDI-funktion så länge `.TRK4`-kompatibiliteten behålls).
+   - **Aktivt huvudspår (v2.6.0+):** Fokus på **Standalone (Windows/Linux)** samt
+     **VST3 / CLAP DAW-Plugin** (plus VCV Rack 2 vid behov) med fullt fokus på
+     starka MIDI-funktioner för DAW- och hårdvarustudior.
+   - **VCV Rack 2 (Frys / LTS efter Expander v2):** När `v2.5.2` (samt ev. `EuroTRKExp` v2)
+     är släppt i VCV Library betraktas även VCV-paketet som färdigt (LTS), så att allt
+     framtida fokus kan läggas på Standalone och VST3/CLAP.
+8. [UX & Gränssnittsregler för VST3 / CLAP (v2.6.0+)]:
+   - **Undvik DAW-tangentbordskrockar:** VST3-UI:t byggs primärt kring en klickbar
+     knappkonsol (likt VCV-panelens 4 sektioner) + direkt mus-/scrollhjul-redigering
+     i rutnätet och högerklicksmenyer, med valfri `KEYS LOCK`-toggle för notinmatning.
+   - **10-sekunders onboarding:** Startar med ett levande 4-spårs demo-pattern
+     (KICK, BASS, ACID, MOD) så nya DAW-användare direkt ser hur stegvis CC,
+     probability och ratchets fungerar i realtid.
+   - **DAW Host-integration:** Exponerar Macro 1–4, Turing, Swing och Pattern Select
+     som VST-automationsparametrar + Drag-and-Drop av `.mid`-klipp till DAW-tidslinjen.
